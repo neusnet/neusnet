@@ -1,11 +1,14 @@
-import { join } from 'path';
+import { join, dirname } from 'path';
+import { mkdir, copyFile, stat } from 'fs/promises';
+import { calculateFileHash } from './hash';
+import type { FileMetadata } from '../types';
 
 /**
  * Determines the storage path for a given content hash.
  * 
  * Example:
  * Hash: "abcdef123456..."
- * Path: <root>/pool/sha256/ab/cd/ef/abcdef123456...
+ * Path: <root>/var/pool/neusnet/sha256/ab/cd/ef/abcdef123456...
  */
 export function getPoolPath(hash: string, storageRoot: string): string {
     // 1. Validate the hash
@@ -20,12 +23,41 @@ export function getPoolPath(hash: string, storageRoot: string): string {
 
     // 3. Construct the absolute path
     return join(
-        storageRoot,
-        "pool",
-        "sha256",
-        dir1,
-        dir2,
-        dir3,
-        hash
+        storageRoot, // The base mount point (e.g. /var/spool/ or ~/.config)
+        "neusnet",  // The protocol-specific namespace
+        "sha256",   // The hashing algorithm bucket
+        dir1,       // Sharding level 1
+        dir2,       // Sharding level 2
+        dir3,       // Sharding level 3
+        hash        // The actual content blob/fingerprint
     );
+}
+
+/**
+ * Imports a file from the local filesystem into the Neusnet content pool.
+ * 
+ * @param filePath - The absolute path to the source file on the local disk.
+ * @param storageRoot - The root directory of the Neusnet storage (e.g., ~/.neusnet | /var/pool/neusnet).
+ * @returns A Promise that resolves to the FileMetadata (hash, size, etc.)
+ * 
+ * @example
+ * const meta = await storeContent("/home/user/img.png", "~/.neusnet");
+ */
+export async function storeContent(filePath: string, storageRoot: string):
+    Promise<FileMetadata> {
+    const hash = await calculateFileHash(filePath);
+    const poolPath = getPoolPath(hash, storageRoot);
+
+    await mkdir(dirname(poolPath), { recursive: true });
+    await copyFile(filePath, poolPath);
+
+    const stats = await stat(filePath);
+
+    return {
+        path: poolPath,
+        hash: `sha256:${hash}`,
+        size: stats.size,
+        mimeType: "application/octet-stream",
+        modified: stats.mtime.toISOString(),
+    };
 }
