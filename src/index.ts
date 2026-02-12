@@ -1,1 +1,3 @@
-console.log("Hello via Bun!");
+export * from "./types";
+
+console.log("Neusnet Core loaded.");
