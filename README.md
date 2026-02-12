@@ -83,7 +83,7 @@ Traditional Web:          Neusnet:
 
 ### Prerequisites
 
-- Node.js 18+ or Bun
+- **Bun** (Node.js/npm compatible runtime)
 - A domain name (for publishing)
 - Basic command line knowledge
 
@@ -91,9 +91,6 @@ Traditional Web:          Neusnet:
 
 ```bash
 # Install the Neusnet daemon and CLI
-npm install -g neusnet
-
-# Or with Bun
 bun install -g neusnet
 
 # Verify installation
@@ -278,18 +275,18 @@ See [ROADMAP.md](./ROADMAP.md) for detailed timeline.
 ## Technology Stack
 
 **Core:**
-- Node.js / TypeScript
-- Ed25519 cryptographic signatures
-- SHA-256 content addressing
-- DNS for identity verification
-- HTTP/HTTPS for transport
+- **Runtime**: Bun (instead of Node.js for performance)
+- **Language**: TypeScript
+- **Cryptography**: Ed25519 signatures
+- **Addressing**: SHA-256 content hashing
+- **Identity**: DNS TXT records
+- **Transport**: HTTP/HTTPS (via `Bun.serve`)
 
 **Dependencies:**
 - `@noble/ed25519` - Signing and verification
-- `express` - HTTP server
-- `ws` - WebSocket support
+- `bun:sqlite` - Local state storage (native)
 - `mdns` - Local network discovery
-- `sqlite3` - Local state storage
+
 
 ---
 
