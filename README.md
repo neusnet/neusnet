@@ -268,7 +268,7 @@ See [ROADMAP.md](./ROADMAP.md) for detailed timeline.
 ## Documentation
 
 - **[Manifesto](./MANIFESTO.md)** - The vision and philosophy
-- **[Technical Specification](./TECHNICAL_SPEC.md)** - Architecture and protocol details
+- **[Technical Specification](./project/TECHNICAL_SPEC.md)** - Architecture and protocol details
 - **[API Reference](./docs/API.md)** - HTTP and CLI interfaces *(coming soon)*
 - **[Deployment Guide](./docs/DEPLOYMENT.md)** - Running in production *(coming soon)*
 - **[Contributing](./CONTRIBUTING.md)** - How to get involved *(coming soon)*
