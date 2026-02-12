@@ -1,0 +1,112 @@
+/**
+ * Metadata for a single file in the Neusnet protocol.
+ */
+export interface FileMetadata {
+  /** Relative path within the bucket (e.g., "/photos/vacation.jpg") */
+  path: string;
+  /** Content hash (SHA-256) prefixed with "sha256:" */
+  hash: string;
+  /** File size in bytes */
+  size: number;
+  /** Standard MIME type (e.g., "image/jpeg") */
+  mimeType: string;
+  /** ISO 8601 modification timestamp */
+  modified: string;
+}
+
+/**
+ * A logical grouping of files published by a domain.
+ */
+export interface Bucket {
+  id: string; // e.g. "photos"
+  path: string; // e.g. "/public/photos"
+  description?: string;
+  totalSize: number;
+  fileCount: number;
+  rootHash: string; // The Merkle root of the bucket
+  files: FileMetadata[];
+}
+
+/**
+ * Metadata for a relay server.
+ */
+export interface RelayInfo {
+  url: string; // e.g. "https://relay.example.com"
+  location?: string;
+  capabilities: string[]; // e.g. ["peer_registry"]
+}
+
+/**
+ * The root manifest file (neusnet.json).
+ */
+export interface Manifest {
+  specVersion: string;
+  domain: string;
+  signature: string; // Ed25519 signature of the `content`
+  content: {
+    metadata: {
+      title: string;
+      description?: string;
+      maintainer?: string;
+      updated: string; // ISO timestamp
+    };
+    buckets: Bucket[];
+    relays: RelayInfo[];
+  };
+}
+
+/**
+ * Defines how this node participates in the network.
+ */
+export enum ParticipationMode {
+  /** Download and use files, but don't tell anyone you have them. */
+  PRIVATE = "private",
+  /** Share only with peers on the local network (mDNS). */
+  LOCAL = "local",
+  /** Actively seed to the public internet via the Relay. */
+  PUBLIC = "public"
+}
+
+/**
+ * A user's subscription to a remote Neusnet domain.
+ * Saved locally on the user's machine.
+ */
+export interface Subscription {
+  /** The domain being followed */
+  domain: string;
+  /** When we last checked the manifest for updates */
+  lastChecked: string;
+  /** Configuration for how we mirror specific buckets */
+  buckets: {
+    [bucketId: string]: {
+      /** Private/Local/Public sharing setting */
+      participation: ParticipationMode;
+    }
+  }
+}
+
+/**
+ * Represents an ephemeral peer in the swarm.
+ */
+export interface PeerInfo {
+  host: string; // IP or Domain
+  port: number;
+  protocol: "http" | "https";
+  /** Capabilities this peer supports (e.g. "v1", "merkle") */
+  capabilities: string[];
+}
+
+/**
+ * Global configuration for the local Neusnet daemon.
+ */
+export interface LocalConfiguration {
+  /** The root directory for Neusnet (default: ~/.neusnet) */
+  storagePath: string;
+  /** Port for the daemon to listen on */
+  port: number;
+  /** Optional: If we are publishing content, who are we? */
+  identity?: {
+    domain: string;
+    privateKeyPath: string;
+  };
+}
