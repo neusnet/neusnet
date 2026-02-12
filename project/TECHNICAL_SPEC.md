@@ -19,6 +19,7 @@
 9. [Security Model](#security-model)
 10. [Implementation Phases](#implementation-phases)
 11. [Attack Vectors & Mitigations](#attack-vectors--mitigations)
+12. [Development Guidelines](#development-guidelines)
 
 ---
 
@@ -1191,3 +1192,29 @@ neusnet/
 *For implementation questions, see the Implementation Guide (coming soon).*  
 *For user documentation, see the User Manual (coming soon).*  
 *For contribution guidelines, see CONTRIBUTING.md (coming soon).*
+
+---
+
+## Development Guidelines
+
+Neusnet is built natively for **Bun**. To maintain performance and consistency, follow these rules:
+
+### Core Principles
+- **Runtime**: Always use `bun` instead of Node.js.
+- **Transpilation**: Do not use Babel or ESBuild manually; Bun handles TypeScript and JSX natively.
+- **Environment**: Do not use `dotenv`. Bun loads `.env` files automatically.
+
+### API Selection
+- **Web Server**: Use `Bun.serve()`. It supports WebSockets, HTTPS, and routing natively. **Do not use Express.**
+- **Database**: Use `bun:sqlite` for local state. **Do not use better-sqlite3.**
+- **File I/O**: Prefer `Bun.file()` and `Bun.write()` over `node:fs`.
+- **Scripting**: Use `Bun.$` for shell commands instead of `execa` or `child_process`.
+
+### Testing
+- **Test Runner**: Use `bun test`.
+- **Framework**: Use the built-in `bun:test` module.
+
+### Frontend (Future)
+- **Bundling**: Use Bun's native bundler via `Bun.serve()` routes. **Do not use Vite or Webpack.**
+- **Imports**: You can import `.tsx`, `.css`, and even `.html` directly in your TypeScript code.
+
