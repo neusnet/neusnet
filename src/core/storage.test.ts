@@ -7,7 +7,7 @@ describe("Storage System", () => {
     const tempRoot = join(import.meta.dir, "../../test/storage");
     const sourceFile = join(tempRoot, "source.txt");
     const dummyContent = "Neusnet: the internet collaborative again.";
-    // The expected SHA-256 of the string above
+    // echo -n "Neusnet: the internet collaborative again." | sha256sum
     const expectedHash = "1081b97f8183e0b9f07504f08dd8dcc94999dc645e072971273053c53673f089";
 
     beforeAll(async () => {
