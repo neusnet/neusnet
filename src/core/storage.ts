@@ -11,26 +11,26 @@ import { calculateFileHash } from './hash';
  * Path: <root>/var/pool/neusnet/sha256/ab/cd/ef/abcdef123456...
  */
 export function getPoolPath(hash: string, storageRoot: string): string {
-    // 1. Validate the hash
-    if (hash.length < 6) {
-        throw new Error("Invalid hash: too short");
-    }
+  // 1. Validate the hash
+  if (hash.length < 6) {
+    throw new Error("Invalid hash: too short");
+  }
 
-    // 2. Fragment the hash
-    const dir1 = hash.substring(0, 2);
-    const dir2 = hash.substring(2, 4);
-    const dir3 = hash.substring(4, 6);
+  // 2. Fragment the hash
+  const dir1 = hash.substring(0, 2);
+  const dir2 = hash.substring(2, 4);
+  const dir3 = hash.substring(4, 6);
 
-    // 3. Construct the absolute path
-    return join(
-        storageRoot, // The base mount point (e.g. /var/spool/ or ~/.config)
-        "pool",      // The protocol-specific namespace
-        "sha256",    // The hashing algorithm bucket
-        dir1,        // Sharding level 1
-        dir2,        // Sharding level 2
-        dir3,        // Sharding level 3
-        hash         // The actual content blob/fingerprint
-    );
+  // 3. Construct the absolute path
+  return join(
+    storageRoot, // The base mount point (e.g. /var/spool/ or ~/.config)
+    "pool",      // The protocol-specific namespace
+    "sha256",    // The hashing algorithm bucket
+    dir1,        // Sharding level 1
+    dir2,        // Sharding level 2
+    dir3,        // Sharding level 3
+    hash         // The actual content blob/fingerprint
+  );
 }
 
 /**
@@ -49,19 +49,19 @@ export async function storeContent(
   storageRoot: string,
   virtualPath: string,
 ): Promise<FileMetadata> {
-    const hash = await calculateFileHash(filePath);
-    const poolPath = getPoolPath(hash, storageRoot);
+  const hash = await calculateFileHash(filePath);
+  const poolPath = getPoolPath(hash, storageRoot);
 
-    await mkdir(dirname(poolPath), { recursive: true });
-    await copyFile(filePath, poolPath);
+  await mkdir(dirname(poolPath), { recursive: true });
+  await copyFile(filePath, poolPath);
 
-    const stats = await stat(filePath);
+  const stats = await stat(filePath);
 
-    return {
-        path: virtualPath,
-        hash: `sha256:${hash}`,
-        size: stats.size,
-        mimeType: "application/octet-stream",
-        modified: stats.mtime.toISOString(),
-    };
+  return {
+    path: virtualPath,
+    hash: `sha256:${hash}`,
+    size: stats.size,
+    mimeType: "application/octet-stream",
+    modified: stats.mtime.toISOString(),
+  };
 }
