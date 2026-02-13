@@ -25,7 +25,7 @@ export function createManifest(
 
   const content = {
     metadata: {
-      title: `${domain} Portal`,
+      title: `${domain}`,
       timestamp: Math.floor(now.getTime() / 1000), // Clean integer
       updated: now.toISOString(), // Human readable
     },
