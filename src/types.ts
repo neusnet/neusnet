@@ -110,3 +110,11 @@ export interface LocalConfiguration {
     privateKeyPath: string;
   };
 }
+
+/**
+ * Represents a keypair for signing and verifying messages.
+ */
+export interface KeyPair {
+  privateKey: string;
+  publicKey: string;
+}
