@@ -1,4 +1,4 @@
-import type { FileMetadata, Manifest } from "../types";
+import type { Bucket, BucketDraft, FileMetadata, Manifest } from "../types";
 import { signMessage } from "./keys";
 
 /**
@@ -12,13 +12,13 @@ export function canonicalStringify(obj: any): string {
 /**
  * Creates a new manifest for a domain.
  * @param domain The domain to create the manifest for
- * @param files The files to include in the manifest
+ * @param buckets The buckets to include in the manifest
  * @param privateKeyHex The private key to sign the manifest with
  * @returns The manifest
  */
 export function createManifest(
   domain: string,
-  files: FileMetadata[],
+  buckets: BucketDraft[],
   privateKeyHex: string,
 ): Manifest {
   const now = new Date();
@@ -26,19 +26,12 @@ export function createManifest(
   const content = {
     metadata: {
       title: `${domain}`,
-      timestamp: Math.floor(now.getTime() / 1000), // Clean integer
-      updated: now.toISOString(), // Human readable
+      timestamp: Math.floor(now.getTime() / 1000),
+      updated: now.toISOString(),
     },
-    buckets: [
-      {
-        id: "default",
-        path: "/",
-        totalSize: files.reduce((acc, f) => acc + f.size, 0),
-        fileCount: files.length,
-        rootHash: "sha256:...",
-        files: [...files].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0)
-      }
-    ],
+    buckets: buckets
+      .map(createBucket)
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
     relays: []
   };
 
@@ -51,6 +44,29 @@ export function createManifest(
     domain,
     signature,
     content,
+  };
+}
+
+/**
+ * Creates a new bucket from a bucket draft.
+ * @param bucket The bucket draft to create the bucket from
+ * @returns The bucket
+ */
+export function createBucket(bucket: BucketDraft): Bucket {
+  // Sanitize and soft files deterministically (ASCII/Byte order)
+  const sortedFiles = [...bucket.files]
+    .map(file => ({
+      ...file,
+      path: file.path.startsWith('/') ? file.path.slice(1) : file.path
+    }))
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+
+  return {
+    ...bucket,
+    files: sortedFiles,
+    totalSize: sortedFiles.reduce((acc, f) => acc + f.size, 0),
+    fileCount: sortedFiles.length,
+    rootHash: "sha256:...", // TODO: computeMerkleRoot(sortedFiles)
   };
 }
 

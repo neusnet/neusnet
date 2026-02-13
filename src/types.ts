@@ -18,14 +18,16 @@ export interface FileMetadata {
  * A logical grouping of files published by a domain.
  */
 export interface Bucket {
-  id: string; // e.g. "photos"
-  path: string; // e.g. "/public/photos"
+  id: string; // e.g. "root"
+  path: string; // e.g. "/"
   description?: string;
-  totalSize: number;
-  fileCount: number;
-  rootHash: string; // The Merkle root of the bucket
+  totalSize: number; // calculated
+  fileCount: number; // calculated
+  rootHash: string;  // calculated  - The Merkle root of the bucket
   files: FileMetadata[];
 }
+
+export interface BucketDraft extends Omit<Bucket, "totalSize" | "fileCount" | "rootHash"> { }
 
 /**
  * Metadata for a relay server.
