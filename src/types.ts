@@ -40,18 +40,19 @@ export interface RelayInfo {
  * The root manifest file (neusnet.json).
  */
 export interface Manifest {
-  specVersion: string;
-  domain: string;
+  version: string; // the version of the manifest format - e.g. "1.0"
+  domain: string; // the domain this manifest belongs to
   signature: string; // Ed25519 signature of the `content`
   content: {
     metadata: {
-      title: string;
-      description?: string;
-      maintainer?: string;
+      title: string; // the title of the domain
+      description?: string; // a description of the domain
+      timestamp: number; // the timestamp of the manifest
+      maintainer?: string; // the maintainer of the domain
       updated: string; // ISO timestamp
     };
-    buckets: Bucket[];
-    relays: RelayInfo[];
+    buckets: Bucket[]; // the buckets of the domain
+    relays: RelayInfo[]; // the relays of the domain
   };
 }
 
