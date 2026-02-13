@@ -8,7 +8,7 @@ import { calculateFileHash } from './hash';
  *
  * Example:
  * Hash: "abcdef123456..."
- * Path: <root>/var/pool/neusnet/sha256/ab/cd/ef/abcdef123456...
+ * Path: <storageRoot>/pool/sha256/ab/cd/ef/abcdef123456...
  */
 export function getPoolPath(hash: string, storageRoot: string): string {
   // 1. Validate the hash
