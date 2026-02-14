@@ -1,6 +1,11 @@
 import type { Bucket, BucketDraft, Manifest } from "../types";
 import { signMessage } from "./keys";
 
+const WARN_FILES_PER_BUCKET = 5000;
+const WARN_BUCKETS_PER_DOMAIN = 20;
+const WARN_TOTAL_FILES = 20000;
+const MAX_MANIFEST_SIZE_MB = 10;
+
 /**
  * JSON.stringify is unpredictable with key order.
  * This helper ensures keys are always sorted so signatures are stable.
@@ -21,8 +26,11 @@ export function createManifest(
   buckets: BucketDraft[],
   privateKeyHex: string,
 ): Manifest {
-  const now = new Date();
+  if (buckets.length > WARN_BUCKETS_PER_DOMAIN) {
+    console.warn(`Manifest has ${buckets.length} buckets, which exceeds recommended ${WARN_BUCKETS_PER_DOMAIN} buckets per domain`);
+  }
 
+  const now = new Date();
   const content = {
     metadata: {
       title: `${domain}`,
@@ -35,8 +43,19 @@ export function createManifest(
     relays: []
   };
 
-  // 1. Sign only the inner 'content' object
+  // Sign only the inner 'content' object
   const canonicalContent = canonicalStringify(content);
+  // Check the manifest size limit
+  const manifestSizeMB = Buffer.byteLength(canonicalContent) / (1024 ** 2);
+  if (manifestSizeMB > MAX_MANIFEST_SIZE_MB) {
+    console.warn(`Manifest size exceeds recommended ${MAX_MANIFEST_SIZE_MB}MB limit`);
+  }
+  // Check the total files limit
+  const totalFilesCount = content.buckets.reduce((acc, bucket) => acc + bucket.fileCount, 0);
+  if (totalFilesCount > WARN_TOTAL_FILES) {
+    console.warn(`Manifest has ${totalFilesCount} files, which exceeds the recommended ${WARN_TOTAL_FILES} files per domain`);
+  }
+
   const signature = signMessage(canonicalContent, privateKeyHex);
 
   return {
@@ -53,6 +72,10 @@ export function createManifest(
  * @returns The bucket
  */
 export function createBucket(bucket: BucketDraft): Bucket {
+  if (bucket.files.length > WARN_FILES_PER_BUCKET) {
+    console.warn(`Bucket has ${bucket.files.length} files, which exceeds recommended ${WARN_FILES_PER_BUCKET} files per bucket`);
+  }
+
   // Sanitize and soft files deterministically (ASCII/Byte order)
   const sortedFiles = [...bucket.files]
     .map(file => ({
