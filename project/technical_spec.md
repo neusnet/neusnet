@@ -1,7 +1,7 @@
 # Neusnet Technical Specification v1.0
 
-**Status:** Working Draft  
-**Date:** February 2026  
+**Status:** Working Draft
+**Date:** February 2026
 **Protocol Scheme:** `neus://`
 
 ---
@@ -75,7 +75,7 @@ Neusnet is a domain-anchored, content-addressed distribution protocol designed t
 ### Filesystem Structure
 
 ```
-~/.neusnet/
+~/.neus/
 ├── pool/                    # Content-addressed storage
 │   ├── sha256/
 │   │   ├── ab/cd/ef...     # First 6 chars as directory path
@@ -143,11 +143,11 @@ async function verifyDomain(domain) {
   // 1. Get public key from DNS
   const dnsRecord = await resolveTXT(`_neusnet.${domain}`);
   const publicKey = extractPublicKey(dnsRecord);
-  
+
   // 2. Fetch manifest
   const response = await fetch(`https://${domain}/.well-known/neusnet.json`);
   const manifest = await response.json();
-  
+
   // 3. Verify signature
   const contentBytes = canonicalJSON(manifest.content);
   const signatureValid = ed25519.verify(
@@ -155,10 +155,10 @@ async function verifyDomain(domain) {
     contentBytes,
     base64Decode(manifest.signature)
   );
-  
+
   // 4. Verify SSL certificate matches domain
   const certValid = verifyCertificate(response, domain);
-  
+
   return signatureValid && certValid;
 }
 ```
@@ -187,7 +187,7 @@ Files are stored using the first 6 characters of their hash as directory structu
 
 ```bash
 # File with hash: abcdef1234567890...
-~/.neusnet/pool/sha256/ab/cd/ef/abcdef1234567890...
+~/.neus/pool/sha256/ab/cd/ef/abcdef1234567890...
 
 # Benefits:
 # - Avoids filesystem limits on files per directory
@@ -200,7 +200,7 @@ Files are stored using the first 6 characters of their hash as directory structu
 User-facing structure uses symlinks:
 
 ```bash
-~/.neusnet/virtual/domain.com/photos/vacation.jpg
+~/.neus/virtual/domain.com/photos/vacation.jpg
     -> ../../../pool/sha256/ab/cd/ef/abcdef123...
 
 # Properties:
@@ -488,16 +488,16 @@ async function downloadFile(fileHash, domain) {
   if (await existsInPool(fileHash)) {
     return getFromPool(fileHash);
   }
-  
+
   // 2. LAN peers (Phase 2)
   const lanPeers = await mdns.findPeers(domain);
   if (lanPeers.length > 0) {
     return downloadFromPeer(lanPeers[0], fileHash);
   }
-  
+
   // 3. Get peer list from relay
   const peerList = await relay.getPeers(domain, fileHash);
-  
+
   // 4. Try direct P2P
   for (const peer of peerList.peers) {
     try {
@@ -506,7 +506,7 @@ async function downloadFile(fileHash, domain) {
       continue; // Try next peer
     }
   }
-  
+
   // 5. Fallback to origin
   return await downloadFromOrigin(domain, fileHash);
 }
@@ -520,28 +520,28 @@ For large files split into chunks:
 async function downloadFileWithChunks(merkleMetadata) {
   const chunks = merkleMetadata.chunks;
   const downloadedChunks = [];
-  
+
   for (const chunkInfo of chunks) {
     const chunkData = await downloadChunk(chunkInfo.hash);
-    
+
     // Verify chunk hash immediately
     const computedHash = sha256(chunkData);
     if (computedHash !== chunkInfo.hash) {
       throw new Error(`Chunk verification failed: ${chunkInfo.hash}`);
     }
-    
+
     downloadedChunks.push(chunkData);
   }
-  
+
   // Assemble file
   const completeFile = Buffer.concat(downloadedChunks);
-  
+
   // Verify complete file hash
   const fileHash = sha256(completeFile);
   if (fileHash !== merkleMetadata.file_hash) {
     throw new Error("File verification failed");
   }
-  
+
   return completeFile;
 }
 ```
@@ -610,7 +610,7 @@ When a user mirrors content, they automatically participate in distribution:
 // Daemon announces to relay every 5 minutes
 setInterval(async () => {
   const mirroredContent = await getMirroredBuckets();
-  
+
   for (const bucket of mirroredContent) {
     await relay.announce({
       domain: bucket.domain,
@@ -1189,8 +1189,8 @@ neusnet/
 
 ---
 
-*For implementation questions, see the Implementation Guide (coming soon).*  
-*For user documentation, see the User Manual (coming soon).*  
+*For implementation questions, see the Implementation Guide (coming soon).*
+*For user documentation, see the User Manual (coming soon).*
 *For contribution guidelines, see CONTRIBUTING.md (coming soon).*
 
 ---
