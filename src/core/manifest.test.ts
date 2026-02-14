@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { FileMetadata, BucketDraft } from "../types";
+import type { BucketDraft, FileMetadata } from "../types";
 import { generateKeyPair, verifySignature } from "./keys";
 import { canonicalStringify, createManifest } from "./manifest";
 
@@ -26,7 +26,7 @@ describe("Manifest System", () => {
     const manifest = createManifest(domain, buckets, keys.privateKey);
 
     // 4. Verification: Domain and Version
-    expect(manifest.version).toBe("1.0");
+    expect(manifest.spec_version).toBe("1.0");
     expect(manifest.domain).toBe(domain);
 
     // 5. Verification: Content Structure
@@ -39,6 +39,7 @@ describe("Manifest System", () => {
 
     // 6. Verification: Cryptographic Signature
     const contentJson = canonicalStringify(manifest.content);
+    console.log("Content JSON:", contentJson);
     const isValid = verifySignature(manifest.signature, contentJson, keys.publicKey);
 
     expect(isValid).toBe(true);

@@ -42,7 +42,7 @@ export interface RelayInfo {
  * The root manifest file (neusnet.json).
  */
 export interface Manifest {
-  version: string; // the version of the manifest format - e.g. "1.0"
+  spec_version: string; // the version of the manifest format - e.g. "1.0"
   domain: string; // the domain this manifest belongs to
   signature: string; // Ed25519 signature of the `content`
   content: {

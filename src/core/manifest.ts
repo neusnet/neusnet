@@ -1,4 +1,4 @@
-import type { Bucket, BucketDraft, FileMetadata, Manifest } from "../types";
+import type { Bucket, BucketDraft, Manifest } from "../types";
 import { signMessage } from "./keys";
 
 /**
@@ -40,7 +40,7 @@ export function createManifest(
   const signature = signMessage(canonicalContent, privateKeyHex);
 
   return {
-    version: "1.0",
+    spec_version: "1.0",
     domain,
     signature,
     content,
