@@ -25,12 +25,13 @@ It's designed to answer one simple question:
 
 ### Why "Neus"?
 
-The protocol scheme `neus://` carries a double meaning:
+The protocol scheme `neus://` carries a layered meaning:
 
-- **German "neu"** means "new" — this is the new way the internet should work
-- **English "news"** — the sound evokes information sharing, content distribution, spreading knowledge
+- **German "neu"** means "new" — this is the new way the internet should work.
+- **English "news"** — the sound evokes information sharing and spreading knowledge.
+- **The "New Usenet"** — when pronounced, the name creates a bridge to **Usenet**, the original decentralized content network.
 
-It's short (4 characters), memorable, and captures both the innovation and the purpose: distributing content as freely as news once spread.
+Neusnet is a modern reimagining of the Usenet philosophy: content that flows between nodes, resides on local disks, and belongs to the community rather than a central platform. It is 4 characters short, memorable, and captures our mission: distributing content as freely as news once spread, with the resilience of the classic distributed web.
 
 ### In Practice
 
@@ -283,5 +284,5 @@ Let's build it together.
 
 ---
 
-*Neusnet: The Sovereign Content Protocol*  
+*Neusnet: The Sovereign Content Protocol*
 *Version 1.0 Manifesto — February 2026*
