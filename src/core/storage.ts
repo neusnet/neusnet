@@ -75,6 +75,4 @@ export async function initializeStorage(storageRoot: string) {
   const poolPath = join(storageRoot, "pool", "sha256");
 
   await mkdir(poolPath, {recursive: true}); // doesn't throw error if dir exists
-
-  console.log(`Neusnet storage initialized at: ${storageRoot}`);
 }

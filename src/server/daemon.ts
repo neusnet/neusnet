@@ -68,7 +68,7 @@ Promise<Map<string, BlobMetadata>> {
         }
       }
     }
-  } catch (e) {
+  } catch (err) {
     console.warn("Proceeding without MIME mappings (manifest missing or invalid).");
   }
 
