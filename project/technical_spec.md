@@ -392,7 +392,7 @@ For LAN peers, use multicast DNS:
 ```javascript
 // Announce presence on LAN
 mdns.announce({
-  name: "neusnet-peer",
+  name: "neus-peer",
   type: "neus",
   port: 8080,
   txt: {
@@ -754,7 +754,7 @@ Users can configure:
 
 **Technical Additions:**
 - mDNS service announcement/browsing
-- WebSocket endpoint at `wss://domain.com/.well-known/neusnet/updates`
+- WebSocket endpoint at `wss://domain.com/.well-known/neus/updates`
 - Peer selection heuristics (latency, bandwidth)
 - Background sync daemon
 
