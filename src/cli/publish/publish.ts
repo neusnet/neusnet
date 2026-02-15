@@ -60,8 +60,8 @@ export async function publishAction(
   // Generate signed manifest
   const manifest = createManifest(domain, [bucketDraft], privateKey);
 
-  // Write it to disk as neusnet.json
-  const manifestPath = join(options.storage, "neusnet.json");
+  // Write it to disk as neusnet.manifest.json
+  const manifestPath = join(options.storage, "neusnet.manifest.json");
   await Bun.write(manifestPath, JSON.stringify(manifest, null, 2));
 
   console.log(`\n Successfully published to ${manifestPath}`);
