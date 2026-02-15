@@ -3,7 +3,11 @@
   "module": "src/index.ts",
   "type": "module",
   "private": true,
+  "bin": {
+    "neus": "./src/cli/index.ts"
+  },
   "scripts": {
+    "neus": "bun ./src/cli/index.ts",
     "dev": "bun --hot src/index.ts",
     "test": "bun test",
     "build": "bun build ./src/index.ts --outdir ./dist"
@@ -16,6 +20,7 @@
   },
   "dependencies": {
     "@noble/ed25519": "^3.0.0",
+    "commander": "^14.0.3",
     "crypto": "^1.0.1"
   }
 }
