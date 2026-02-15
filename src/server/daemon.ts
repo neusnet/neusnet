@@ -5,17 +5,17 @@ import type { BlobMetadata, Manifest } from "../types";
  * Server daemon
  */
 export async function startDaemon(port: number, storageRoot: string) {
-  const metaMap = await buildMetaMap(`${storageRoot}/neusnet.json`);
+  const metaMap = await buildMetaMap(`${storageRoot}/neusnet.manifest.json`);
 
   return Bun.serve({
     port: port,
     async fetch(request: Request) {
       const url = new URL(request.url);
 
-      // 1. Endpoint: /.well-known/neusnet.json
-      // Serve the file: neusnet.json at the URL: /.well-known/neusnet.json
-      if (url.pathname === "/.well-known/neusnet.json") {
-        const file = Bun.file(`${storageRoot}/neusnet.json`);
+      // 1. Endpoint: /.well-known/neusnet.manifest.json
+      // Serve the file: neusnet.manifest.json at the URL: /.well-known/neusnet.manifest.json
+      if (url.pathname === "/.well-known/neusnet.manifest.json") {
+        const file = Bun.file(`${storageRoot}/neusnet.manifest.json`);
         if (!(await file.exists())) return new Response("File not found", {status: 404});
 
         return new Response(file, {

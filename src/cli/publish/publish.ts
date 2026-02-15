@@ -2,8 +2,14 @@ import { readdir } from "fs/promises";
 import { join, relative } from "path";
 import { createManifest } from "../../core/manifest";
 import { storeContent } from "../../core/storage";
-import type { BucketDraft, FileMetadata } from "../../types";
+import type { BucketDraft, FileMetadata, Manifest } from "../../types";
 
+/**
+ * The main entry point for the publish action.
+ *
+ * @param folder
+ * @param options
+ */
 export async function publishAction(
   folder: string,
   options: {
@@ -25,48 +31,168 @@ export async function publishAction(
   console.log(`Publishing ${filePaths.length} files to bucket: ${options.bucket}`);
 
   // 3. Process & Hash ("CAS- Content-Addressable Storage" loop)
+  const filesMetadata = await processContentAdressableStorage(filePaths, folder, options);
+
+  console.log("Done.\n");
+
+  // 4. Finalize & Sign Manifest
+  const manifestPath = join(options.storage, "neusnet.manifest.json");
+  const manifest = await loadManifest(manifestPath, domain);
+
+  let bucketTray: BucketDraft[] = await prepareBucketTray(manifest, filesMetadata, options);
+
+  // Generate the new global manifest
+  const newManifest: Manifest = createManifest(domain, bucketTray, privateKey);
+
+  // Atomic write to disk
+  await Bun.write(manifestPath, JSON.stringify(newManifest, null, 2));
+
+  console.log(`\n Successfully published to ${manifestPath}`);
+}
+
+/**
+ * Loads the manifest from the given path.
+ * If the manifest does not exist, it returns a new manifest with the given domain.
+ * If the manifest exists but the domain does not match, it returns a new manifest with the given domain.
+ * @param manifestPath
+ * @param domain
+ * @returns
+ */
+async function loadManifest(manifestPath: string, domain: string): Promise<Manifest | null> {
+  const manifestFile = Bun.file(manifestPath);
+  let manifest: Manifest | null = null;
+
+  if (!(await manifestFile.exists())) {
+    return null;
+  }
+
+  try {
+    manifest = await manifestFile.json();
+    if (manifest!.domain !== domain) {
+      console.warn(`Domain mismatch: Existing manifest is for ${manifest!.domain}.`);
+    }
+  } catch (err) {
+    console.warn("Could not parse existing manifest. Starting fresh.");
+  }
+
+  return manifest;
+}
+
+/**
+ * Prepares the bucket tray by adding the new bucket to the manifest.
+ *
+ * @param manifest
+ * @param filesMetadata
+ * @param options
+ * @returns
+ */
+async function prepareBucketTray(
+  manifest: Manifest | null,
+  filesMetadata: FileMetadata[],
+  options: any
+): Promise<BucketDraft[]> {
+  const newBucketId = options.bucket || "root";
+  let bucketDraft: BucketDraft = {
+    id: newBucketId,
+    path: options.path || "/",
+    description: `Published via Neusnet CLI`,
+    files: filesMetadata,
+  };
+
+  // If no manifest exists, return the new bucket
+  if (!manifest) {
+    return [bucketDraft];
+  }
+
+  // Filter out the old bucket if it exists
+  let bucketTray: BucketDraft[] = [];
+
+  bucketTray = manifest.content.buckets.filter(bucket => bucket.id !== newBucketId);
+  if (bucketTray.length > 0) {
+    console.log(`Merging with ${bucketTray.length} other buckets...`);
+  }
+
+  // If the bucket already exists, merge the files
+  bucketDraft = await mergeBucketFiles(newBucketId, manifest, filesMetadata, bucketDraft);
+
+  bucketTray.push(bucketDraft);
+
+  return bucketTray;
+}
+
+/**
+ * Merges the files of the new bucket with the files of the existing bucket.
+ *
+ * @param newBucketId
+ * @param manifest
+ * @param filesMetadata
+ * @param bucketDraft
+ * @returns
+ */
+async function mergeBucketFiles(
+  newBucketId: string,
+  manifest: Manifest,
+  filesMetadata: FileMetadata[],
+  bucketDraft: BucketDraft
+): Promise<BucketDraft> {
+  const existingBucket = manifest.content.buckets.find(bucket => bucket.id === newBucketId);
+  if (existingBucket) {
+    const fileMap = new Map<string, FileMetadata>();
+    existingBucket.files.forEach(file => {
+      fileMap.set(file.path, file);
+    });
+
+    filesMetadata.forEach(file => {
+      fileMap.set(file.path, file);
+    });
+
+    bucketDraft.files = Array.from(fileMap.values());
+    console.log(`✔ Merged: ${existingBucket.files.length} existing + ${filesMetadata.length} new files.`);
+  }
+
+  return bucketDraft;
+}
+
+/**
+ * Processes the content-addressable storage by hashing and storing the files.
+ *
+ * @param filePaths
+ * @param folder
+ * @param options
+ * @returns
+ */
+async function processContentAdressableStorage(
+  filePaths: string[],
+  folder: string,
+  options: any):
+Promise<FileMetadata[]> {
   const filesMetadata: FileMetadata[] = [];
+
   for (const filePath of filePaths) {
     const relativePath = relative(folder, filePath);
     // Construct the virtual protocol path (ensuring no leading /)
     const virtualPath = join(options.path || "", relativePath).replace(/^\/+/, "");
 
-    process.stdout.write(`  ▲ ${virtualPath}... `);
+    console.log(`  ▲ ${virtualPath}`);
 
-    // 1. Detect MIME
     const fileBlob = Bun.file(filePath);
     const mimeType = fileBlob.type || "application/octet-stream";
 
-    // 2. Hash and move to the pool (hash + copy)
     const meta = await storeContent(filePath, options.storage, virtualPath);
-
-    // 3. Update the mime type
     meta.mimeType = mimeType;
-
-    // 4. Save for the manifest
     filesMetadata.push(meta);
-
-    process.stdout.write("Done.\n");
   }
 
-  // 4. Finalize & Sign Manifest
-  const bucketDraft: BucketDraft = {
-    id: options.bucket || "root",
-    path: options.path || "/",
-    description: `Published via CLI from ${folder}`,
-    files: filesMetadata,
-  };
-
-  // Generate signed manifest
-  const manifest = createManifest(domain, [bucketDraft], privateKey);
-
-  // Write it to disk as neusnet.json
-  const manifestPath = join(options.storage, "neusnet.json");
-  await Bun.write(manifestPath, JSON.stringify(manifest, null, 2));
-
-  console.log(`\n Successfully published to ${manifestPath}`);
+  return filesMetadata;
 }
 
+/**
+ * Walks the directory and returns a list of file paths.
+ *
+ * @param dir
+ * @param ignoreList
+ * @returns
+ */
 async function walkDir(dir: string, ignoreList: Set<string>): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true });
   const files: string[] = [];
@@ -93,6 +219,12 @@ async function walkDir(dir: string, ignoreList: Set<string>): Promise<string[]> 
   return files;
 }
 
+/**
+ * Resolves the identity (domain) from the options or environment variables.
+ *
+ * @param options
+ * @returns
+ */
 async function resolveIdentity(options: any): Promise<string> {
   const domain = options.domain || process.env.NEUSNET_DOMAIN;
 
@@ -103,6 +235,12 @@ async function resolveIdentity(options: any): Promise<string> {
   return domain;
 }
 
+/**
+ * Resolves the private key from the options or environment variables.
+ *
+ * @param options
+ * @returns
+ */
 async function resolvePrivateKey(options: any): Promise<string> {
   let privateKey = options.key || process.env.NEUSNET_PRIVATE_KEY;
   const isHex = /^[0-9a-fA-F]{64}$/.test(privateKey);
