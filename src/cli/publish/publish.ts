@@ -42,7 +42,7 @@ export async function publishAction(
   let bucketTray: BucketDraft[] = await prepareBucketTray(manifest, filesMetadata, options);
 
   // Generate the new global manifest
-  const newManifest = createManifest(domain, bucketTray, privateKey);
+  const newManifest: Manifest = createManifest(domain, bucketTray, privateKey);
 
   // Atomic write to disk
   await Bun.write(manifestPath, JSON.stringify(newManifest, null, 2));
@@ -92,7 +92,7 @@ async function prepareBucketTray(
   options: any
 ): Promise<BucketDraft[]> {
   const newBucketId = options.bucket || "root";
-  const bucketDraft: BucketDraft = {
+  let bucketDraft: BucketDraft = {
     id: newBucketId,
     path: options.path || "/",
     description: `Published via Neusnet CLI`,
@@ -112,9 +112,45 @@ async function prepareBucketTray(
     console.log(`Merging with ${bucketTray.length} other buckets...`);
   }
 
+  // If the bucket already exists, merge the files
+  bucketDraft = await mergeBucketFiles(newBucketId, manifest, filesMetadata, bucketDraft);
+
   bucketTray.push(bucketDraft);
 
   return bucketTray;
+}
+
+/**
+ * Merges the files of the new bucket with the files of the existing bucket.
+ *
+ * @param newBucketId
+ * @param manifest
+ * @param filesMetadata
+ * @param bucketDraft
+ * @returns
+ */
+async function mergeBucketFiles(
+  newBucketId: string,
+  manifest: Manifest,
+  filesMetadata: FileMetadata[],
+  bucketDraft: BucketDraft
+): Promise<BucketDraft> {
+  const existingBucket = manifest.content.buckets.find(bucket => bucket.id === newBucketId);
+  if (existingBucket) {
+    const fileMap = new Map<string, FileMetadata>();
+    existingBucket.files.forEach(file => {
+      fileMap.set(file.path, file);
+    });
+
+    filesMetadata.forEach(file => {
+      fileMap.set(file.path, file);
+    });
+
+    bucketDraft.files = Array.from(fileMap.values());
+    console.log(`✔ Merged: ${existingBucket.files.length} existing + ${filesMetadata.length} new files.`);
+  }
+
+  return bucketDraft;
 }
 
 /**
@@ -137,7 +173,7 @@ Promise<FileMetadata[]> {
     // Construct the virtual protocol path (ensuring no leading /)
     const virtualPath = join(options.path || "", relativePath).replace(/^\/+/, "");
 
-    process.stdout.write(`  ▲ ${virtualPath}... `);
+    console.log(`  ▲ ${virtualPath}`);
 
     const fileBlob = Bun.file(filePath);
     const mimeType = fileBlob.type || "application/octet-stream";
