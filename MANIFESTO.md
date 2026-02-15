@@ -44,6 +44,14 @@ Neusnet is a modern reimagining of the Usenet philosophy: content that flows bet
 
 **No blockchain. No tokens. No corporate control. Just the web, working the way it should have from the beginning.**
 
+### The Low Barrier to Entry
+
+Unlike many decentralized protocols that require specialized software or dedicated "nodes" just to view content, Neusnet is built to be **Web-Native**:
+
+- **Zero-Install Browsing**: Anyone with a standard web browser like Chrome or Firefox can visit a Neusnet domain, browse the file list, and download content immediately via standard HTTP.
+- **The "Prosumer" Path**: Users start as casual readers. Only when they want to proactively preserve content, ensure offline access, or support the community do they "upgrade" to the CLI to mirror the domain.
+- **Selective Consumption**: You don't have to mirror a whole 100GB archive to enjoy a single 10MB file. You remain a consumer until you choose to become a co-operator.
+
 ---
 
 ## The Problem We're Solving
