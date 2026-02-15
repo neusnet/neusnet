@@ -32,6 +32,20 @@ program
       console.error("Failed to start server:", err);
       process.exit(1);
     }
-  })
+  });
+
+program
+  .command("publish")
+  .description("Publish a folder to a Neusnet bucket")
+  .argument("<folder>", "Folder to publish")
+  .option("-b, --bucket <bucket>", "Bucket name")
+  .option("-p, --path <path>", "Mount path", "/")
+  .option("-s, --storage <storage>", "Storage root directory", "./.neus")
+  .option("-d, --domain <domain>", "Domain name")
+  .option("-k, --key <key>", "Private key")
+  .action(async (folder, options) => {
+    const { publishAction } = await import("./publish/publish");
+    await publishAction(folder, options);
+  });
 
 program.parseAsync(process.argv);
