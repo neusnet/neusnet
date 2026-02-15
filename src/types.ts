@@ -121,3 +121,11 @@ export interface KeyPair {
   privateKey: string;
   publicKey: string;
 }
+
+/**
+ * Metadata for a single blob (content file).
+ */
+export interface BlobMetadata {
+  fileName: string;
+  mimeType: string;
+}

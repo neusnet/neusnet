@@ -1,11 +1,11 @@
 import { getPoolPath } from "../core/storage";
-import type { Manifest } from "../types";
+import type { BlobMetadata, Manifest } from "../types";
 
 /**
  * Server daemon
  */
 export async function startDaemon(port: number, storageRoot: string) {
-  const mimeMap = await buildMimeMap(`${storageRoot}/neusnet.json`);
+  const metaMap = await buildMetaMap(`${storageRoot}/neusnet.json`);
 
   return Bun.serve({
     port: port,
@@ -32,12 +32,13 @@ export async function startDaemon(port: number, storageRoot: string) {
 
         const poolPath = getPoolPath(hash, storageRoot);
         const file = Bun.file(poolPath);
-        const contentType = mimeMap.get(hash) || "application/octet-stream";
+        const contentType = metaMap.get(hash)?.mimeType || "application/octet-stream";
+        const fileName = metaMap.get(hash)?.fileName || "download";
         if (!(await file.exists())) return new Response("File not found", {status: 404});
 
         // Bun handles range requests automatically
         return new Response(file, {
-          headers: {"Content-Type": contentType},
+          headers: {"Content-Type": contentType, "Content-Disposition": `inline; filename="${fileName}"`},
         });
       }
 
@@ -47,20 +48,23 @@ export async function startDaemon(port: number, storageRoot: string) {
 }
 
 /**
- * Build a MIME type map from the manifest file
+ * Build a metadata map from the manifest files
  * @param manifestFile
- * @returns
+ * @returns A map of hash to metadata
  */
-export async function buildMimeMap(manifestFile: string): Promise<Map<string, string>> {
-  const mimeMap = new Map<string, string>();
+export async function buildMetaMap(manifestFile: string):
+Promise<Map<string, BlobMetadata>> {
+  const metaMap = new Map<string, BlobMetadata>();
+
   try  {
     const manifestFiles = Bun.file(manifestFile);
     if (await manifestFiles.exists()) {
       const manifest: Manifest = await manifestFiles.json();
       for (const bucket of manifest.content.buckets) {
         for (const file of bucket.files) {
-          const noHash = file.hash.replace("sha256:", "");
-          mimeMap.set(noHash, file.mimeType);
+          const cleanHash = file.hash.replace("sha256:", "");
+          const fileName = file.path.split("/").pop();
+          metaMap.set(cleanHash, {fileName: fileName!, mimeType: file.mimeType});
         }
       }
     }
@@ -68,5 +72,5 @@ export async function buildMimeMap(manifestFile: string): Promise<Map<string, st
     console.warn("Proceeding without MIME mappings (manifest missing or invalid).");
   }
 
-  return mimeMap;
+  return metaMap;
 }
