@@ -103,7 +103,7 @@ export interface PeerInfo {
  * Global configuration for the local Neusnet daemon.
  */
 export interface LocalConfiguration {
-  /** The root directory for Neusnet (default: ~/.neusnet) */
+  /** The root directory for Neusnet (default: ~/.neus) */
   storagePath: string;
   /** Port for the daemon to listen on */
   port: number;
