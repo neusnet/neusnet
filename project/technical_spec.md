@@ -119,7 +119,7 @@ _neusnet.domain.com.  IN  TXT  "v=neus1 pk=ed25519:ABC123..."
 Client fetches the signed manifest via HTTPS:
 
 ```
-GET https://domain.com/.well-known/neusnet.json
+GET https://domain.com/.well-known/neusnet.manifest.json
 ```
 
 #### Step 3: Signature Verification
@@ -145,7 +145,7 @@ async function verifyDomain(domain) {
   const publicKey = extractPublicKey(dnsRecord);
 
   // 2. Fetch manifest
-  const response = await fetch(`https://${domain}/.well-known/neusnet.json`);
+  const response = await fetch(`https://${domain}/.well-known/neusnet.manifest.json`);
   const manifest = await response.json();
 
   // 3. Verify signature

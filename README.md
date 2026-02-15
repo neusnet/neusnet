@@ -67,13 +67,13 @@ Neusnet turns content distribution into a **collaborative mesh**:
 
 ```
 Traditional Web:          Neusnet:
-                         
+
     [Origin]                [Origin]
        ↓                       ↓
     Everyone              [Subscriber 1] ←→ [Subscriber 2]
     downloads                  ↓                ↓
     from here            [Subscriber 3] ←→ [Subscriber 4]
-                          
+
 (Slow, fragile)          (Fast, resilient)
 ```
 
@@ -175,7 +175,7 @@ Files are stored by their SHA-256 hash, ensuring:
 
 Domain owners publish a signed manifest at:
 ```
-https://example.com/.well-known/neusnet.json
+https://example.com/.well-known/neusnet.manifest.json
 ```
 
 Clients verify:
@@ -394,7 +394,7 @@ Neusnet doesn't require burning everything down and starting over. It works alon
 
 **We're not replacing the web. We're remembering what it was supposed to be:**
 - Collaborative, not corporate
-- Resilient, not fragile  
+- Resilient, not fragile
 - Owned by everyone, controlled by no one
 
 ---
