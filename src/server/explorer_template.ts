@@ -10,17 +10,6 @@ export function renderExplorer(decodedPath: string, items: string[]): string {
         return bc;
     })();
 
-    const listItems = items.map(item => {
-        const isDir = item.endsWith("/");
-        const name = isDir ? item.slice(0, -1) : item;
-        const icon = isDir ? "📁" : "📄";
-        return `
-        <a href="${item}" class="item">
-            <span class="icon">${icon}</span>
-            <span class="name">${name}</span>
-        </a>`;
-    }).join("");
-
     return `
 <!DOCTYPE html>
 <html lang="en">
@@ -86,18 +75,26 @@ export function renderExplorer(decodedPath: string, items: string[]): string {
             overflow: hidden;
             box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
         }
-        .item {
+        .item-row {
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            transition: all 0.2s ease;
+        }
+        .item-row:last-child { border-bottom: none; }
+        .item-row:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .item-link {
             display: flex;
             align-items: center;
             padding: 16px 24px;
             text-decoration: none;
             color: var(--text);
-            border-bottom: 1px solid var(--border);
-            transition: all 0.2s ease;
+            flex-grow: 1;
+            transition: padding-left 0.2s ease;
         }
-        .item:last-child { border-bottom: none; }
-        .item:hover {
-            background: rgba(255, 255, 255, 0.05);
+        .item-row:hover .item-link {
             padding-left: 28px;
         }
         .icon {
@@ -114,6 +111,19 @@ export function renderExplorer(decodedPath: string, items: string[]): string {
         .name {
             flex-grow: 1;
             font-weight: 400;
+        }
+        .download-btn {
+            padding: 0 24px;
+            color: rgba(255, 255, 255, 0.3);
+            text-decoration: none;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            align-self: stretch;
+        }
+        .download-btn:hover {
+            color: var(--accent);
+            background: rgba(255, 255, 255, 0.05);
         }
         .parent-link {
             color: var(--accent);
@@ -142,7 +152,22 @@ export function renderExplorer(decodedPath: string, items: string[]): string {
         ${decodedPath !== "/" ? '<a href=".." class="parent-link">← Back to Parent</a>' : ""}
 
         <div class="explorer">
-            ${listItems}
+            ${items.map(item => {
+                const isDir = item.endsWith("/");
+                const name = isDir ? item.slice(0, -1) : item;
+                const icon = isDir ? "📁" : "📄";
+                return `
+                <div class="item-row">
+                    <a href="${item}" class="item-link">
+                        <span class="icon">${icon}</span>
+                        <span class="name">${name}</span>
+                    </a>
+                    ${isDir ? "" : `
+                    <a href="${item}" download class="download-btn" title="Download">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </a>`}
+                </div>`;
+            }).join("")}
         </div>
         <footer>
             Node ID: example.local &bull; Neusnet v1.0-Alpha
