@@ -148,13 +148,14 @@ async function mergeBucketFiles(
   const existingBucket = manifest.content.buckets.find(bucket => bucket.id === newBucketId);
   if (existingBucket) {
     const fileMap = new Map<string, FileMetadata>();
-    existingBucket.files.forEach(file => {
-      fileMap.set(file.path, file);
-    });
 
-    filesMetadata.forEach(file => {
+    for (const file of existingBucket.files) {
       fileMap.set(file.path, file);
-    });
+    }
+
+    for (const file of filesMetadata) {
+      fileMap.set(file.path, file);
+    }
 
     bucketDraft.files = Array.from(fileMap.values());
     console.log(`✔ Merged: ${existingBucket.files.length} existing + ${filesMetadata.length} new files.`);
