@@ -246,10 +246,10 @@ async function walkDir(path: string, ignoreList: Set<string>): Promise<string[]>
  * @returns
  */
 async function resolveIdentity(options: any): Promise<string> {
-  const domain = options.domain || process.env.NEUSNET_DOMAIN;
+  const domain = options.domain || process.env.NEUS_DOMAIN;
 
   if (!domain) {
-    throw new Error("Missing Domain or Private Key. Use --domain/--key or set NEUSNET_DOMAIN/NEUSNET_PRIVATE_KEY in .env");;
+    throw new Error("Missing Domain or Private Key. Use --domain/--key or set NEUS_DOMAIN/NEUS_KEY in .env");;
   }
 
   return domain;
@@ -262,7 +262,7 @@ async function resolveIdentity(options: any): Promise<string> {
  * @returns
  */
 async function resolvePrivateKey(options: any): Promise<string> {
-  let privateKey = options.key || process.env.NEUSNET_PRIVATE_KEY;
+  let privateKey = options.key || process.env.NEUS_KEY;
   const isHex = /^[0-9a-fA-F]{64}$/.test(privateKey);
   if (!isHex) {
     const keyFile = Bun.file(privateKey);
@@ -284,7 +284,7 @@ async function resolvePrivateKey(options: any): Promise<string> {
  * @returns {Set<string>} A set of normalized ignore patterns.
  */
 async function getIgnoreList(): Promise<Set<string>> {
-  const raw = process.env.NEUSNET_IGNORE || "thumbs.db,desktop.ini";
+  const raw = process.env.NEUS_IGNORE || "thumbs.db,desktop.ini";
 
   const patterns = raw.split(",")
     .map(s => s.trim().toLocaleLowerCase())

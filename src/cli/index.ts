@@ -12,8 +12,8 @@ program
 program
   .command("serve")
   .description("Start the Neusnet daemon")
-  .option("-p, --port <port>", "Port to listen on", "3000")
-  .option("-s, --storage <path>", "Storage root directory", "./.neus")
+  .option("-p, --port <port>", "Port to listen on", process.env.NEUS_GATEWAY_PORT || "3000")
+  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "./.neus")
   .action(async (options) => {
     const { initializeStorage }  = await import("../core/storage");
     const { startDaemon } = await import("../server/daemon");
@@ -34,8 +34,8 @@ program
 program
   .command("gateway")
   .description("Start the Neusnet gateway")
-  .option("-p, --port <port>", "Port to listen on", "3000")
-  .option("-s, --storage <path>", "Storage root directory", "./.neus")
+  .option("-p, --port <port>", "Port to listen on", process.env.NEUS_GATEWAY_PORT || "3000")
+  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "./.neus")
   .action(async (options) => {
     const { initializeStorage }  = await import("../core/storage");
     const { startGateway } = await import("../server/daemon");
@@ -57,7 +57,7 @@ program
   .command("node")
   .description("Start the Neusnet node")
   .option("-p, --port <port>", "Port to listen on", "22123")
-  .option("-s, --storage <path>", "Storage root directory", "./.neus")
+  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "./.neus")
   .action(async (options) => {
     const { initializeStorage }  = await import("../core/storage");
     const { startNode } = await import("../server/daemon");
@@ -79,12 +79,12 @@ program
   .command("publish")
   .description("Publish a folder to a Neusnet bucket")
   .argument("<folder>", "Folder to publish")
-  .option("-b, --bucket <bucket>", "Bucket name")
+  .option("-b, --bucket <bucket>", "Bucket name", "root")
   .option("-p, --path <path>", "Path inside the bucket")
-  .option("-s, --storage <storage>", "Storage root directory", "./.neus")
+  .option("-s, --storage <storage>", "Storage root directory", process.env.NEUS_STORAGE || "./.neus")
   .option("-r, --replace", "Replace the entire bucket content instead of merging", false)
-  .option("-d, --domain <domain>", "Domain name")
-  .option("-k, --key <key>", "Private key")
+  .option("-d, --domain <domain>", "Domain name", process.env.NEUS_DOMAIN)
+  .option("-k, --key <key>", "Private key", process.env.NEUS_KEY)
   .action(async (folder, options) => {
     const { publishAction } = await import("./publish/publish");
     await publishAction(folder, options);
