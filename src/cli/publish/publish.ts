@@ -98,7 +98,7 @@ async function prepareBucketTray(
   const newBucketId = options.bucket || "root";
   let bucketDraft: BucketDraft = {
     id: newBucketId,
-    path: options.path || "/",
+    path: `/${newBucketId}`,
     description: `Published via Neusnet CLI`,
     files: filesMetadata,
   };
@@ -182,7 +182,9 @@ Promise<FileMetadata[]> {
   for (const filePath of filePaths) {
     const relativePath = relative(baseFolder, filePath);
     // Construct the virtual protocol path (ensuring no leading /)
-    const virtualPath = join(options.path || "", relativePath).replace(/^\/+/, "");
+    // It uses options.path to prefix the files within the bucket
+    let pathPrefix = (options.path || "");
+    const virtualPath = join(pathPrefix, relativePath).replace(/^\/+/, "");
 
     console.log(`  ▲ ${virtualPath}`);
 
