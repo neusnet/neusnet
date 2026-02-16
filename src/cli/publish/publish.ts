@@ -247,9 +247,8 @@ async function walkDir(path: string, ignoreList: Set<string>): Promise<string[]>
  */
 async function resolveIdentity(options: any): Promise<string> {
   const domain = options.domain || process.env.NEUS_DOMAIN;
-
   if (!domain) {
-    throw new Error("Missing Domain or Private Key. Use --domain/--key or set NEUS_DOMAIN/NEUS_KEY in .env");;
+    throw new Error("Missing Domain. Use --domain or set NEUS_DOMAIN in .env");;
   }
 
   return domain;
@@ -263,6 +262,10 @@ async function resolveIdentity(options: any): Promise<string> {
  */
 async function resolvePrivateKey(options: any): Promise<string> {
   let privateKey = options.key || process.env.NEUS_KEY;
+    if (!privateKey) {
+    throw new Error("Missing Private Key. Use --key or set NEUS_KEY in .env");;
+  }
+
   const isHex = /^[0-9a-fA-F]{64}$/.test(privateKey);
   if (!isHex) {
     const keyFile = Bun.file(privateKey);

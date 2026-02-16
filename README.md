@@ -198,6 +198,16 @@ Choose how to interact with each bucket:
 - **LAZY** - Show as placeholders, download on-demand
 - **MIRROR** - Proactively sync and seed to others
 
+### 6. Infrastructure & Global Standards
+
+#### The "De Facto" Protocol Port: 22123
+The choice of `22123` is a deliberate act of **Independent Infrastructure Design**:
+- **Non-Colliding**: Outside the standard ranges for databases, web servers, and development tools (8080, 5432, 6379).
+- **Institutional Signal**: Located in the IANA Registered Port range, signaling a dedicated network service.
+- **Independent Strategy**: Establishing port `22123` through "implementation first" to avoid early-stage registration hurdles.
+
+See the full **[Port Allocation & Transport Philosophy](.dev/features/PORT_STRATEGY.md)** for more technical details.
+
 ---
 
 ## Architecture Overview
@@ -306,7 +316,7 @@ See [ROADMAP.md](./ROADMAP.md) for detailed timeline.
 
 See [SECURITY.md](./SECURITY.md) for threat model and best practices.
 
-## 🔐 Sovereign Privacy & The "HNDL" Warning
+## 🔐 Autonomous Privacy & The "HNDL" Warning
 
 Neusnet empowers you to distribute content without middlemen, but it also carries the unique responsibilities of a Peer-to-Peer system.
 
@@ -315,12 +325,12 @@ If you publish **Encrypted Buckets**, remember:
 - **Ciphertext is Permanent**: Once a mirror node has your encrypted blobs, they have them forever. Even if you "unpublish" them, you cannot force a peer to delete their local copy.
 - **The Quantum Threat**: Data that is uncrackable today might become vulnerable to future supercomputers or Quantum attacks.
 
-### 🛡️ Sovereign Best Practices
+### 🛡️ Local-First Best Practices
 1. **Public by Default**: Use Neusnet primarily for public content that *should* be preserved by the world.
 2. **Selective Mirroring**: Share sensitive encrypted buckets *only* with trusted peers (friends/family) rather than the public mesh.
 3. **Identity is Permanent**: Your domain name is irreversibly linked to your manifest. Ensure your private key is protected via hardware security.
 
-**Sovereignty means you are the master of your data—and the captain of its risks.**
+**Independence means you are the master of your data—and the captain of its risks.**
 
 ---
 

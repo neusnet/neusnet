@@ -109,7 +109,7 @@ This is open source infrastructure, not a product seeking Series A funding. Like
 We're not trying to rebuild the web. We're solving one specific problem: **sustainable, distributed content sharing**. Websites, web apps, and interactive services remain what they are. Neusnet handles what HTTP handles poorly: **large files, archival content, and community distribution**.
 
 ### ❌ Not Anonymous
-IPFS gives you `QmXa8f...` — anonymous but unaccountable. Neusnet gives you `neus://domain.com` — accountable but sovereign. Domain owners can be contacted, served legal notices, and held responsible. This is **decentralization with accountability**, not anonymity with chaos.
+IPFS gives you `QmXa8f...` — anonymous but unaccountable. Neusnet gives you `neus://domain.com` — accountable but autonomous. Domain owners can be contacted, served legal notices, and held responsible. This is **decentralization with accountability**, not anonymity with chaos.
 
 ---
 
@@ -292,5 +292,5 @@ Let's build it together.
 
 ---
 
-*Neusnet: The Sovereign Content Protocol*
+*Neusnet: The Autonomous Content Protocol*
 *Version 1.0 Manifesto — February 2026*
