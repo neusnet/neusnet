@@ -41,6 +41,7 @@ program
   .option("-b, --bucket <bucket>", "Bucket name")
   .option("-p, --path <path>", "Mount path", "/")
   .option("-s, --storage <storage>", "Storage root directory", "./.neus")
+  .option("-r, --replace", "Replace the entire bucket content instead of merging", false)
   .option("-d, --domain <domain>", "Domain name")
   .option("-k, --key <key>", "Private key")
   .action(async (folder, options) => {
