@@ -1,5 +1,5 @@
 import { readdir } from "fs/promises";
-import { join, relative } from "path";
+import { dirname, join, relative } from "path";
 import { createManifest } from "../../core/manifest";
 import { storeContent } from "../../core/storage";
 import type { BucketDraft, FileMetadata, Manifest } from "../../types";
@@ -25,13 +25,17 @@ export async function publishAction(
   const privateKey = await resolvePrivateKey(options);
 
   // 2. Scan for Files
+  const stats = await Bun.file(folder).stat();
+  const isFile = !stats.isDirectory();
+  const baseFolder = isFile ? dirname(folder) : folder;
+
   const ignoreList = await getIgnoreList();
   const filePaths = await walkDir(folder, ignoreList);
 
   console.log(`Publishing ${filePaths.length} files to bucket: ${options.bucket}`);
 
   // 3. Process & Hash ("CAS- Content-Addressable Storage" loop)
-  const filesMetadata = await processContentAdressableStorage(filePaths, folder, options);
+  const filesMetadata = await processContentAdressableStorage(filePaths, baseFolder, options);
 
   console.log("Done.\n");
 
@@ -169,13 +173,13 @@ async function mergeBucketFiles(
  */
 async function processContentAdressableStorage(
   filePaths: string[],
-  folder: string,
+  baseFolder: string,
   options: any):
 Promise<FileMetadata[]> {
   const filesMetadata: FileMetadata[] = [];
 
   for (const filePath of filePaths) {
-    const relativePath = relative(folder, filePath);
+    const relativePath = relative(baseFolder, filePath);
     // Construct the virtual protocol path (ensuring no leading /)
     const virtualPath = join(options.path || "", relativePath).replace(/^\/+/, "");
 
@@ -199,14 +203,21 @@ Promise<FileMetadata[]> {
  * @param ignoreList
  * @returns
  */
-async function walkDir(dir: string, ignoreList: Set<string>): Promise<string[]> {
-  const entries = await readdir(dir, { withFileTypes: true });
+async function walkDir(path: string, ignoreList: Set<string>): Promise<string[]> {
+  const stats = await Bun.file(path).stat();
+
+  // If it's a file, return it
+  if (!stats.isDirectory()) {
+    return [path];
+  }
+
+  const entries = await readdir(path, { withFileTypes: true });
   const files: string[] = [];
 
   for (const entry of entries) {
     if (entry.name.startsWith(".")) continue;
 
-    const fullPath = `${dir}/${entry.name}`;
+    const fullPath = `${path}/${entry.name}`;
 
     if (ignoreList.has(entry.name.toLocaleLowerCase())) {
       console.log(`Skipping ignored file: ${fullPath}`);
