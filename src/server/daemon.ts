@@ -2,28 +2,72 @@ import type { Manifest, ServerContext } from "../types";
 import { handleGatewayRequest } from "./gateway";
 import { handleProtocolRequest } from "./protocol";
 
-/**
- * Server daemon
- */
-export async function startDaemon(port: number, storageRoot: string) {
-  const context = await buildContext(`${storageRoot}/neusnet.manifest.json`);
+export async function startNode(
+  port: number,
+  context: ServerContext | null,
+  storageRoot: string
+) {
+  if (!context) {
+    context = await buildContext(`${storageRoot}/neusnet.manifest.json`);
+    console.log(`   - Protocol Node active on port ${port}`);
+    console.log(`   - Neusnet storage initialized at: ${storageRoot}`);
+  }
 
   return Bun.serve({
     port: port,
     async fetch(request: Request) {
       const url = new URL(request.url);
 
-      // 1. Try Protocol
+      // Protocol requests
       const protocolResponse = await handleProtocolRequest(url, context, storageRoot);
       if (protocolResponse) return protocolResponse;
 
-      // 2. Try Gateway
+      return new Response("Not found", {status: 404})
+    }
+  });
+}
+
+export async function startGateway(
+  port: number,
+  context: ServerContext | null,
+  storageRoot: string
+) {
+  if (!context) {
+    context = await buildContext(`${storageRoot}/neusnet.manifest.json`);
+    console.log(`   - Web Gateway active on port ${port}`);
+    console.log(`   - Neusnet storage initialized at: ${storageRoot}`);
+  }
+
+  return Bun.serve({
+    port: port,
+    async fetch(request: Request) {
+      const url = new URL(request.url);
+
+      // Gateway requests
       const gatewayResponse = await handleGatewayRequest(url, context, storageRoot);
       if (gatewayResponse) return gatewayResponse;
 
       return new Response("Not found", {status: 404})
     }
   });
+}
+
+/**
+ * Server daemon
+ */
+export async function startDaemon(port: number, storageRoot: string) {
+  console.log(`🚀 Starting Neusnet Lifecycle...`);
+
+  const context = await buildContext(`${storageRoot}/neusnet.manifest.json`);
+
+  const nodePort = 22123;
+  await startNode(nodePort, context, storageRoot);
+  console.log(`   - Protocol Node active on port ${nodePort}`);
+
+  await startGateway(port, context, storageRoot);
+  console.log(`   - Web Gateway active on port ${port}`);
+
+  console.log(`   - Neusnet storage initialized at: ${storageRoot}`);
 }
 
 /**
