@@ -11,7 +11,7 @@ program
 
 program
   .command("serve")
-  .description("Start the Neusnet server daemon")
+  .description("Start the Neusnet daemon")
   .option("-p, --port <port>", "Port to listen on", "3000")
   .option("-s, --storage <path>", "Storage root directory", "./.neus")
   .action(async (options) => {
@@ -24,12 +24,53 @@ program
     try {
       await initializeStorage(storageRoot);
       await startDaemon(port, storageRoot);
-
-      console.log(`Starting Neusnet server on port ${port}...`);
-      console.log(`Neusnet storage initialized at: ${storageRoot}`);
     }
     catch (err) {
       console.error("Failed to start server:", err);
+      process.exit(1);
+    }
+  });
+
+program
+  .command("gateway")
+  .description("Start the Neusnet gateway")
+  .option("-p, --port <port>", "Port to listen on", "3000")
+  .option("-s, --storage <path>", "Storage root directory", "./.neus")
+  .action(async (options) => {
+    const { initializeStorage }  = await import("../core/storage");
+    const { startGateway } = await import("../server/daemon");
+
+    const port = parseInt(options.port);
+    const storageRoot = options.storage;
+
+    try {
+      await initializeStorage(storageRoot);
+      await startGateway(port, null, storageRoot);
+    }
+    catch (err) {
+      console.error("Failed to start gateway:", err);
+      process.exit(1);
+    }
+  });
+
+program
+  .command("node")
+  .description("Start the Neusnet node")
+  .option("-p, --port <port>", "Port to listen on", "22123")
+  .option("-s, --storage <path>", "Storage root directory", "./.neus")
+  .action(async (options) => {
+    const { initializeStorage }  = await import("../core/storage");
+    const { startNode } = await import("../server/daemon");
+
+    const port = parseInt(options.port);
+    const storageRoot = options.storage;
+
+    try {
+      await initializeStorage(storageRoot);
+      await startNode(port, null, storageRoot);
+    }
+    catch (err) {
+      console.error("Failed to start node:", err);
       process.exit(1);
     }
   });
