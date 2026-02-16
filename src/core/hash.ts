@@ -16,11 +16,28 @@ import { createReadStream } from 'fs';
  */
 export function calculateFileHash(filePath: string): Promise<string> {
   return new Promise((resolve, reject) => {
-    const hash = createHash('sha256');
+    const hashEngine = createHash('sha256');
     const stream = createReadStream(filePath);
 
-    stream.on('data', (chunk) => hash.update(chunk));
-    stream.on('end', () => resolve(hash.digest('hex')));
+    stream.on('data', (chunk) => hashEngine.update(chunk));
+    stream.on('end', () => resolve(hashEngine.digest('hex')));
     stream.on('error', (err) => reject(err));
   });
+}
+
+/**
+ * Calculates the Merkle root of a list of hashes.
+ *
+ * @param hashes - The list of hashes to calculate the Merkle root of.
+ * @returns The Merkle root.
+ */
+export function calculateMerkleRoot(hashes: string[]): string {
+  const hashEngine = createHash('sha256');
+
+  const sortedHahes = [...hashes].sort();
+  for (const sig of sortedHahes) {
+    hashEngine.update(sig);
+  }
+
+  return `sha256:${hashEngine.digest('hex')}`;
 }
