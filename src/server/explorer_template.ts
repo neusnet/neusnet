@@ -158,7 +158,7 @@ export function renderExplorer(decodedPath: string, items: string[]): string {
                 const icon = isDir ? "📁" : "📄";
                 return `
                 <div class="item-row">
-                    <a href="${item}" class="item-link">
+                    <a href="${item}" class="item-link" ${isDir ? "" : 'target="_blank" rel="noopener noreferrer"'}>
                         <span class="icon">${icon}</span>
                         <span class="name">${name}</span>
                     </a>
