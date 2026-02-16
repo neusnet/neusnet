@@ -112,8 +112,14 @@ async function prepareBucketTray(
     console.log(`Merging with ${bucketTray.length} other buckets...`);
   }
 
-  // If the bucket already exists, merge the files
-  bucketDraft = await mergeBucketFiles(newBucketId, manifest, filesMetadata, bucketDraft);
+  // If the replace flag is set, replace the entire bucket content
+  if (options.replace) {
+    console.log(`⚠️  --replace flag set. Wiping existing content for bucket: ${newBucketId}`);
+    // Do nothing: bucket draft is already prepared
+  } else {
+    // Merge the files with the existing bucket
+    bucketDraft = await mergeBucketFiles(newBucketId, manifest, filesMetadata, bucketDraft);
+  }
 
   bucketTray.push(bucketDraft);
 
