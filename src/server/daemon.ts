@@ -9,8 +9,8 @@ export async function startNode(
 ) {
   if (!context) {
     context = await buildContext(`${storageRoot}/neusnet.manifest.json`);
-    console.log(`   - Protocol Node active on port ${port}`);
-    console.log(`   - Neusnet storage initialized at: ${storageRoot}`);
+    console.log(`🛡️  Neusnet Node: Protocol Engine active [Port ${port}]`);
+    console.log(`📂 Pool linked at: ${storageRoot}`);
   }
 
   return Bun.serve({
@@ -34,8 +34,8 @@ export async function startGateway(
 ) {
   if (!context) {
     context = await buildContext(`${storageRoot}/neusnet.manifest.json`);
-    console.log(`   - Web Gateway active on port ${port}`);
-    console.log(`   - Neusnet storage initialized at: ${storageRoot}`);
+    console.log(`🌐 Neusnet Gateway: Web Interface active [Port ${port}]`);
+    console.log(`💎 Explorer namespace: /neus/`);
   }
 
   return Bun.serve({
@@ -56,18 +56,18 @@ export async function startGateway(
  * Server daemon
  */
 export async function startDaemon(port: number, storageRoot: string) {
-  console.log(`🚀 Starting Neusnet Lifecycle...`);
-
   const context = await buildContext(`${storageRoot}/neusnet.manifest.json`);
 
   const nodePort = 22123;
   await startNode(nodePort, context, storageRoot);
-  console.log(`   - Protocol Node active on port ${nodePort}`);
 
   await startGateway(port, context, storageRoot);
-  console.log(`   - Web Gateway active on port ${port}`);
 
-  console.log(`   - Neusnet storage initialized at: ${storageRoot}`);
+  console.log(`🌌 Starting Neusnet Lifecycle...`);
+  console.log(`   🛡️  Protocol Node active on port ${nodePort}`);
+  console.log(`   📂 Storage initialized at: ${storageRoot}`);
+  console.log(`   🌐 Web Gateway active on port ${port}`);
+  console.log(`✨ System operation: NOMINAL`);
 }
 
 /**
