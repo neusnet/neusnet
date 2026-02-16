@@ -1,4 +1,5 @@
 import type { Bucket, BucketDraft, Manifest } from "../types";
+import { calculateMerkleRoot } from "./hash";
 import { signMessage } from "./keys";
 
 const WARN_FILES_PER_BUCKET = 5000;
@@ -89,7 +90,7 @@ export function createBucket(bucket: BucketDraft): Bucket {
     files: sortedFiles,
     totalSize: sortedFiles.reduce((acc, f) => acc + f.size, 0),
     fileCount: sortedFiles.length,
-    rootHash: "sha256:...", // TODO: computeMerkleRoot(sortedFiles)
+    rootHash: calculateMerkleRoot(sortedFiles.map(file => file.hash))
   };
 }
 
