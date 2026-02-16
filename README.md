@@ -306,6 +306,22 @@ See [ROADMAP.md](./ROADMAP.md) for detailed timeline.
 
 See [SECURITY.md](./SECURITY.md) for threat model and best practices.
 
+## 🔐 Sovereign Privacy & The "HNDL" Warning
+
+Neusnet empowers you to distribute content without middlemen, but it also carries the unique responsibilities of a Peer-to-Peer system.
+
+### ⚠️ The "Harvest Now, Decrypt Later" Reality
+If you publish **Encrypted Buckets**, remember:
+- **Ciphertext is Permanent**: Once a mirror node has your encrypted blobs, they have them forever. Even if you "unpublish" them, you cannot force a peer to delete their local copy.
+- **The Quantum Threat**: Data that is uncrackable today might become vulnerable to future supercomputers or Quantum attacks.
+
+### 🛡️ Sovereign Best Practices
+1. **Public by Default**: Use Neusnet primarily for public content that *should* be preserved by the world.
+2. **Selective Mirroring**: Share sensitive encrypted buckets *only* with trusted peers (friends/family) rather than the public mesh.
+3. **Identity is Permanent**: Your domain name is irreversibly linked to your manifest. Ensure your private key is protected via hardware security.
+
+**Sovereignty means you are the master of your data—and the captain of its risks.**
+
 ---
 
 ## Comparison to Alternatives
