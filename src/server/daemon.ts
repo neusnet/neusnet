@@ -1,6 +1,6 @@
-import { getPoolPath } from "../core/storage";
 import type { Manifest, ServerContext } from "../types";
-import { renderExplorer } from "./explorer_template";
+import { handleGatewayRequest } from "./gateway";
+import { handleProtocolRequest } from "./protocol";
 
 /**
  * Server daemon
@@ -13,77 +13,18 @@ export async function startDaemon(port: number, storageRoot: string) {
     async fetch(request: Request) {
       const url = new URL(request.url);
 
-      // 1. Endpoint: /.well-known/neusnet.manifest.json
-      if (url.pathname === "/.well-known/neusnet.manifest.json") {
-        const file = Bun.file(`${storageRoot}/neusnet.manifest.json`);
-        if (!(await file.exists())) return new Response("File not found", {status: 404});
+      // 1. Try Protocol
+      const protocolResponse = await handleProtocolRequest(url, context, storageRoot);
+      if (protocolResponse) return protocolResponse;
 
-        return new Response(file, {
-          headers: {"Content-Type": "application/json"},
-          status: 200
-        });
-      }
-
-      // 2. Endpoint: /neus/sha256/:hash
-      if (url.pathname.startsWith("/neus/sha256")) {
-        const hash = url.pathname.split("/").pop();
-        if (!hash) return new Response("Hash missing", {status: 400});
-
-        const poolPath = getPoolPath(hash, storageRoot);
-        const file = Bun.file(poolPath);
-
-        const meta = context.hashes.get(hash);
-        const contentType = meta?.mimeType || "application/octet-stream";
-        const fileName = meta?.fileName || "download";
-
-        if (!(await file.exists())) return new Response("File not found", {status: 404});
-
-        return new Response(file, {
-          headers: {
-            "Content-Type": contentType,
-            "Content-Disposition": `inline; filename="${fileName}"`
-          },
-          status: 200
-        });
-      }
-
-      // 3. Smart Resolver (Gateway)
-      const decodedPath = decodeURIComponent(url.pathname);
-      const canonicalPath = (decodedPath.endsWith("/") && decodedPath !== "/")
-        ? decodedPath.slice(0, -1)
-        : decodedPath;
-      const pathMeta = context.paths.get(decodedPath) || context.paths.get(canonicalPath);
-
-      if (pathMeta) {
-        const poolPath = getPoolPath(pathMeta.hash, storageRoot);
-        const file = Bun.file(poolPath);
-
-        if (await file.exists()) {
-          return new Response(file, {
-            headers: { "Content-Type": pathMeta.mimeType },
-            status: 200
-          })
-        }
-      }
-
-      // 4. Directory explorer
-      const contents = context.directories.get(canonicalPath);
-      if (contents) {
-        if (!url.pathname.endsWith("/")) {
-          return Response.redirect(url.href + "/", 301);
-        }
-
-        const items = Array.from(contents).sort();
-        const html = renderExplorer(decodedPath, items);
-
-        return new Response(html, {headers: {"Content-Type": "text/html"}});
-      }
+      // 2. Try Gateway
+      const gatewayResponse = await handleGatewayRequest(url, context, storageRoot);
+      if (gatewayResponse) return gatewayResponse;
 
       return new Response("Not found", {status: 404})
     }
   });
 }
-
 
 /**
  * Build a server context from the manifest files

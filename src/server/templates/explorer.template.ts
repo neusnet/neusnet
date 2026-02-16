@@ -1,14 +1,17 @@
 export function renderExplorer(decodedPath: string, items: string[]): string {
-    const breadcrumb = (() => {
-        const pathParts = decodedPath.split("/").filter(Boolean);
-        let bc = `<a href="/" class="bc-link">Protocol Gateway</a>`;
-        let current = "";
-        for (const part of pathParts) {
-            current += `/${part}`;
-            bc += ` &gt; <a href="${current}/" class="bc-link">${part}</a>`;
-        }
-        return bc;
-    })();
+  const breadcrumb = (() => {
+      const pathParts = decodedPath.split("/").filter(Boolean);
+      let bc = `<a href="/" class="bc-link">Dashboard</a>`; // Points back to root UI
+      let current = "/neus"; // The protocol gateway base
+
+      // Add "Protocol Gateway" as the first step after Dashboard
+      bc += ` &gt; <a href="${current}/" class="bc-link">Explorer</a>`;
+      for (const part of pathParts) {
+          current += `/${part}`;
+          bc += ` &gt; <a href="${current}/" class="bc-link">${part}</a>`;
+      }
+      return bc;
+  })();
 
     return `
 <!DOCTYPE html>
