@@ -60,6 +60,8 @@ export async function startGateway(
 export async function startDaemon(port: number, storageRoot: string) {
   const context = await buildContext(`${storageRoot}/neusnet.manifest.json`);
 
+  // Port 22123 is the "De Facto" standard for Neusnet Protocol operations.
+  // It is chosen to avoid collisions and signal institutional-grade infrastructure.
   const nodePort = 22123;
   await startNode(nodePort, context, storageRoot);
 
