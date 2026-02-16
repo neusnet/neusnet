@@ -129,3 +129,12 @@ export interface BlobMetadata {
   fileName: string;
   mimeType: string;
 }
+
+/**
+ * Server context for the daemon.
+ */
+export interface ServerContext {
+  hashes: Map<string, { mimeType: string; fileName: string }>;
+  paths: Map<string, { hash: string; mimeType: string; size: number }>;
+  directories: Map<string, Set<string>>;
+}
