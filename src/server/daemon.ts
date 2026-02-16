@@ -15,6 +15,7 @@ export async function startNode(
 
   return Bun.serve({
     port: port,
+    idleTimeout: 255,
     async fetch(request: Request) {
       const url = new URL(request.url);
 
@@ -40,6 +41,7 @@ export async function startGateway(
 
   return Bun.serve({
     port: port,
+    idleTimeout: 255,
     async fetch(request: Request) {
       const url = new URL(request.url);
 
