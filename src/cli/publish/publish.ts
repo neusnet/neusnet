@@ -35,7 +35,7 @@ export async function publishAction(
   console.log(`Publishing ${filePaths.length} files to bucket: ${options.bucket}`);
 
   // 3. Process & Hash ("CAS- Content-Addressable Storage" loop)
-  const filesMetadata = await processContentAdressableStorage(filePaths, baseFolder, options);
+  const filesMetadata = await processContentAddressableStorage(filePaths, baseFolder, options);
 
   console.log("Done.\n");
 
@@ -172,7 +172,7 @@ async function mergeBucketFiles(
  * @param options
  * @returns
  */
-async function processContentAdressableStorage(
+async function processContentAddressableStorage(
   filePaths: string[],
   baseFolder: string,
   options: any):
