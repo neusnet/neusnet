@@ -1,0 +1,141 @@
+import type { ServerContext } from "../../types";
+
+export function renderDashboard(context: ServerContext): string {
+    const bucketCount = context.directories.get("/")?.size || 0;
+    const fileCount = context.paths.size;
+
+    return `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neusnet Node Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0c;
+            --card: rgba(255, 255, 255, 0.03);
+            --border: rgba(255, 255, 255, 0.08);
+            --text: #e0e0e6;
+            --accent: #5d5dff;
+            --accent-glow: rgba(93, 93, 255, 0.3);
+        }
+        body {
+            margin: 0;
+            padding: 40px 20px;
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(circle at 20% 20%, rgba(93, 93, 255, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(200, 50, 255, 0.05) 0%, transparent 40%);
+            color: var(--text);
+            font-family: 'Outfit', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .container {
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+        .card {
+            background: var(--card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 32px;
+            padding: 60px 40px;
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5);
+        }
+        h1 {
+            font-size: 3rem;
+            margin: 0 0 10px 0;
+            letter-spacing: -0.04em;
+            background: linear-gradient(135deg, #fff 0%, #a0a0ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 16px;
+            background: rgba(0, 255, 136, 0.1);
+            color: #00ff88;
+            border-radius: 100px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 30px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 40px 0;
+        }
+        .stat-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 20px;
+        }
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            display: block;
+        }
+        .stat-label {
+            font-size: 0.8rem;
+            opacity: 0.5;
+            text-transform: uppercase;
+        }
+        .btn {
+            display: block;
+            background: var(--accent);
+            color: white;
+            text-decoration: none;
+            padding: 18px 32px;
+            border-radius: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 20px var(--accent-glow);
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px var(--accent-glow);
+            filter: brightness(1.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="status-badge">Node Status: Active</div>
+            <h1>Neusnet</h1>
+            <p style="opacity: 0.6; margin-bottom: 40px;">Protocol Node v1.0-Alpha</p>
+
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <span class="stat-value">${bucketCount}</span>
+                    <span class="stat-label">Active Buckets</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value">${fileCount}</span>
+                    <span class="stat-label">Total Files</span>
+                </div>
+            </div>
+
+            <a href="/neus/" class="btn">Launch Gateway Explorer</a>
+        </div>
+        <footer style="margin-top: 40px; font-size: 0.8rem; opacity: 0.3;">
+            PROTOCOL GATEWAY &bull; IDENTITY: example.local
+        </footer>
+    </div>
+</body>
+</html>
+`;
+}
