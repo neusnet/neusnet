@@ -1,0 +1,97 @@
+import { existsSync, readFileSync } from "fs";
+import { homedir } from "os";
+import { dirname, join } from "path";
+
+/**
+ * 'Git-style' logic to locate the root of the project
+ *
+ * @param startDir directory to start searching from
+ */
+export function findProjectRoot(startDir: string = process.cwd()): string | null {
+  let curr = startDir;
+
+  while (true) {
+    // Look for markers in the current directory
+    const markers = [
+      join(curr, ".neus"),
+      join(curr, "neusnet.manifest.json")
+    ];
+
+    // If we find a marker, this curr is the project root
+    if (markers.some(m => existsSync(m))) {
+      return curr;
+    }
+
+    const parent = dirname(curr);
+
+    // If parent is the same as current, it has hit the top (e.g '/');
+    if (parent === curr) break;
+
+    // Climb up levels and try again
+    curr = parent;
+  }
+
+  return null;
+}
+
+/**
+ * Parse a .env file content
+ *
+ * @param content
+ * @returns
+ */
+function parseEnv(content: string): Record<string, string> {
+  const env: Record<string, string> = {};
+  content.split("\n").forEach(line => {
+    const [key, ...val] = line.split("=");
+    if (key && val.length > 0) env[key.trim()] = val.join("=").trim();
+  });
+
+  return env;
+}
+
+/**
+ * Load .env file from project root
+ *
+ * @description
+ * This function will load .env file from project root
+ * It will not overwrite existing environment variables
+ */
+export function loadProjectEnv() {
+  const root = findProjectRoot();
+
+  if (root) {
+    const envPath = join(root, ".env");
+    if (existsSync(envPath)) {
+      const env = parseEnv(readFileSync(envPath, "utf-8"));
+      for (const [key, value] of Object.entries(env)) {
+        // Only assing value if isn't already
+        if (!process.env[key]) process.env[key] = value;
+        process.env[key] = (key === "NEUS_STORAGE") ? expandTilde(value) : value;
+      }
+    }
+  }
+
+  // Also check for a Global config (~/.neus/neus.conf)
+  const globalConfig = join(homedir(), ".neus", "neus.conf");
+  if (existsSync(globalConfig)) {
+    const env = parseEnv(readFileSync(globalConfig, "utf-8"));
+    for (const [key, value] of Object.entries(env)) {
+      if (!process.env[key]) process.env[key] = value;
+      process.env[key] = (key === "NEUS_STORAGE") ? expandTilde(value) : value;
+    }
+  }
+}
+
+/**
+ * Expands the '~' character to the user's home directory
+ *
+ * @param path
+ * @returns
+ */
+function expandTilde(path: string): string {
+  if (path.startsWith("~")) {
+    return join(homedir(), path.slice(1));
+  }
+  return path;
+}

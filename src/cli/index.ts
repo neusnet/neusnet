@@ -1,6 +1,9 @@
 #!/usr/bin/env bun
-
 import { Command } from "commander";
+import { loadProjectEnv } from "../core/config";
+
+// 1. Load the environment context (Project .env > Global Config)
+loadProjectEnv();
 
 const program = new Command();
 
