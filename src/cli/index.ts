@@ -93,4 +93,26 @@ program
     await publishAction(folder, options);
   });
 
+program
+  .command("vfs")
+  .description("Manage the virtual filesystem bridge (symlinks)")
+  .option("-s, --storage <path>", "Storage root", process.env.NEUS_STORAGE || "./.neus")
+  .action(async (options) => {
+    const { join } = await import("path");
+    const { buildVfsBridge } = await import("../core/vfs");
+
+    const manifestPath = join(options.storage, "neusnet.manifest.json");
+    const manifestFile = Bun.file(manifestPath);
+
+    if (!(await manifestFile.exists())) {
+      console.error("No manifest found at", manifestPath);
+      return;
+    }
+
+    const manifest = await manifestFile.json();
+    await buildVfsBridge(manifest, options.storage, 'pool');
+
+    console.log(`✅ Virtual bridge rebuilt at ${options.storage}/virtual/pool/${manifest.domain}`);
+  });
+
 program.parseAsync(process.argv);
