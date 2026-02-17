@@ -99,42 +99,8 @@ program
   .option("-s, --storage <path>", "Storage root", process.env.NEUS_STORAGE || "~/neus")
   .option("-m, --mirror <domain>", "Build the view for a specific mirrored domain")
   .action(async (options) => {
-    const { join } = await import("path");
-    const { buildVfsBridge } = await import("../core/vfs");
-
-    let manifestPath: string;
-    let type: 'pool' | 'mirror' = 'pool';
-
-    if (options.mirror) {
-      // 1. Target the mirrored manifest
-      // Path: storage/mirror/domain.com/neusnet.manifest.json
-      manifestPath = join(options.storage, "mirror", options.mirror, "neusnet.manifest.json");
-      type = 'mirror';
-    } else {
-      // 2. Default to the local origin manifest
-      manifestPath = join(options.storage, "neusnet.manifest.json");
-      type = 'pool';
-    }
-
-    const manifestFile = Bun.file(manifestPath);
-    if (!(await manifestFile.exists())) {
-      console.error(`❌ No manifest found at: ${manifestPath}`);
-
-      if (options.mirror) {
-        console.log(`Hint: Ensure you have mirrored ${options.mirror} before building its VFS view.`);
-      }
-
-      return;
-    }
-
-    try {
-      const manifest = await manifestFile.json();
-      await buildVfsBridge(manifest, options.storage, type);
-
-      console.log(`✅ Virtual bridge rebuilt for [${type}/${manifest.domain}]`);
-    } catch (err) {
-      console.error(`❌ Failed to parse manifest at ${manifestPath}:`, err);
-    }
+    const { vfsAction } = await import("./vfs/vfs");
+    await vfsAction(options);
   });
 
 program.parseAsync(process.argv);
