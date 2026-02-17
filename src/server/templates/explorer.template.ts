@@ -1,4 +1,7 @@
-export function renderExplorer(decodedPath: string, items: string[]): string {
+export function renderExplorer(
+  decodedPath: string,
+  items: { name: string, hash?: string }[]
+): string {
   const breadcrumb = (() => {
       const pathParts = decodedPath.split("/").filter(Boolean);
       let bc = `<a href="/" class="bc-link">Dashboard</a>`; // Points back to root UI
@@ -115,6 +118,25 @@ export function renderExplorer(decodedPath: string, items: string[]): string {
             flex-grow: 1;
             font-weight: 400;
         }
+        .hash-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0 16px;
+            color: rgba(255, 255, 255, 0.3);
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            align-self: stretch;
+            font-family: inherit;
+        }
+        .hash-btn:hover {
+            color: var(--accent);
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .hash-btn.success {
+            color: #4CAF50;
+        }
         .download-btn {
             padding: 0 24px;
             color: rgba(255, 255, 255, 0.3);
@@ -156,18 +178,24 @@ export function renderExplorer(decodedPath: string, items: string[]): string {
 
         <div class="explorer">
             ${items.map(item => {
-                const isDir = item.endsWith("/");
-                const name = isDir ? item.slice(0, -1) : item;
+                const isDir = item.name.endsWith("/");
+                const name = isDir ? item.name.slice(0, -1) : item.name;
                 const icon = isDir ? "📁" : "📄";
+                const shortHash = item.hash ? `${item.hash.substring(0, 15)}...` : "";
+
                 return `
                 <div class="item-row">
-                    <a href="${item}" class="item-link" ${isDir ? "" : 'target="_blank" rel="noopener noreferrer"'}>
+                    <a href="${item.name}" class="item-link" ${isDir ? "" : 'target="_blank" rel="noopener noreferrer"'}>
                         <span class="icon">${icon}</span>
                         <span class="name">${name}</span>
                     </a>
                     ${isDir ? "" : `
-                    <a href="${item}" download class="download-btn" title="Download">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <button class="hash-btn" onclick="copyHash('${item.hash}', this)" title="Copy Hash: ${item.hash}">
+                        <span style="font-size: 0.7rem; font-family: monospace; opacity: 0.6; margin-right: 8px;">${shortHash}</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    </button>
+                    <a href="${item.name}" download class="download-btn" title="Download">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2-2H5a2 2 0 0 1-2-2v4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                     </a>`}
                 </div>`;
             }).join("")}
@@ -176,6 +204,20 @@ export function renderExplorer(decodedPath: string, items: string[]): string {
             Node ID: example.local &bull; Neusnet v1.0-Alpha
         </footer>
     </div>
+
+    <script>
+        function copyHash(hash, btn) {
+            navigator.clipboard.writeText(hash).then(() => {
+                const originalHtml = btn.innerHTML;
+                btn.classList.add('success');
+                btn.innerHTML = '<span>Copied!</span>';
+                setTimeout(() => {
+                    btn.classList.remove('success');
+                    btn.innerHTML = originalHtml;
+                }, 1500);
+            });
+        }
+    </script>
 </body>
 </html>
 `;
