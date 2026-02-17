@@ -188,7 +188,9 @@ export function renderExplorer(
         ${decodedPath !== "/" ? '<a href=".." class="parent-link">← Back to Parent</a>' : ""}
 
         <div class="explorer">
-            ${items.map(item => {
+        ${items.length === 0
+          ? '<div style="padding: 40px; text-align: center; opacity: 0.5;">This pool is currently empty. Use <code>neus publish</code> to add content!</div>'
+          : items.map(item => {
                 const isDir = item.name.endsWith("/");
                 const name = isDir ? item.name.slice(0, -1) : item.name;
                 const icon = isDir ? "📁" : "📄";
