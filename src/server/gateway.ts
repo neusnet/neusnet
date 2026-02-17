@@ -49,8 +49,22 @@ export async function handleGatewayRequest(
         return Response.redirect(url.href + "/", 301);
       }
 
-      const items = Array.from(contents).sort();
-      const html = renderExplorer(decodedPath, items);
+      const items = Array.from(contents).sort().map(item => {
+          const isDir = item.endsWith("/");
+          if (isDir) return { name: item };
+
+          // If it's a file, find its hash and full path
+          const fullPath = (canonicalPath === "/" ? "" : canonicalPath) + "/" + item;
+          const meta = context.paths.get(fullPath);
+
+          return {
+            name: item,
+            hash: meta?.hash,
+            protocolPath: `neus://${context.domain}${fullPath}`
+          };
+      });
+
+      const html = renderExplorer(decodedPath, items, context.domain);
 
       return new Response(html, {headers: {"Content-Type": "text/html"}});
     }

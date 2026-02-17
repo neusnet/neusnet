@@ -82,6 +82,7 @@ export async function startDaemon(port: number, storageRoot: string) {
  */
 export async function buildContext(manifestFile: string): Promise<ServerContext> {
   const context: ServerContext = {
+    domain: "unknown.local",
     hashes: new Map(),
     paths: new Map(),
     directories: new Map(),
@@ -91,6 +92,7 @@ export async function buildContext(manifestFile: string): Promise<ServerContext>
     const file = Bun.file(manifestFile);
     if (await file.exists()) {
       const manifest: Manifest = await file.json();
+      context.domain = manifest.domain;
 
       for (const bucket of manifest.content.buckets) {
         const bucketBase = bucket.path.endsWith("/") ? bucket.path : bucket.path + "/";
