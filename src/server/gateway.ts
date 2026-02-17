@@ -44,12 +44,12 @@ export async function handleGatewayRequest(
 
     //  Directory explorer
     const contents = context.directories.get(canonicalPath);
-    if (contents) {
+    if (contents || canonicalPath === "/") {
       if (!url.pathname.endsWith("/")) {
         return Response.redirect(url.href + "/", 301);
       }
 
-      const items = Array.from(contents).sort().map(item => {
+      const items = Array.from(contents || []).sort().map(item => {
           const isDir = item.endsWith("/");
           if (isDir) return { name: item };
 
