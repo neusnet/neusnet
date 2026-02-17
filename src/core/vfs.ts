@@ -3,6 +3,13 @@ import { mkdir, rm, symlink } from "fs/promises";
 import { dirname, join, relative } from "path";
 import type { Manifest } from "../types";
 
+/**
+ * Build the virtual filesystem bridge (symlinks)
+ *
+ * @param manifest
+ * @param storageRoot
+ * @param type
+ */
 export async function buildVfsBridge(
   manifest: Manifest,
   storageRoot: string,
