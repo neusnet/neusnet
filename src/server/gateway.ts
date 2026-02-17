@@ -53,17 +53,18 @@ export async function handleGatewayRequest(
           const isDir = item.endsWith("/");
           if (isDir) return { name: item };
 
-          // If it's a file, find its hash
-          const filePath = (canonicalPath === "/" ? "" : canonicalPath) + "/" + item;
-          const meta = context.paths.get(filePath);
+          // If it's a file, find its hash and full path
+          const fullPath = (canonicalPath === "/" ? "" : canonicalPath) + "/" + item;
+          const meta = context.paths.get(fullPath);
 
           return {
             name: item,
-            hash: meta?.hash
+            hash: meta?.hash,
+            protocolPath: `neus://${context.domain}${fullPath}`
           };
       });
 
-      const html = renderExplorer(decodedPath, items);
+      const html = renderExplorer(decodedPath, items, context.domain);
 
       return new Response(html, {headers: {"Content-Type": "text/html"}});
     }
