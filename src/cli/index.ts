@@ -101,6 +101,7 @@ program
   .action(async (options) => {
     const { join } = await import("path");
     const { buildVfsBridge } = await import("../core/vfs");
+
     let manifestPath: string;
     let type: 'pool' | 'mirror' = 'pool';
 
@@ -118,15 +119,18 @@ program
     const manifestFile = Bun.file(manifestPath);
     if (!(await manifestFile.exists())) {
       console.error(`❌ No manifest found at: ${manifestPath}`);
+
       if (options.mirror) {
         console.log(`Hint: Ensure you have mirrored ${options.mirror} before building its VFS view.`);
       }
+
       return;
     }
 
     try {
       const manifest = await manifestFile.json();
       await buildVfsBridge(manifest, options.storage, type);
+
       console.log(`✅ Virtual bridge rebuilt for [${type}/${manifest.domain}]`);
     } catch (err) {
       console.error(`❌ Failed to parse manifest at ${manifestPath}:`, err);
