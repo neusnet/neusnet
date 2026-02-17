@@ -4,7 +4,7 @@
 NEUS_GATEWAY_PORT=3000
 
 # The root directory for Neusnet storage (pool and manifest)
-NEUS_STORAGE=./.neus
+NEUS_STORAGE=~/.neus
 
 # Optional: Domain name if this node is acting as a publisher
 # NEUS_DOMAIN=example.local
