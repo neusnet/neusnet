@@ -103,6 +103,7 @@ program
     const { buildVfsBridge } = await import("../core/vfs");
     let manifestPath: string;
     let type: 'pool' | 'mirror' = 'pool';
+
     if (options.mirror) {
       // 1. Target the mirrored manifest
       // Path: storage/mirror/domain.com/neusnet.manifest.json
@@ -113,6 +114,7 @@ program
       manifestPath = join(options.storage, "neusnet.manifest.json");
       type = 'pool';
     }
+
     const manifestFile = Bun.file(manifestPath);
     if (!(await manifestFile.exists())) {
       console.error(`❌ No manifest found at: ${manifestPath}`);
@@ -121,6 +123,7 @@ program
       }
       return;
     }
+
     try {
       const manifest = await manifestFile.json();
       await buildVfsBridge(manifest, options.storage, type);
