@@ -43,8 +43,25 @@ export function findProjectRoot(startDir: string = process.cwd()): string | null
 function parseEnv(content: string): Record<string, string> {
   const env: Record<string, string> = {};
   content.split("\n").forEach(line => {
-    const [key, ...val] = line.split("=");
-    if (key && val.length > 0) env[key.trim()] = val.join("=").trim();
+    // Remove comments and trim whitespace
+    const cleanLine = line.split("#")[0]!.trim();
+
+    // Skip empty lines
+    if (!cleanLine) return;
+
+    // Split on the first '='
+    const index = cleanLine.indexOf("=");
+    if (index === -1) return;
+    const key = cleanLine.slice(0, index).trim();
+    let val = cleanLine.slice(index + 1).trim();
+
+    // Handle quotes (remove matched " or ')
+    if ((val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))) {
+      val = val.slice(1, -1);
+    }
+
+    if (key) env[key] = val;
   });
 
   return env;
@@ -61,13 +78,14 @@ export function loadProjectEnv() {
   const root = findProjectRoot();
 
   if (root) {
-    const envPath = join(root, ".env");
+    const envPath = join(root, "neus.config");
     if (existsSync(envPath)) {
       const env = parseEnv(readFileSync(envPath, "utf-8"));
       for (const [key, value] of Object.entries(env)) {
         // Only assing value if isn't already
-        if (!process.env[key]) process.env[key] = value;
-        process.env[key] = (key === "NEUS_STORAGE") ? expandTilde(value) : value;
+        if (!process.env[key]) {
+          process.env[key] = (key === "NEUS_STORAGE") ? expandTilde(value) : value;
+        }
       }
     }
   }
@@ -77,8 +95,9 @@ export function loadProjectEnv() {
   if (existsSync(globalConfig)) {
     const env = parseEnv(readFileSync(globalConfig, "utf-8"));
     for (const [key, value] of Object.entries(env)) {
-      if (!process.env[key]) process.env[key] = value;
-      process.env[key] = (key === "NEUS_STORAGE") ? expandTilde(value) : value;
+      if (!process.env[key]) {
+        process.env[key] = (key === "NEUS_STORAGE") ? expandTilde(value) : value;
+      }
     }
   }
 }
