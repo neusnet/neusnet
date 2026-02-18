@@ -1,5 +1,6 @@
 import type { Bucket, BucketDraft, BucketIndex, Manifest } from "../types";
 import { signMessage } from "./keys";
+import { compareProtocolStrings, normalizePath } from "./utils/paths";
 
 const WARN_BUCKETS_PER_DOMAIN = 50; // 50 buckets per domain
 const WARN_FILES_PER_BUCKET = 50000; // 50k files per bucket (approx 10MB JSON)
@@ -68,9 +69,9 @@ export function createBucketIndex(draft: BucketDraft): BucketIndex {
   const sortedFiles = [...draft.files]
     .map(file => ({
       ...file,
-      path: file.path.startsWith("/") ? file.path.slice(1) : file.path
+      path: normalizePath(file.path)
     }))
-    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+    .sort((a, b) => compareProtocolStrings(a.path, b.path));
 
   return {
     bucket_id: draft.id,

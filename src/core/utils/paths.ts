@@ -1,0 +1,60 @@
+/**
+ * Normalizes a protocol path to ensure it is relative and sanitized.
+ * Removes ALL leading slashes to prevent absolute path traversal
+ * and ensure uniform CID generation.
+ *
+ * @param path The raw path string
+ * @returns The normalized path
+ */
+export function normalizePath(path: string): string {
+  // Use regex to strip any number of leading slashes
+  return path.replace(/^\/+/, '');
+}
+
+/**
+ * Deterministic binary comparison for sorting.
+ * The use of < and > is to avoid locale-dependent behavior (localeCompare).
+ *
+ * @param a The first path
+ * @param b The second path
+ * @returns -1 if a < b, 1 if a > b, 0 if a === b
+ */
+export function compareProtocolStrings(a: string, b: string): number {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+}
+
+
+/**
+ * Ensures a path ends with a slash.
+ * Useful for prefix matching to avoid "photos-extra" matching "photos".
+ *
+ * @param path The raw path string
+ * @returns The path with a trailing slash
+ */
+export function ensureTrailingSlash(path: string): string {
+  return path.endsWith('/') ? path : `${path}/`;
+}
+
+/**
+ * Safely removes a bucket prefix from a file path to get the relative path.
+ * Example: "photos/vacation.jpg" with prefix "photos" -> "vacation.jpg"
+ *
+ * @param path The raw path string
+ * @param prefix The bucket prefix
+ * @returns The clean path
+ */
+export function stripBucketPrefix(path: string, prefix: string): string {
+  const cleanPath = normalizePath(path);
+  const cleanPrefix = normalizePath(prefix);
+
+  if (cleanPrefix === '') return cleanPath; // Root bucket case
+
+  if (cleanPath.startsWith(cleanPrefix)) {
+    // Remove prefix plus any remaining leading slashes
+    return normalizePath(cleanPath.slice(cleanPrefix.length));
+  }
+
+  return cleanPath;
+}
