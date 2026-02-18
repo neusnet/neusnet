@@ -1,5 +1,5 @@
-import { watch, existsSync } from "fs";
-import { dirname, basename } from "path";
+import { existsSync, watch } from "fs";
+import { basename, dirname } from "path";
 import { getPoolPath } from "../core/storage";
 import type { BucketIndex, Manifest, ServerContext } from "../types";
 import { handleGatewayRequest } from "./gateway";
@@ -144,7 +144,6 @@ export async function buildContext(manifestFile: string, storageRoot: string):
         const cleanShardHash = bucket.indexHash.replace("sha256:", "");
         const shardPart = getPoolPath(cleanShardHash, storageRoot);
         const shardFile = Bun.file(shardPart);
-
         if (!(await shardFile.exists())) {
           console.warn(`⚠️  Missing Bucket Shard: ${bucket.id} (${cleanShardHash})`);
           continue;

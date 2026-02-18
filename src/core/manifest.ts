@@ -112,6 +112,7 @@ export function createBucketPointer(
 export async function loadManifest(manifestPath: string, domain: string): Promise<Manifest | null> {
   const file = Bun.file(manifestPath);
   if (!(await file.exists())) return null;
+
   try {
     const manifest: Manifest = await file.json();
     if (manifest.domain !== domain) {
