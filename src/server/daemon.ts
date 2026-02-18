@@ -1,4 +1,5 @@
-import { watch } from "fs";
+import { watch, existsSync } from "fs";
+import { dirname, basename } from "path";
 import { getPoolPath } from "../core/storage";
 import type { BucketIndex, Manifest, ServerContext } from "../types";
 import { handleGatewayRequest } from "./gateway";
@@ -25,7 +26,7 @@ export async function startNode(
       const protocolResponse = await handleProtocolRequest(url, context, storageRoot);
       if (protocolResponse) return protocolResponse;
 
-      return new Response("Not found", {status: 404})
+      return new Response("Not found", { status: 404 })
     }
   });
 }
@@ -51,7 +52,7 @@ export async function startGateway(
       const gatewayResponse = await handleGatewayRequest(url, context, storageRoot);
       if (gatewayResponse) return gatewayResponse;
 
-      return new Response("Not found", {status: 404})
+      return new Response("Not found", { status: 404 })
     }
   });
 }
@@ -61,26 +62,51 @@ export async function startGateway(
  */
 export async function startDaemon(port: number, storageRoot: string) {
   const manifestPath = `${storageRoot}/neusnet.manifest.json`;
+  const storageDir = dirname(manifestPath);
+
+  // 1. Initial Load
   let context = await buildContext(manifestPath, storageRoot);
+  /**
+   * Helper to perform an atomic swap of context data.
+   * This ensures the server keeps running while the maps are updated.
+   */
+  const performContextSwap = async (isDeletion = false) => {
+    console.log(isDeletion ? "🗑️  Manifest deleted. Clearing context..." : "♻️  Manifest change detected. Updating context...");
 
-  // 1. Context Hot-Swap Watcher
-  // This ensures that 'publish' actions are picked up without restarting the server.
-  watch(manifestPath, async (event) => {
-    if (event === "change") {
-      console.log("♻️  Manifest change detected. Hot-reloading context...");
-      const newContext = await buildContext(manifestPath, storageRoot);
+    // If deleted, we just build from a non-existent path to get an empty context
+    const newContext = await buildContext(isDeletion ? "" : manifestPath, storageRoot);
+    context.domain = newContext.domain;
+    context.hashes = newContext.hashes;
+    context.paths = newContext.paths;
+    context.directories = newContext.directories;
 
-      // Atomic swap of the internal maps
-      context.domain = newContext.domain;
-      context.hashes = newContext.hashes;
-      context.paths = newContext.paths;
-      context.directories = newContext.directories;
+    console.log(isDeletion ? "✅ Context cleared." : "✅ Context updated.");
+  };
+  // Cache the existence state so we can detect changes reliably
+  let lastKnownExists = existsSync(manifestPath);
 
-      console.log("✅ Context updated successfully.");
+  // 2. Unified State-Driven Watcher
+  // Watching the directory is much more reliable for creation/deletion
+  watch(storageDir, async (event, filename) => {
+    const currentExists = existsSync(manifestPath);
+    const target = 'neusnet.manifest.json';
+    const isManifest = filename === target || (filename && basename(filename) === target);
+
+    // Trigger reload if:
+    // 1. We got a direct hit on the manifest filename
+    // 2. The manifest state changed (e.g., just deleted or created)
+    // 3. filename is null (OS fallback for some unlinking events)
+    if (isManifest || currentExists !== lastKnownExists || filename === null) {
+      lastKnownExists = currentExists;
+      await performContextSwap(!currentExists);
     }
   });
 
-  // Port 22123 is the "De Facto" standard for Neusnet Protocol operations.
+  // Log initial state
+  if (!existsSync(manifestPath)) {
+    console.log("ℹ️  Waiting for manifest at:", manifestPath);
+  }
+  // Start servers...
   const nodePort = 22123;
   await startNode(nodePort, context, storageRoot);
   await startGateway(port, context, storageRoot);
@@ -159,7 +185,7 @@ export async function buildContext(manifestFile: string, storageRoot: string):
             }
             context.directories.get(dirPath)!.add(entryName);
 
-             // Move deeper into the tree
+            // Move deeper into the tree
             if (!isFile) {
               dirPath = dirPath + (dirPath === "/" ? "" : "/") + parts[i];
             }
