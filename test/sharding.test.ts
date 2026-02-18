@@ -10,8 +10,8 @@ describe("Merkle Sharding Architecture", () => {
         id: "music",
         path: "/music",
         files: [
-            { path: "zebra.mp3", hash: "sha256:1", size: 10, mimeType: "audio/mpeg", modified: "..." },
-            { path: "apple.mp3", hash: "sha256:2", size: 5, mimeType: "audio/mpeg", modified: "..." },
+            { path: "zebra.mp3", hash: "sha256:1", size: 10, mime_type: "audio/mpeg", modified: "..." },
+            { path: "apple.mp3", hash: "sha256:2", size: 5, mime_type: "audio/mpeg", modified: "..." },
         ]
     };
 

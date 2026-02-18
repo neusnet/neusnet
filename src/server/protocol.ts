@@ -28,13 +28,13 @@ export async function handleProtocolRequest(
     if (!(await file.exists())) return new Response("File not found", {status: 404});
 
     const meta = context.hashes.get(hash);
-    const contentType = meta?.mimeType || "application/octet-stream";
-    const fileName = meta?.fileName || "download";
+    const contentType = meta?.mime_type || "application/octet-stream";
+    const file_name = meta?.file_name || "download";
 
     return new Response(file, {
       headers: {
         "Content-Type": contentType,
-        "Content-Disposition": `inline; filename="${fileName}"`
+        "Content-Disposition": `inline; filename="${file_name}"`
       },
       status: 200
     });

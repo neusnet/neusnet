@@ -10,8 +10,8 @@ describe("Manifest System", () => {
     const domain = "neusnet.org";
 
     const files: FileMetadata[] = [
-      { path: "docs/intro.md", hash: "sha256:abc", size: 100, mimeType: "text/markdown", modified: new Date().toISOString() },
-      { path: "README.md", hash: "sha256:123", size: 200, mimeType: "text/markdown", modified: new Date().toISOString() }
+      { path: "docs/intro.md", hash: "sha256:abc", size: 100, mime_type: "text/markdown", modified: new Date().toISOString() },
+      { path: "README.md", hash: "sha256:123", size: 200, mime_type: "text/markdown", modified: new Date().toISOString() }
     ];
 
     const draft: BucketDraft = {
@@ -36,7 +36,7 @@ describe("Manifest System", () => {
     const bucket = manifest.content.buckets[0]!;
     // Ensure sorting moved README.md (starts with /R) ahead of /docs (starts with /d)
     expect(index.files[0]!.path).toBe("README.md");
-    expect(bucket.fileCount).toBe(2);
+    expect(bucket.file_count).toBe(2);
 
     // 6. Verification: Cryptographic Signature
     const contentJson = canonicalStringify(manifest.content);

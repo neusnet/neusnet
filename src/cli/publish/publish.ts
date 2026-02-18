@@ -51,13 +51,13 @@ export async function publishAction(
     const index = createBucketIndex(draft)
 
     // 2. store that index as a content-addressed JSON blob in the pool
-    const indexHash = await storeJsonAsBlob(index, options.storage);
+    const index_hash = await storeJsonAsBlob(index, options.storage);
 
     // 3. Create the lightweight Pointer that the root manifest will reference
-    const pointer = createBucketPointer(index, indexHash, draft);
+    const pointer = createBucketPointer(index, index_hash, draft);
     bucketPointers.push(pointer);
 
-    console.log(`📦 Sharded bucket [${draft.id}] -> ${indexHash}`);
+    console.log(`📦 Sharded bucket [${draft.id}] -> ${index_hash}`);
   }
 
   // Generate the new global manifest
@@ -103,7 +103,7 @@ async function prepareBucketTray(
     if (bucket.id === newBucketId) continue;
 
     // Convert Pointer back to Draft for the Tray
-    const hash = bucket.indexHash.split(":")[1];
+    const hash = bucket.index_hash.split(":")[1];
     const index: BucketIndex = await Bun.file(getPoolPath(hash!, storageRoot)).json();
 
     bucketTray.push({
@@ -148,7 +148,7 @@ async function mergeBucketFiles(
   if (existingBucket) {
     const fileMap = new Map<string, FileMetadata>();
 
-    const hash = existingBucket.indexHash.split(":")[1];
+    const hash = existingBucket.index_hash.split(":")[1];
     const indexPath = getPoolPath(hash!, storageRoot);
     const index: BucketIndex = await Bun.file(indexPath).json();
 
@@ -161,7 +161,7 @@ async function mergeBucketFiles(
     }
 
     bucketDraft.files = Array.from(fileMap.values());
-    console.log(`✔ Merged: ${existingBucket.fileCount} existing + ${filesMetadata.length} new files.`);
+    console.log(`✔ Merged: ${existingBucket.file_count} existing + ${filesMetadata.length} new files.`);
   }
 
   return bucketDraft;
@@ -192,10 +192,10 @@ async function processContentAddressableStorage(
     console.log(`  ▲ ${virtualPath}`);
 
     const fileBlob = Bun.file(filePath);
-    const mimeType = fileBlob.type || "application/octet-stream";
+    const mime_type = fileBlob.type || "application/octet-stream";
 
     const meta = await storeContent(filePath, options.storage, virtualPath);
-    meta.mimeType = mimeType;
+    meta.mime_type = mime_type;
     filesMetadata.push(meta);
   }
 
