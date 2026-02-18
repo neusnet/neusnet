@@ -2,7 +2,7 @@ import { existsSync } from "fs";
 import { writeFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { generateKeyPair } from "../../core/keys";
-import { createManifest } from "../../core/manifest";
+import { canonicalStringify, createManifest } from "../../core/manifest";
 import { expandTilde } from "../../core/config";
 
 export async function initAction(options: { domain: string; storage: string }) {
@@ -36,7 +36,7 @@ export async function initAction(options: { domain: string; storage: string }) {
     console.log(`📄 Creating bootstrap manifest for ${domain}...`);
     // Create an empty manifest with no buckets initially
     const manifest = createManifest(domain, [], privateKey);
-    await writeFile(manifestPath, JSON.stringify(manifest, null, 2), "utf-8");
+    await writeFile(manifestPath, canonicalStringify(manifest), "utf-8");
     console.log("✅ Manifest initialized.");
   } else {
     console.log("ℹ️  Existing manifest found. Skipping creation.");

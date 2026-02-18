@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { generateKeyPair, signMessage, verifySignature } from "./keys";
+import { canonicalStringify } from "./manifest";
 
 describe("Identity & Cryptography", () => {
 
@@ -19,7 +20,7 @@ describe("Identity & Cryptography", () => {
 
   test("should sign and verify a message correctly", () => {
     const keys = generateKeyPair();
-    const manifestContent = JSON.stringify({
+    const manifestContent = canonicalStringify({
       spec_version: "1.0",
       domain: "example.com",
       buckets: []
