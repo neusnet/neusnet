@@ -1,6 +1,6 @@
 import { readdir } from "fs/promises";
 import { dirname, join, relative } from "path";
-import { createBucketIndex, createBucketPointer, createManifest } from "../../core/manifest";
+import { createBucketIndex, createBucketPointer, createManifest, loadManifest } from "../../core/manifest";
 import { getPoolPath, storeContent, storeJsonAsBlob } from "../../core/storage";
 import type { Bucket, BucketDraft, BucketIndex, FileMetadata, Manifest, PublishOptions } from "../../types";
 
@@ -67,34 +67,6 @@ export async function publishAction(
   await Bun.write(manifestPath, JSON.stringify(newManifest, null, 2));
 
   console.log(`\n Successfully published to ${manifestPath}`);
-}
-
-/**
- * Loads the manifest from the given path.
- * If the manifest does not exist, it returns a new manifest with the given domain.
- * If the manifest exists but the domain does not match, it returns a new manifest with the given domain.
- * @param manifestPath
- * @param domain
- * @returns
- */
-async function loadManifest(manifestPath: string, domain: string): Promise<Manifest | null> {
-  const manifestFile = Bun.file(manifestPath);
-  let manifest: Manifest | null = null;
-
-  if (!(await manifestFile.exists())) {
-    return null;
-  }
-
-  try {
-    manifest = await manifestFile.json();
-    if (manifest!.domain !== domain) {
-      console.warn(`Domain mismatch: Existing manifest is for ${manifest!.domain}.`);
-    }
-  } catch (err) {
-    console.warn("Could not parse existing manifest. Starting fresh.");
-  }
-
-  return manifest;
 }
 
 /**
