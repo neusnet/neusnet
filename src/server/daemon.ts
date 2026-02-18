@@ -1,3 +1,4 @@
+import { watch } from "fs";
 import { getPoolPath } from "../core/storage";
 import type { BucketIndex, Manifest, ServerContext } from "../types";
 import { handleGatewayRequest } from "./gateway";
@@ -59,13 +60,29 @@ export async function startGateway(
  * Server daemon
  */
 export async function startDaemon(port: number, storageRoot: string) {
-  const context = await buildContext(`${storageRoot}/neusnet.manifest.json`, storageRoot);
+  const manifestPath = `${storageRoot}/neusnet.manifest.json`;
+  let context = await buildContext(manifestPath, storageRoot);
+
+  // 1. Context Hot-Swap Watcher
+  // This ensures that 'publish' actions are picked up without restarting the server.
+  watch(manifestPath, async (event) => {
+    if (event === "change") {
+      console.log("♻️  Manifest change detected. Hot-reloading context...");
+      const newContext = await buildContext(manifestPath, storageRoot);
+
+      // Atomic swap of the internal maps
+      context.domain = newContext.domain;
+      context.hashes = newContext.hashes;
+      context.paths = newContext.paths;
+      context.directories = newContext.directories;
+
+      console.log("✅ Context updated successfully.");
+    }
+  });
 
   // Port 22123 is the "De Facto" standard for Neusnet Protocol operations.
-  // It is chosen to avoid collisions and signal institutional-grade infrastructure.
   const nodePort = 22123;
   await startNode(nodePort, context, storageRoot);
-
   await startGateway(port, context, storageRoot);
 
   console.log(`🌌 Starting Neusnet Lifecycle...`);
