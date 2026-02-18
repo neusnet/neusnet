@@ -1,7 +1,8 @@
 import { copyFile, mkdir, stat } from 'fs/promises';
 import { dirname, join } from 'path';
 import type { FileMetadata } from '../types';
-import { calculateFileHash } from './hash';
+import { calculateFileHash, calculateHash } from './hash';
+import { canonicalStringify } from './manifest';
 
 /**
  * Determines the storage path for a given content hash.
@@ -64,6 +65,27 @@ export async function storeContent(
     mimeType: "application/octet-stream",
     modified: stats.mtime.toISOString(),
   };
+}
+
+/**
+ * Stores a JSON object as a blob in the Neusnet content pool.
+ *
+ * @param obj - The JSON object to store.
+ * @param storageRoot - The root directory of the Neusnet storage (e.g., ~/.neus | /var/pool/neus).
+ * @returns A Promise that resolves to the hash of the JSON object.
+ */
+export async function storeJsonAsBlob<T>(
+  obj: T,
+  storageRoot: string,
+): Promise<string> {
+  const content = canonicalStringify(obj);
+  const hash = calculateHash(content);
+  const poolPath = getPoolPath(hash, storageRoot);
+
+  await mkdir(dirname(poolPath), { recursive: true });
+  await Bun.write(poolPath, content);
+
+  return `sha256:${hash}`;
 }
 
 /**
