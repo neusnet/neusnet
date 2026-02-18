@@ -103,4 +103,14 @@ program
     await vfsAction(options);
   });
 
+program
+  .command("resolve")
+  .description("Resolve a neus:// URI to a content hash")
+  .argument("<uri>", "The neus:// URI to resolve")
+  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "./.neus")
+  .action(async (uri, options) => {
+    const { resolveAction } = await import("./resolve/resolve");
+    await resolveAction(uri, options);
+  });
+
 program.parseAsync(process.argv);
