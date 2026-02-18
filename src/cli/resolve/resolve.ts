@@ -1,7 +1,6 @@
 import { join } from "path";
 import { loadManifest } from "../../core/manifest";
-import { getPoolPath } from "../../core/storage";
-import type { BucketIndex, FileMetadata, Manifest } from "../../types";
+import { resolveProtocolPath } from "../../core/resolve";
 /**
  * CLI Action: Resolves a neus:// URI against a local storage pool.
  */
@@ -46,51 +45,4 @@ export async function resolveAction(
     console.error("❌ Resolution failed:", (err as Error).message);
     process.exit(1);
   }
-}
-
-/**
- * Resolves a protocol path (e.g., /music/song.mp3) to its file metadata
- * by traversing the sharded Merkle tree.
- *
- * @param manifest
- * @param path
- * @param storageRoot
- * @returns
- */
-export async function resolveProtocolPath(
-  manifest: Manifest,
-  path: string,
-  storageRoot: string,
-): Promise<FileMetadata | null> {
-  // 1. Find the most specific bucket (Longest Prefix Match)
-  const sortedBuckets = [...manifest.content.buckets].sort((a, b) => {
-    if (b.path.length !== a.path.length) {
-      return b.path.length - a.path.length;
-    }
-    return a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
-  });
-
-  const bucket = sortedBuckets.find(bucket => {
-    const bucketPath = bucket.path.endsWith("/") ? bucket.path : bucket.path + "/";
-    const searchPath = path.endsWith("/") ? path : path + "/";
-    return searchPath.startsWith(bucketPath) || path === bucket.path;
-  });
-
-  if (!bucket) return null;
-
-  // 2. Load the Shard Index from the pool
-  const [algo, hash] = bucket.indexHash.split(":");
-  if (algo !== "sha256" || !hash) return null;
-
-  const indexPath = getPoolPath(hash, storageRoot);
-  const index: BucketIndex = await Bun.file(indexPath).json();
-
-  // 3. Find the file in the shard
-  const cleanPath = path.startsWith("/") ? path.slice(1) : path;
-  const bucketPrefix = bucket.path.startsWith("/") ? bucket.path.slice(1) : bucket.path;
-
-  const relativePath = cleanPath.startsWith(bucketPrefix)
-    ? cleanPath.slice(bucketPrefix.length).replace(/^\/+/, '')
-    : cleanPath;
-  return index.files.find(file => file.path === relativePath) || null;
 }

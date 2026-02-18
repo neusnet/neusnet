@@ -83,7 +83,7 @@ program
   .description("Publish a folder to a Neusnet bucket")
   .argument("<folder>", "Folder to publish")
   .option("-b, --bucket <bucket>", "Bucket name", "root")
-  .option("-p, --path <path>", "Path inside the bucket")
+  .option("-p, --path <path>", "Path inside the bucket", "")
   .option("-s, --storage <storage>", "Storage root directory", process.env.NEUS_STORAGE || "./.neus")
   .option("-r, --replace", "Replace the entire bucket content instead of merging", false)
   .option("-d, --domain <domain>", "Domain name", process.env.NEUS_DOMAIN)
