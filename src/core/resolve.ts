@@ -5,7 +5,7 @@ import { getPoolPath } from "./storage";
  * Resolves a protocol path (e.g., /music/song.mp3) to its file metadata
  * by traversing the sharded Merkle tree.
  */
-export async function reslveProtocolPath(
+export async function resolveProtocolPath(
   manifest: Manifest,
   path: string,
   storageRoot: string,
