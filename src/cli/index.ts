@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { Command } from "commander";
-import { loadProjectEnv } from "../core/config";
+import { loadProjectEnv, expandTilde } from "../core/config";
 
 // 1. Load the environment context (Project .env > Global Config)
 loadProjectEnv();
@@ -13,16 +13,26 @@ program
   .version("0.0.1-alpha");
 
 program
+  .command("init")
+  .description("Initialize a new Neusnet project and identity")
+  .option("-d, --domain <domain>", "The domain name", process.env.NEUS_DOMAIN || "localhost")
+  .option("-s, --storage <path>", "Storage root", process.env.NEUS_STORAGE || "~/neus")
+  .action(async (options) => {
+    const { initAction } = await import("./init/init");
+    await initAction(options);
+  });
+
+program
   .command("serve")
   .description("Start the Neusnet daemon")
   .option("-p, --port <port>", "Port to listen on", process.env.NEUS_GATEWAY_PORT || "3000")
-  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "./.neus")
+  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .action(async (options) => {
-    const { initializeStorage }  = await import("../core/storage");
+    const { initializeStorage } = await import("../core/storage");
     const { startDaemon } = await import("../server/daemon");
 
     const port = parseInt(options.port);
-    const storageRoot = options.storage;
+    const storageRoot = expandTilde(options.storage);
 
     try {
       await initializeStorage(storageRoot);
@@ -38,13 +48,13 @@ program
   .command("gateway")
   .description("Start the Neusnet gateway")
   .option("-p, --port <port>", "Port to listen on", process.env.NEUS_GATEWAY_PORT || "3000")
-  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "./.neus")
+  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .action(async (options) => {
-    const { initializeStorage }  = await import("../core/storage");
+    const { initializeStorage } = await import("../core/storage");
     const { startGateway } = await import("../server/daemon");
 
     const port = parseInt(options.port);
-    const storageRoot = options.storage;
+    const storageRoot = expandTilde(options.storage);
 
     try {
       await initializeStorage(storageRoot);
@@ -60,13 +70,13 @@ program
   .command("node")
   .description("Start the Neusnet node")
   .option("-p, --port <port>", "Port to listen on", "22123")
-  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "./.neus")
+  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .action(async (options) => {
-    const { initializeStorage }  = await import("../core/storage");
+    const { initializeStorage } = await import("../core/storage");
     const { startNode } = await import("../server/daemon");
 
     const port = parseInt(options.port);
-    const storageRoot = options.storage;
+    const storageRoot = expandTilde(options.storage);
 
     try {
       await initializeStorage(storageRoot);
@@ -84,13 +94,14 @@ program
   .argument("<folder>", "Folder to publish")
   .option("-b, --bucket <bucket>", "Bucket name", "root")
   .option("-p, --path <path>", "Path inside the bucket", "")
-  .option("-s, --storage <storage>", "Storage root directory", process.env.NEUS_STORAGE || "./.neus")
+  .option("-s, --storage <storage>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .option("-r, --replace", "Replace the entire bucket content instead of merging", false)
   .option("-d, --domain <domain>", "Domain name", process.env.NEUS_DOMAIN)
   .option("-k, --key <key>", "Private key", process.env.NEUS_KEY)
   .action(async (folder, options) => {
     const { publishAction } = await import("./publish/publish");
-    await publishAction(folder, options);
+    const storage = expandTilde(options.storage);
+    await publishAction(folder, { ...options, storage });
   });
 
 program
@@ -100,17 +111,19 @@ program
   .option("-m, --mirror <domain>", "Build the view for a specific mirrored domain")
   .action(async (options) => {
     const { vfsAction } = await import("./vfs/vfs");
-    await vfsAction(options);
+    const storage = expandTilde(options.storage);
+    await vfsAction({ ...options, storage });
   });
 
 program
   .command("resolve")
   .description("Resolve a neus:// URI to a content hash")
   .argument("<uri>", "The neus:// URI to resolve")
-  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "./.neus")
+  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .action(async (uri, options) => {
     const { resolveAction } = await import("./resolve/resolve");
-    await resolveAction(uri, options);
+    const storage = expandTilde(options.storage);
+    await resolveAction(uri, { ...options, storage });
   });
 
 program.parseAsync(process.argv);

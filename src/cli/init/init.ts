@@ -1,0 +1,47 @@
+import { existsSync } from "fs";
+import { writeFile, mkdir } from "fs/promises";
+import { join } from "path";
+import { generateKeyPair } from "../../core/keys";
+import { createManifest } from "../../core/manifest";
+import { expandTilde } from "../../core/config";
+
+export async function initAction(options: { domain: string; storage: string }) {
+  const domain = options.domain;
+  const storage = expandTilde(options.storage);
+  const keyPath = join(storage, "identity.key");
+  const manifestPath = join(storage, "neusnet.manifest.json");
+
+  // 1. Ensure storage directory exists
+  if (!existsSync(storage)) {
+    await mkdir(storage, { recursive: true });
+    console.log(`📁 Created storage directory: ${storage}`);
+  }
+
+  // 2. Identity Check/Generation
+  let privateKey: string;
+  if (!existsSync(keyPath)) {
+    console.log("🔑 Generating new Ed25519 identity...");
+    const keys = generateKeyPair();
+    privateKey = keys.privateKey;
+    await writeFile(keyPath, privateKey, "utf-8");
+    console.log(`✅ Identity saved to ${keyPath}`);
+    console.log(`📡 Your Public Key: ${keys.publicKey}`);
+  } else {
+    privateKey = await Bun.file(keyPath).text();
+    console.log("ℹ️  Existing identity found.");
+  }
+
+  // 3. Manifest Check/Generation
+  if (!existsSync(manifestPath)) {
+    console.log(`📄 Creating bootstrap manifest for ${domain}...`);
+    // Create an empty manifest with no buckets initially
+    const manifest = createManifest(domain, [], privateKey);
+    await writeFile(manifestPath, JSON.stringify(manifest, null, 2), "utf-8");
+    console.log("✅ Manifest initialized.");
+  } else {
+    console.log("ℹ️  Existing manifest found. Skipping creation.");
+  }
+
+  console.log(`\n✨ Neusnet project initialized for ${domain}!`);
+  console.log(`🚀 Next step: Run 'neus serve' to start your node.`);
+}
