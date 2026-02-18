@@ -1,9 +1,9 @@
 import type { Bucket, BucketDraft, BucketIndex, Manifest } from "../types";
 import { signMessage } from "./keys";
 
-const WARN_FILES_PER_BUCKET = 5000;
-const WARN_BUCKETS_PER_DOMAIN = 20;
-const WARN_TOTAL_FILES = 20000;
+const WARN_BUCKETS_PER_DOMAIN = 50; // 50 buckets per domain
+const WARN_FILES_PER_BUCKET = 50000; // 50k files per bucket (approx 10MB JSON)
+const WARN_TOTAL_FILES = 500000; // 500k files per domain
 
 /**
  * JSON.stringify is unpredictable with key order.
