@@ -1,4 +1,5 @@
-import type { Manifest, ServerContext } from "../types";
+import { getPoolPath } from "../core/storage";
+import type { BucketIndex, Manifest, ServerContext } from "../types";
 import { handleGatewayRequest } from "./gateway";
 import { handleProtocolRequest } from "./protocol";
 
@@ -8,7 +9,7 @@ export async function startNode(
   storageRoot: string
 ) {
   if (!context) {
-    context = await buildContext(`${storageRoot}/neusnet.manifest.json`);
+    context = await buildContext(`${storageRoot}/neusnet.manifest.json`, storageRoot);
     console.log(`🛡️  Neusnet Node: Protocol Engine active [Port ${port}]`);
     console.log(`📂 Pool linked at: ${storageRoot}`);
   }
@@ -34,7 +35,7 @@ export async function startGateway(
   storageRoot: string
 ) {
   if (!context) {
-    context = await buildContext(`${storageRoot}/neusnet.manifest.json`);
+    context = await buildContext(`${storageRoot}/neusnet.manifest.json`, storageRoot);
     console.log(`🌐 Neusnet Gateway: Web Interface active [Port ${port}]`);
     console.log(`💎 Explorer namespace: /neus/`);
   }
@@ -58,7 +59,7 @@ export async function startGateway(
  * Server daemon
  */
 export async function startDaemon(port: number, storageRoot: string) {
-  const context = await buildContext(`${storageRoot}/neusnet.manifest.json`);
+  const context = await buildContext(`${storageRoot}/neusnet.manifest.json`, storageRoot);
 
   // Port 22123 is the "De Facto" standard for Neusnet Protocol operations.
   // It is chosen to avoid collisions and signal institutional-grade infrastructure.
@@ -80,7 +81,8 @@ export async function startDaemon(port: number, storageRoot: string) {
  * @param manifestFile
  * @returns A server context
  */
-export async function buildContext(manifestFile: string): Promise<ServerContext> {
+export async function buildContext(manifestFile: string, storageRoot: string):
+  Promise<ServerContext> {
   const context: ServerContext = {
     domain: "unknown.local",
     hashes: new Map(),
@@ -95,9 +97,21 @@ export async function buildContext(manifestFile: string): Promise<ServerContext>
       context.domain = manifest.domain;
 
       for (const bucket of manifest.content.buckets) {
+        // Shard resolution
+        const cleanShardHash = bucket.indexHash.replace("sha256:", "");
+        const shardPart = getPoolPath(cleanShardHash, storageRoot);
+        const shardFile = Bun.file(shardPart);
+
+        if (!(await shardFile.exists())) {
+          console.warn(`⚠️  Missing Bucket Shard: ${bucket.id} (${cleanShardHash})`);
+          continue;
+        }
+
+        const bucketIndex: BucketIndex = await shardFile.json();
+
         const bucketBase = bucket.path.endsWith("/") ? bucket.path : bucket.path + "/";
 
-        for (const fileMeta of bucket.files) {
+        for (const fileMeta of bucketIndex.files) {
           const cleanHash = fileMeta.hash.replace("sha256:", "");
           const absoluteVirtualPath = "/" + (bucketBase + fileMeta.path).replace(/^\/+/, "");
 

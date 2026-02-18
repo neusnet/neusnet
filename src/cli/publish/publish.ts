@@ -1,8 +1,8 @@
 import { readdir } from "fs/promises";
 import { dirname, join, relative } from "path";
-import { createManifest } from "../../core/manifest";
-import { storeContent } from "../../core/storage";
-import type { BucketDraft, FileMetadata, Manifest } from "../../types";
+import { createBucketIndex, createBucketPointer, createManifest } from "../../core/manifest";
+import { getPoolPath, storeContent, storeJsonAsBlob } from "../../core/storage";
+import type { Bucket, BucketDraft, BucketIndex, FileMetadata, Manifest, PublishOptions } from "../../types";
 
 /**
  * The main entry point for the publish action.
@@ -43,10 +43,25 @@ export async function publishAction(
   const manifestPath = join(options.storage, "neusnet.manifest.json");
   const manifest = await loadManifest(manifestPath, domain);
 
-  let bucketTray: BucketDraft[] = await prepareBucketTray(manifest, filesMetadata, options);
+  let bucketTray: BucketDraft[] = await prepareBucketTray(manifest, filesMetadata, options, options.storage);
+
+  const bucketPointers: Bucket[] = [];
+  for (const draft of bucketTray) {
+    // 1.Transform the draft into a deterministic BucketIndex
+    const index = createBucketIndex(draft)
+
+    // 2. store that index as a content-addressed JSON blob in the pool
+    const indexHash = await storeJsonAsBlob(index, options.storage);
+
+    // 3. Create the lightweight Pointer that the root manifest will reference
+    const pointer = createBucketPointer(index, indexHash, draft);
+    bucketPointers.push(pointer);
+
+    console.log(`📦 Sharded bucket [${draft.id}] -> ${indexHash}`);
+  }
 
   // Generate the new global manifest
-  const newManifest: Manifest = createManifest(domain, bucketTray, privateKey);
+  const newManifest: Manifest = createManifest(domain, bucketPointers, privateKey);
 
   // Atomic write to disk
   await Bun.write(manifestPath, JSON.stringify(newManifest, null, 2));
@@ -93,7 +108,8 @@ async function loadManifest(manifestPath: string, domain: string): Promise<Manif
 async function prepareBucketTray(
   manifest: Manifest | null,
   filesMetadata: FileMetadata[],
-  options: any
+  options: PublishOptions,
+  storageRoot: string
 ): Promise<BucketDraft[]> {
   const newBucketId = options.bucket || "root";
   let bucketDraft: BucketDraft = {
@@ -111,9 +127,19 @@ async function prepareBucketTray(
   // Filter out the old bucket if it exists
   let bucketTray: BucketDraft[] = [];
 
-  bucketTray = manifest.content.buckets.filter(bucket => bucket.id !== newBucketId);
-  if (bucketTray.length > 0) {
-    console.log(`Merging with ${bucketTray.length} other buckets...`);
+  for (const bucket of (manifest?.content.buckets || [])) {
+    if (bucket.id === newBucketId) continue;
+
+    // Convert Pointer back to Draft for the Tray
+    const hash = bucket.indexHash.split(":")[1];
+    const index: BucketIndex = await Bun.file(getPoolPath(hash!, storageRoot)).json();
+
+    bucketTray.push({
+      id: bucket.id,
+      path: bucket.path,
+      description: bucket.description,
+      files: index.files
+    });
   }
 
   // If the replace flag is set, replace the entire bucket content
@@ -122,7 +148,7 @@ async function prepareBucketTray(
     // Do nothing: bucket draft is already prepared
   } else {
     // Merge the files with the existing bucket
-    bucketDraft = await mergeBucketFiles(newBucketId, manifest, filesMetadata, bucketDraft);
+    bucketDraft = await mergeBucketFiles(newBucketId, manifest, filesMetadata, bucketDraft, storageRoot);
   }
 
   bucketTray.push(bucketDraft);
@@ -143,13 +169,18 @@ async function mergeBucketFiles(
   newBucketId: string,
   manifest: Manifest,
   filesMetadata: FileMetadata[],
-  bucketDraft: BucketDraft
+  bucketDraft: BucketDraft,
+  storageRoot: string
 ): Promise<BucketDraft> {
   const existingBucket = manifest.content.buckets.find(bucket => bucket.id === newBucketId);
   if (existingBucket) {
     const fileMap = new Map<string, FileMetadata>();
 
-    for (const file of existingBucket.files) {
+    const hash = existingBucket.indexHash.split(":")[1];
+    const indexPath = getPoolPath(hash!, storageRoot);
+    const index: BucketIndex = await Bun.file(indexPath).json();
+
+    for (const file of index.files) {
       fileMap.set(file.path, file);
     }
 
@@ -158,7 +189,7 @@ async function mergeBucketFiles(
     }
 
     bucketDraft.files = Array.from(fileMap.values());
-    console.log(`✔ Merged: ${existingBucket.files.length} existing + ${filesMetadata.length} new files.`);
+    console.log(`✔ Merged: ${existingBucket.fileCount} existing + ${filesMetadata.length} new files.`);
   }
 
   return bucketDraft;
@@ -175,8 +206,8 @@ async function mergeBucketFiles(
 async function processContentAddressableStorage(
   filePaths: string[],
   baseFolder: string,
-  options: any):
-Promise<FileMetadata[]> {
+  options: PublishOptions,
+): Promise<FileMetadata[]> {
   const filesMetadata: FileMetadata[] = [];
 
   for (const filePath of filePaths) {
