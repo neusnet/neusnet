@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { BucketDraft, FileMetadata } from "../types";
 import { generateKeyPair, verifySignature } from "./keys";
-import { canonicalStringify, createManifest } from "./manifest";
+import { canonicalStringify, createBucketIndex, createBucketPointer, createManifest } from "./manifest";
 
 describe("Manifest System", () => {
   test("should create a verifiable signed manifest", () => {
@@ -14,16 +14,17 @@ describe("Manifest System", () => {
       { path: "README.md", hash: "sha256:123", size: 200, mimeType: "text/markdown", modified: new Date().toISOString() }
     ];
 
-    const buckets: BucketDraft[] = [
-      {
-        id: "root",
-        path: "/",
-        files: files
-      }
-    ];
+    const draft: BucketDraft = {
+      id: "root",
+      path: "/",
+      files: files
+    };
+
+    const index = createBucketIndex(draft);
+    const bucketPointers = [createBucketPointer(index, "sha256:dummy", draft)];
 
     // 3. Act: Generate the Manifest
-    const manifest = createManifest(domain, buckets, keys.privateKey);
+    const manifest = createManifest(domain, bucketPointers, keys.privateKey);
 
     // 4. Verification: Domain and Version
     expect(manifest.spec_version).toBe("1.0");
@@ -32,10 +33,10 @@ describe("Manifest System", () => {
     // 5. Verification: Content Structure
     expect(manifest.content.buckets.length).toBe(1);
 
-    const bucket = manifest.content.buckets[0];
+    const bucket = manifest.content.buckets[0]!;
     // Ensure sorting moved README.md (starts with /R) ahead of /docs (starts with /d)
-    expect(bucket?.files[0]?.path).toBe("README.md");
-    expect(bucket?.fileCount).toBe(2);
+    expect(index.files[0]!.path).toBe("README.md");
+    expect(bucket.fileCount).toBe(2);
 
     // 6. Verification: Cryptographic Signature
     const contentJson = canonicalStringify(manifest.content);
