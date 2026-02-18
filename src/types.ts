@@ -16,6 +16,7 @@ export interface FileMetadata {
 
 /**
  * A logical grouping of files published by a domain.
+ * This is the high-level metadata stored in the root neusnet.manifest.json.
  */
 export interface Bucket {
   id: string; // e.g. "root"
@@ -23,11 +24,33 @@ export interface Bucket {
   description?: string;
   totalSize: number; // calculated
   fileCount: number; // calculated
-  rootHash: string;  // calculated  - The Merkle root of the bucket
+  /**
+ * The hash of the BucketIndex JSON blob stored in the pool.
+ * Format: "sha256:..."
+ */
+  indexHash: string;
+}
+
+/**
+ * The actual content part of a bucket.
+ * This object is stringified to JSON, stored in the pool as a blob,
+ * and pointed to by a Bucket's indexHash.
+ */
+export interface BucketIndex {
+  bucket_id: string;
   files: FileMetadata[];
 }
 
-export interface BucketDraft extends Omit<Bucket, "totalSize" | "fileCount" | "rootHash"> { }
+/**
+ * Used during the publishing process to carry file lists
+ * before they are sharded into a BucketIndex blob.
+ */
+export interface BucketDraft {
+  id: string;
+  path: string;
+  description?: string;
+  files: FileMetadata[];
+}
 
 /**
  * Metadata for a relay server.
@@ -103,7 +126,7 @@ export interface PeerInfo {
  * Global configuration for the local Neusnet daemon.
  */
 export interface LocalConfiguration {
-  /** The root directory for Neusnet (default: ~/.neus) */
+  /** The root directory for Neusnet (default: ~/neus) */
   storagePath: string;
   /** Port for the daemon to listen on */
   port: number;
@@ -138,4 +161,16 @@ export interface ServerContext {
   hashes: Map<string, { mimeType: string; fileName: string }>;
   paths: Map<string, { hash: string; mimeType: string; size: number }>;
   directories: Map<string, Set<string>>;
+}
+
+/**
+ * Options for the publish command.
+ */
+export interface PublishOptions {
+  bucket: string;
+  path: string;
+  storage: string;
+  domain?: string;
+  key?: string;
+  replace?: boolean;
 }

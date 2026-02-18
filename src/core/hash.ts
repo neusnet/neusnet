@@ -1,5 +1,4 @@
 import { createHash } from 'crypto';
-import { createReadStream } from 'fs';
 
 /**
  * Calculates the SHA-256 hash of a file using a streaming approach.
@@ -14,15 +13,23 @@ import { createReadStream } from 'fs';
  * const hash = await calculateFileHash("/path/to/file.txt");
  * console.log(hash); // "ede24cba..."
  */
-export function calculateFileHash(filePath: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const hashEngine = createHash('sha256');
-    const stream = createReadStream(filePath);
+export async function calculateFileHash(filePath: string): Promise<string> {
+  const file = Bun.file(filePath);
+  const hasher = new Bun.CryptoHasher("sha256");
 
-    stream.on('data', (chunk) => hashEngine.update(chunk));
-    stream.on('end', () => resolve(hashEngine.digest('hex')));
-    stream.on('error', (err) => reject(err));
-  });
+  const stream = file.stream();
+  for await (const chunk of stream) {
+    hasher.update(chunk);
+  }
+
+  return hasher.digest("hex");
+}
+
+/**
+ * Calculates the hash of a string, buffer or object.
+ */
+export function calculateHash(data: string | Buffer | ArrayBuffer): string {
+  return new Bun.CryptoHasher("sha256").update(data).digest("hex");
 }
 
 /**
