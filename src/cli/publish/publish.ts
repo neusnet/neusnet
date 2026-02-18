@@ -1,6 +1,6 @@
 import { readdir } from "fs/promises";
 import { dirname, join, relative } from "path";
-import { createBucketIndex, createBucketPointer, createManifest, loadManifest } from "../../core/manifest";
+import { canonicalStringify, createBucketIndex, createBucketPointer, createManifest, loadManifest } from "../../core/manifest";
 import { getPoolPath, storeContent, storeJsonAsBlob } from "../../core/storage";
 import type { Bucket, BucketDraft, BucketIndex, FileMetadata, Manifest, PublishOptions } from "../../types";
 
@@ -64,7 +64,7 @@ export async function publishAction(
   const newManifest: Manifest = createManifest(domain, bucketPointers, privateKey);
 
   // Atomic write to disk
-  await Bun.write(manifestPath, JSON.stringify(newManifest, null, 2));
+  await Bun.write(manifestPath, canonicalStringify(newManifest));
 
   console.log(`\n Successfully published to ${manifestPath}`);
 }
@@ -265,7 +265,7 @@ async function resolveIdentity(options: any): Promise<string> {
  */
 async function resolvePrivateKey(options: any): Promise<string> {
   let privateKey = options.key || process.env.NEUS_KEY;
-    if (!privateKey) {
+  if (!privateKey) {
     throw new Error("Missing Private Key. Use --key or set NEUS_KEY in .env");;
   }
 
