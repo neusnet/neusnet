@@ -62,7 +62,7 @@ export async function storeContent(
     path: virtualPath,
     hash: `sha256:${hash}`,
     size: stats.size,
-    mimeType: "application/octet-stream",
+    mime_type: "application/octet-stream",
     modified: stats.mtime.toISOString(),
   };
 }

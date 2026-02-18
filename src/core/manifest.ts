@@ -46,7 +46,7 @@ export function createManifest(
   const canonicalContent = canonicalStringify(content);
 
   // Check the total files limit
-  const totalFilesCount = content.buckets.reduce((acc, bucket) => acc + bucket.fileCount, 0);
+  const totalFilesCount = content.buckets.reduce((acc, bucket) => acc + bucket.file_count, 0);
   if (totalFilesCount > WARN_TOTAL_FILES) {
     console.warn(`Manifest has ${totalFilesCount} files, which exceeds the recommended ${WARN_TOTAL_FILES} files per domain`);
   }
@@ -83,22 +83,22 @@ export function createBucketIndex(draft: BucketDraft): BucketIndex {
  * Creates a lightweight Bucket pointer for the root manifest.
  *
  * @param index The bucket index
- * @param indexHash The hash of the bucket index
+ * @param index_hash The hash of the bucket index
  * @param draft The bucket draft
  * @returns The bucket pointer
  */
 export function createBucketPointer(
   index: BucketIndex,
-  indexHash: string,
+  index_hash: string,
   draft: BucketDraft
 ): Bucket {
   return {
     id: draft.id,
     path: draft.path,
     description: draft.description,
-    totalSize: index.files.reduce((acc, f) => acc + f.size, 0),
-    fileCount: index.files.length,
-    indexHash: indexHash, // Points to the index in the pool
+    total_size: index.files.reduce((acc, f) => acc + f.size, 0),
+    file_count: index.files.length,
+    index_hash: index_hash, // Points to the index in the pool
   }
 }
 

@@ -26,7 +26,7 @@ export async function buildVfsBridge(
 
   for (const bucket of manifest.content.buckets) {
     // 1. Load the Shard Index from the pool
-    const hash = bucket.indexHash.split(":")[1];
+    const hash = bucket.index_hash.split(":")[1];
     if (!hash) continue;
 
     const indexPath = getPoolPath(hash, storageRoot);

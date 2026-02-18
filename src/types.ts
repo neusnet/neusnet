@@ -9,7 +9,7 @@ export interface FileMetadata {
   /** File size in bytes */
   size: number;
   /** Standard MIME type (e.g., "image/jpeg") */
-  mimeType: string;
+  mime_type: string;
   /** ISO 8601 modification timestamp */
   modified: string;
 }
@@ -22,19 +22,19 @@ export interface Bucket {
   id: string; // e.g. "root"
   path: string; // e.g. "/"
   description?: string;
-  totalSize: number; // calculated
-  fileCount: number; // calculated
+  total_size: number; // calculated
+  file_count: number; // calculated
   /**
  * The hash of the BucketIndex JSON blob stored in the pool.
  * Format: "sha256:..."
  */
-  indexHash: string;
+  index_hash: string;
 }
 
 /**
  * The actual content part of a bucket.
  * This object is stringified to JSON, stored in the pool as a blob,
- * and pointed to by a Bucket's indexHash.
+ * and pointed to by a Bucket's index_hash.
  */
 export interface BucketIndex {
   bucket_id: string;
@@ -149,8 +149,8 @@ export interface KeyPair {
  * Metadata for a single blob (content file).
  */
 export interface BlobMetadata {
-  fileName: string;
-  mimeType: string;
+  file_name: string;
+  mime_type: string;
 }
 
 /**
@@ -158,8 +158,8 @@ export interface BlobMetadata {
  */
 export interface ServerContext {
   domain: string;
-  hashes: Map<string, { mimeType: string; fileName: string }>;
-  paths: Map<string, { hash: string; mimeType: string; size: number }>;
+  hashes: Map<string, { mime_type: string; file_name: string }>;
+  paths: Map<string, { hash: string; mime_type: string; size: number }>;
   directories: Map<string, Set<string>>;
 }
 

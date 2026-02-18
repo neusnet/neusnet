@@ -36,7 +36,7 @@ export async function resolveAction(
       console.log("\n✅ Success!");
       console.log(`   Hash:     ${meta.hash}`);
       console.log(`   Size:     ${(meta.size / 1024).toFixed(2)} KB`);
-      console.log(`   Type:     ${meta.mimeType}`);
+      console.log(`   Type:     ${meta.mime_type}`);
     } else {
       console.error(`❌ Path '${virtualPath}' not found in domain '${domain}'`);
       process.exit(1);

@@ -141,7 +141,7 @@ export async function buildContext(manifestFile: string, storageRoot: string):
 
       for (const bucket of manifest.content.buckets) {
         // Shard resolution
-        const cleanShardHash = bucket.indexHash.replace("sha256:", "");
+        const cleanShardHash = bucket.index_hash.replace("sha256:", "");
         const shardPart = getPoolPath(cleanShardHash, storageRoot);
         const shardFile = Bun.file(shardPart);
         if (!(await shardFile.exists())) {
@@ -159,14 +159,14 @@ export async function buildContext(manifestFile: string, storageRoot: string):
 
           // 1. Map by Hash (for blob direct access)
           context.hashes.set(cleanHash, {
-            fileName: fileMeta.path.split("/").pop()!,
-            mimeType: fileMeta.mimeType
+            file_name: fileMeta.path.split("/").pop()!,
+            mime_type: fileMeta.mime_type
           });
 
           // 2. Map by Path (for the Gateway Browser)
           context.paths.set(absoluteVirtualPath, {
             hash: cleanHash,
-            mimeType: fileMeta.mimeType,
+            mime_type: fileMeta.mime_type,
             size: fileMeta.size
           });
 

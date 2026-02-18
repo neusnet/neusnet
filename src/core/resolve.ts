@@ -32,7 +32,7 @@ export async function resolveProtocolPath(
   if (!bucket) return null;
 
   // 3. Load the Shard Index from the pool
-  const [algo, hash] = bucket.indexHash.split(":");
+  const [algo, hash] = bucket.index_hash.split(":");
   if (algo !== "sha256" || !hash) return null;
 
   const indexPath = getPoolPath(hash, storageRoot);

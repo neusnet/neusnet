@@ -41,14 +41,14 @@ export async function exportAction(uri: string, options: { destination?: string;
     }
 
     // 5. Determine the Destination
-    const fileName = meta.path.split("/").pop()!;
+    const file_name = meta.path.split("/").pop()!;
     let targetPath = options.destination || "./";
     if (existsSync(targetPath) && (await Bun.file(targetPath).stat()).isDirectory()) {
-      targetPath = join(targetPath, fileName);
+      targetPath = join(targetPath, file_name);
     }
 
   // 6. Extraction
-  console.log(`📥 Extracting ${fileName} ...`);
+  console.log(`📥 Extracting ${file_name} ...`);
 
   await Bun.write(targetPath, Bun.file(poolPath));
 
