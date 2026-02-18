@@ -33,7 +33,6 @@ export async function handleGatewayRequest(
     if (pathMeta) {
       const poolPath = getPoolPath(pathMeta.hash, storageRoot);
       const file = Bun.file(poolPath);
-
       if (await file.exists()) {
         return new Response(file, {
           headers: { "Content-Type": pathMeta.mimeType },

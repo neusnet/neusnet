@@ -31,7 +31,6 @@ export async function buildVfsBridge(
 
     const indexPath = getPoolPath(hash, storageRoot);
     const indexFile = Bun.file(indexPath);
-
     if (!(await indexFile.exists())) {
       console.warn(`⚠️  Missing index shard for bucket ${bucket.id}: ${hash}`);
       continue;

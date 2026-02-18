@@ -25,12 +25,11 @@ export async function handleProtocolRequest(
 
     const poolPath = getPoolPath(hash, storageRoot);
     const file = Bun.file(poolPath);
+    if (!(await file.exists())) return new Response("File not found", {status: 404});
 
     const meta = context.hashes.get(hash);
     const contentType = meta?.mimeType || "application/octet-stream";
     const fileName = meta?.fileName || "download";
-
-    if (!(await file.exists())) return new Response("File not found", {status: 404});
 
     return new Response(file, {
       headers: {
