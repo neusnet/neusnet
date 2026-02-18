@@ -10,6 +10,7 @@
     "neus": "bun ./src/cli/index.ts",
     "dev": "bun --hot src/index.ts",
     "test": "bun test",
+    "check": "bunx tsc --noEmit",
     "build": "bun build ./src/index.ts --outdir ./dist"
   },
   "devDependencies": {
