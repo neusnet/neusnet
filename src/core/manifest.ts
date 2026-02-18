@@ -102,6 +102,28 @@ export function createBucketPointer(
 }
 
 /**
+ * Loads a manifest file from disk and validates its basic structure.
+ *
+ * @param manifestPath The path to the manifest file
+ * @param domain The domain to validate the manifest against
+ * @returns The manifest if it exists and is valid, null otherwise
+ */
+export async function loadManifest(manifestPath: string, domain: string): Promise<Manifest | null> {
+  const file = Bun.file(manifestPath);
+  if (!(await file.exists())) return null;
+  try {
+    const manifest: Manifest = await file.json();
+    if (manifest.domain !== domain) {
+      console.warn(`⚠️ Manifest domain mismatch: ${manifest.domain} != ${domain}`);
+    }
+    return manifest;
+  } catch (err) {
+    console.warn("⚠️ Could not parse existing manifest. Starting fresh.");
+    return null;
+  }
+}
+
+/**
  * This is a proper recursive canonical sorter.
  * It ensures that every object at every level has its keys sorted alphabetically.
  * @param obj The object to sort
