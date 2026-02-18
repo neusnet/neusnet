@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { Command } from "commander";
-import { loadProjectEnv, expandTilde } from "../core/config";
+import { expandTilde, loadProjectEnv } from "../core/config";
 
 // 1. Load the environment context (Project .env > Global Config)
 loadProjectEnv();
@@ -124,6 +124,18 @@ program
     const { resolveAction } = await import("./resolve/resolve");
     const storage = expandTilde(options.storage);
     await resolveAction(uri, { ...options, storage });
+  });
+
+program
+  .command("export")
+  .description("Fetches a file from a neus:// URI")
+  .argument("<uri>", "The neus:// URI of the resource to be exported")
+  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
+  .option("-o, --output <path>", "Output path", "./")
+  .action(async (uri, options) => {
+    const { exportAction } = await import("./export/export");
+    const storage = expandTilde(options.storage);
+    await exportAction(uri, { ...options, storage, destination: options.output });
   });
 
 program.parseAsync(process.argv);
