@@ -14,7 +14,8 @@ export function findProjectRoot(startDir: string = process.cwd()): string | null
     // Look for markers in the current directory
     const markers = [
       join(curr, ".neus"),
-      join(curr, "neusnet.manifest.json")
+      join(curr, "neusnet.manifest.json"),
+      join(curr, "neus.config")
     ];
 
     // If we find a marker, this curr is the project root
@@ -108,7 +109,7 @@ export function loadProjectEnv() {
  * @param path
  * @returns
  */
-function expandTilde(path: string): string {
+export function expandTilde(path: string): string {
   if (path.startsWith("~")) {
     return join(homedir(), path.slice(1));
   }
