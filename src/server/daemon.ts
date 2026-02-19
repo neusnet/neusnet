@@ -42,12 +42,15 @@ export async function startGateway(
     console.log(`💎 Explorer namespace: /neus/`);
   }
 
+  // Capture the narrowed type in a const
+  const safeContext = context;
+
   return Bun.serve({
     port: port,
     idleTimeout: 255,
     async fetch(request: Request) {
       // Gateway requests
-      const gatewayResponse = await handleGatewayRequest(request, context, storageRoot);
+      const gatewayResponse = await handleGatewayRequest(request, safeContext, storageRoot);
       if (gatewayResponse) return gatewayResponse;
 
       return new Response("Not found", { status: 404 })
