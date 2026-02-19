@@ -26,18 +26,18 @@ describe("Storage System", () => {
     // neus:// domain manifest. It doesn't have to match the local filename!
     const virtualPath = "docs/manifesto.txt";
 
-    // 2. The Action: We take a physical file (sourceFile) and "ingest" it.
+    // 2. The Action: Ingest a physical file (sourceFile).
     // This calculates the hash, moves it to the pool, and returns metadata.
     const meta = await storeContent(sourceFile, tempRoot, virtualPath);
 
     // 3. Verification - Metadata:
-    // We ensure the metadata reflects our 'virtualPath', not the physical name.
+    // Metadata reflects the 'virtualPath', not the physical name.
     expect(meta.path).toBe(virtualPath);
     expect(meta.hash).toBe(`sha256:${expectedHash}`);
     expect(meta.size).toBe(dummyContent.length);
 
     // 4. Verification - Physical Storage:
-    // We verify that the file was correctly 'sharded' into the pool by its hash.
+    // Verify that the file was correctly 'sharded' into the pool by its hash.
     // This is where deduplication happens!
     const poolPath = getPoolPath(expectedHash, tempRoot);
     const storedContent = await readFile(poolPath, "utf-8");

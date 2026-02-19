@@ -9,7 +9,7 @@ export async function resolveAction(
 ) {
   try {
     // 1. Parse using standard URL constructor
-    // Note: We replace 'neus://' with 'http://' temporarily because native
+    // Note: 'neus://' is replaced with 'http://' temporarily because native
     // URL support for unknown protocols can be inconsistent across runtimes.
     const url = new URL(uri.replace("neus://", "http://"));
 

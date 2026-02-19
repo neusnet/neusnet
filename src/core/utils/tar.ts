@@ -17,7 +17,7 @@ export function generateTarHeader(filename: string, size: number): Uint8Array {
   const header = new Uint8Array(512);
 
   // 1. Filename (Offset 0, Length 100)
-  // We truncate to 99 to ensure a null terminator if needed,
+  // Truncate to 99 to ensure a null terminator if needed,
   // though USTAR supports 100 char names.
   encoder.encodeInto(filename.substring(0, 99), header.subarray(0, 100));
 

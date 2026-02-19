@@ -7,7 +7,7 @@ describe("Identity & Cryptography", () => {
   test("should generate valid Ed25519 keypairs", () => {
     const keys = generateKeyPair();
 
-    // 1. Verify we got strings back
+    // 1. Verify that strings are returned
     expect(typeof keys.privateKey).toBe("string");
     expect(typeof keys.publicKey).toBe("string");
 

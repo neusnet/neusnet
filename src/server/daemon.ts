@@ -73,7 +73,7 @@ export async function startDaemon(port: number, storageRoot: string) {
   const performContextSwap = async (isDeletion = false) => {
     console.log(isDeletion ? "🗑️  Manifest deleted. Clearing context..." : "♻️  Manifest change detected. Updating context...");
 
-    // If deleted, we just build from a non-existent path to get an empty context
+    // If deleted, context is built from a non-existent path to get an empty context
     const newContext = await buildContext(isDeletion ? "" : manifestPath, storageRoot);
     context.domain = newContext.domain;
     context.hashes = newContext.hashes;
@@ -82,7 +82,7 @@ export async function startDaemon(port: number, storageRoot: string) {
 
     console.log(isDeletion ? "✅ Context cleared." : "✅ Context updated.");
   };
-  // Cache the existence state so we can detect changes reliably
+  // Cache the existence state for reliable change detection
   let lastKnownExists = existsSync(manifestPath);
 
   // 2. Unified State-Driven Watcher
@@ -93,7 +93,7 @@ export async function startDaemon(port: number, storageRoot: string) {
     const isManifest = filename === target || (filename && basename(filename) === target);
 
     // Trigger reload if:
-    // 1. We got a direct hit on the manifest filename
+    // 1. Direct hit on the manifest filename
     // 2. The manifest state changed (e.g., just deleted or created)
     // 3. filename is null (OS fallback for some unlinking events)
     if (isManifest || currentExists !== lastKnownExists || filename === null) {

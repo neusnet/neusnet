@@ -28,7 +28,7 @@ export function generateKeyPair(): KeyPair {
 }
 
 /**
- * Signs a message (usually our Manifest JSON string).
+ * Signs a message (usually the Manifest JSON string).
  * @param message The string to sign
  * @param privateKeyHex The hex-encoded private key
  */

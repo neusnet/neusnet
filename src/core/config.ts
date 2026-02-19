@@ -18,7 +18,7 @@ export function findProjectRoot(startDir: string = process.cwd()): string | null
       join(curr, "neus.config")
     ];
 
-    // If we find a marker, this curr is the project root
+    // If a marker is found, this curr is the project root
     if (markers.some(m => existsSync(m))) {
       return curr;
     }

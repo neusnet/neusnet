@@ -60,7 +60,7 @@ export async function buildVfsBridge(
         fileHash
       );
 
-      // We use original relative() logic but cleaner
+      // Use original relative() logic but cleaner
       const finalRelBlob = relative(dirname(symlinkPath), blobPath);
       await symlink(finalRelBlob, symlinkPath);
     }

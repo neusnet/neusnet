@@ -100,9 +100,9 @@ export enum ParticipationMode {
 export interface Subscription {
   /** The domain being followed */
   domain: string;
-  /** When we last checked the manifest for updates */
+  /** Timestamp of the last manifest check for updates */
   lastChecked: string;
-  /** Configuration for how we mirror specific buckets */
+  /** Configuration for mirroring specific buckets */
   buckets: {
     [bucketId: string]: {
       /** Private/Local/Public sharing setting */
@@ -130,7 +130,7 @@ export interface LocalConfiguration {
   storagePath: string;
   /** Port for the daemon to listen on */
   port: number;
-  /** Optional: If we are publishing content, who are we? */
+  /** Optional: Identity configuration for publishing content */
   identity?: {
     domain: string;
     privateKeyPath: string;
