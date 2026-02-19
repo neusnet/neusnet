@@ -211,6 +211,13 @@ export function renderExplorer(
                             <span class="short-hash">${shortHash}</span>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                         </button>`}
+                        <button class="action-btn delete-btn"
+                            onclick="unpublishItem('${item.protocolPath}', this)"
+                            title="Unpublish Resource">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                        </button>
                         <a href="${item.name}${isDir ? '?download=1' : ''}" download="${name}${isDir ? '.tar' : ''}" class="download-btn" title="Download">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2-2H5a2 2 0 0 1-2-2v4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                         </a>
@@ -224,17 +231,60 @@ export function renderExplorer(
     </div>
 
     <script>
-        function copyText(text, btn) {
-            navigator.clipboard.writeText(text).then(() => {
-                const originalHtml = btn.innerHTML;
-                btn.classList.add('success');
-                btn.innerHTML = '<span style="font-size: 0.7rem;">Copied!</span>';
-                setTimeout(() => {
-                    btn.classList.remove('success');
-                    btn.innerHTML = originalHtml;
-                }, 1500);
-            });
+      /**
+       * Copies the given text to the clipboard.
+       * @param {string} text - The text to copy.
+       * @param {HTMLElement} btn - The button element that triggered the action.
+       */
+      function copyText(text, btn) {
+        navigator.clipboard.writeText(text).then(() => {
+          const originalHtml = btn.innerHTML;
+          btn.classList.add('success');
+          btn.innerHTML = '<span style="font-size: 0.7rem;">Copied!</span>';
+          setTimeout(() => {
+            btn.classList.remove('success');
+            btn.innerHTML = originalHtml;
+          }, 1500);
+        });
+      }
+
+      /**
+       * Triggers the unpublish sequence for a specific protocol resource.
+       * @param {string} uri - The neus:// URI to remove.
+       * @param {HTMLElement} btn - The button element that triggered the action.
+       */
+      async function unpublishItem(uri, btn) {
+        // Safety Guard
+        if (!confirm(\`Are you sure you want to unpublish \${uri}?\nThis will remove it from the manifest pointers.\`)) {
+            return;
         }
+        try {
+          // Network Request
+          // Note: Using DELETE method to follow RESTful conventions.
+          const response = await fetch('/neus/unpublish', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ uri })
+          });
+          // 3. UI Feedback
+          if (response.ok) {
+            // Visual feedback: dim the row before reloading
+            const row = btn.closest('.item-row');
+            if (row) {
+              row.style.opacity = '0.3';
+              row.style.pointerEvents = 'none';
+            }
+            // Reload to show the updated manifest state
+            setTimeout(() => location.reload(), 500);
+          } else {
+            const errorText = await response.text();
+            alert('Failed to unpublish: ' + (errorText || 'Unknown error'));
+          }
+        } catch (err) {
+          alert('Network error. Is the Neusnet daemon running?');
+          console.error('Unpublish request failed:', err);
+        }
+      }
     </script>
 </body>
 </html>
