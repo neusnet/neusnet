@@ -2,10 +2,9 @@ import { existsSync } from "fs";
 import { mkdir } from "fs/promises";
 import { dirname, join, relative } from "path";
 import { loadManifest } from "../../core/manifest";
-import { resolveProtocolPath, resolveProtocolPrefix } from "../../core/resolve";
+import { resolveProtocolPath, resolveProtocolPrefix, parseProtocolUri } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
 import { normalizePath } from "../../core/utils/paths";
-import { decodedTextSpanIntersectsWith } from "typescript";
 
 /**
  * Export a resource from the Neusnet node to the local filesystem.
@@ -23,13 +22,7 @@ export async function exportAction(
   }
 ): Promise<boolean> {
   try {
-    const url = new URL(uri.replace("neus://", "http://"));
-    if (uri.split(":")[0] !== "neus") {
-      throw new Error("Invalid protocol. Use neus://");
-    }
-
-    const domain = url.hostname;
-    const virtualPath = decodeURIComponent(url.pathname);
+    const { domain, virtualPath } = parseProtocolUri(uri);
 
     console.log(`🔍 Resolving ${uri} ...`);
 
