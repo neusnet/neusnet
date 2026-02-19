@@ -1,6 +1,6 @@
 import { join } from "path";
 import { loadManifest } from "../../core/manifest";
-import { resolveProtocolPath } from "../../core/resolve";
+import { resolveProtocolPath, parseProtocolUri } from "../../core/resolve";
 
 /**
  * CLI Action: Resolves a neus:// URI against a local storage pool.
@@ -15,17 +15,7 @@ export async function resolveAction(
   }
 ) {
   try {
-    // 1. Parse using standard URL constructor
-    // Note: 'neus://' is replaced with 'http://' temporarily because native
-    // URL support for unknown protocols can be inconsistent across runtimes.
-    const url = new URL(uri.replace("neus://", "http://"));
-
-    if (uri.split(":")[0] !== "neus") {
-      throw new Error("Invalid protocol. Use neus://");
-    }
-
-    const domain = url.hostname;
-    const virtualPath = decodeURIComponent(url.pathname);
+    const { domain, virtualPath } = parseProtocolUri(uri);
 
     console.log(`🔍 Resolving ${uri} ...`);
 

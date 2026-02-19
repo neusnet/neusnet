@@ -4,20 +4,21 @@ export function renderExplorer(
   domain: string
 ): string {
   const breadcrumb = (() => {
-      const pathParts = decodedPath.split("/").filter(Boolean);
-      let bc = `<a href="/" class="bc-link">Dashboard</a>`; // Points back to root UI
-      let current = "/neus"; // The protocol gateway base
+    const pathParts = decodedPath.split("/").filter(Boolean);
+    let bc = `<a href="/" class="bc-link">Dashboard</a>`; // Points back to root UI
+    let current = "/neus"; // The protocol gateway base
 
-      // Add "Protocol Gateway" as the first step after Dashboard
-      bc += ` &gt; <a href="${current}/" class="bc-link">Explorer</a>`;
-      for (const part of pathParts) {
-          current += `/${part}`;
-          bc += ` &gt; <a href="${current}/" class="bc-link">${part}</a>`;
-      }
-      return bc;
+    // Add "Protocol Gateway" as the first step after Dashboard
+    bc += ` &gt; <a href="${current}/" class="bc-link">Explorer</a>`;
+    for (const part of pathParts) {
+      const encodedPart = encodeURIComponent(part);
+      current += `/${encodedPart}`;
+      bc += ` &gt; <a href="${current}/" class="bc-link">${part}</a>`;
+    }
+    return bc;
   })();
 
-    return `
+  return `
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -228,16 +229,18 @@ export function renderExplorer(
 
         <div class="explorer">
         ${items.length === 0
-          ? '<div style="padding: 40px; text-align: center; opacity: 0.5;">This pool is currently empty. Use <code>neus publish</code> to add content!</div>'
-          : items.map(item => {
-                const isDir = item.name.endsWith("/");
-                const name = isDir ? item.name.slice(0, -1) : item.name;
-                const icon = isDir ? "📁" : "📄";
-                const shortHash = item.hash ? `${item.hash.substring(0, 15)}...` : "";
+      ? '<div style="padding: 40px; text-align: center; opacity: 0.5;">This pool is currently empty. Use <code>neus publish</code> to add content!</div>'
+      : items.map(item => {
+        const isDir = item.name.endsWith("/");
+        const name = isDir ? item.name.slice(0, -1) : item.name;
+        const icon = isDir ? "📁" : "📄";
+        const shortHash = item.hash ? `${item.hash.substring(0, 15)}...` : "";
 
-                return `
+        const encodedName = item.name.split('/').map(seg => encodeURIComponent(seg)).join('/');
+
+        return `
                 <div class="item-row">
-                    <a href="${item.name}" class="item-link" ${isDir ? "" : 'target="_blank" rel="noopener noreferrer"'}>
+                    <a href="${encodedName}" class="item-link" ${isDir ? "" : 'target="_blank" rel="noopener noreferrer"'}>
                         <span class="icon">${icon}</span>
                         <span class="name">${name}</span>
                     </a>
@@ -257,12 +260,12 @@ export function renderExplorer(
                                 <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                             </svg>
                         </button>
-                        <a href="${item.name}${isDir ? '?download=1' : ''}" download="${name}${isDir ? '.tar' : ''}" class="download-btn" title="Download">
+                        <a href="${encodedName}${isDir ? '?download=1' : ''}" download="${name}${isDir ? '.tar' : ''}" class="download-btn" title="Download">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2-2H5a2 2 0 0 1-2-2v4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                         </a>
                     </div>
                 </div>`;
-            }).join("")}
+      }).join("")}
         </div>
         <footer>
             Node ID: ${domain} &bull; Neusnet v1.0-Alpha
