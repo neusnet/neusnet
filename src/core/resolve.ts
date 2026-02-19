@@ -1,6 +1,6 @@
 import type { BucketIndex, FileMetadata, Manifest } from "../types";
 import { getPoolPath } from "./storage";
-import { compareProtocolStrings, ensureTrailingSlash, stripBucketPrefix } from "./utils/paths";
+import { compareProtocolStrings, ensureTrailingSlash, normalizePath, stripBucketPrefix } from "./utils/paths";
 
 /**
  * Resolves a protocol path (e.g., /music/song.mp3) to its file metadata
@@ -45,4 +45,58 @@ export async function resolveProtocolPath(
   const relativePath = stripBucketPrefix(path, bucket.path);
 
   return index.files.find(file => file.path === relativePath) || null;
+}
+
+/**
+ * Resolves all files under a given virtual path prefix.
+ * Useful for folder exports and directory listings.
+ */
+export async function resolveProtocolPrefix(
+  manifest: Manifest,
+  path: string,
+  storageRoot: string,
+): Promise<{ meta: FileMetadata, virtualPath: string }[]> {
+  const results: { meta: FileMetadata, virtualPath: string }[] = [];
+  const searchPath = ensureTrailingSlash(normalizePath(path));
+  const isRootSearch = normalizePath(path) === "";
+
+  for (const bucket of manifest.content.buckets) {
+    const bucketPath = normalizePath(bucket.path);
+    const bPathSlash = ensureTrailingSlash(bucketPath);
+
+    const isCandidate = isRootSearch ||
+                      bPathSlash.startsWith(searchPath) ||
+                      searchPath.startsWith(bPathSlash) ||
+                      bucketPath === normalizePath(path);
+
+    if (!isCandidate) continue;
+
+    const [algo, hash] = bucket.index_hash.split(":");
+    if (algo !== "sha256" || !hash) continue;
+
+    const indexPath = getPoolPath(hash, storageRoot);
+    const indexFile = Bun.file(indexPath);
+    if (!(await indexFile.exists())) continue;
+
+    const index: BucketIndex = await indexFile.json();
+    const bucketBase = bucketPath === "" ? "" : ensureTrailingSlash(bucketPath);
+
+    for (const file of index.files) {
+      const fullVirtualPath = (bucketBase + file.path).replace(/^\/+/, "");
+      const fullSlashPath = ensureTrailingSlash(fullVirtualPath);
+
+      const isMatch = isRootSearch ||
+                      fullSlashPath.startsWith(searchPath) ||
+                      fullVirtualPath === normalizePath(path);
+
+      if (isMatch) {
+         results.push({
+          meta: file,
+          virtualPath: "/" + fullVirtualPath
+        });
+      }
+    }
+  }
+
+  return results;
 }
