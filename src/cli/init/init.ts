@@ -5,6 +5,13 @@ import { expandTilde } from "../../core/config";
 import { generateKeyPair } from "../../core/keys";
 import { canonicalStringify, createManifest } from "../../core/manifest";
 
+/**
+ * Initialize a new Neusnet node.
+ *
+ * @param options - The options for initializing the node.
+ * @param options.domain - The domain name for the node.
+ * @param options.storage - The storage path for the node.
+ */
 export async function initAction(options: { domain: string; storage: string }) {
   const domain = options.domain;
   const storage = expandTilde(options.storage);

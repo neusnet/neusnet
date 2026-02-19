@@ -6,6 +6,14 @@ import { resolveProtocolPath, resolveProtocolPrefix } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
 import { normalizePath } from "../../core/utils/paths";
 
+/**
+ * Export a resource from the Neusnet node to the local filesystem.
+ *
+ * @param uri - The URI of the resource to export (e.g., neus://my.domain/photos/cat.jpg).
+ * @param options - The options for exporting the resource.
+ * @param options.destination - The destination path for the exported resource.
+ * @param options.storageRoot - The root directory of the Neusnet storage.
+ */
 export async function exportAction(
   uri: string,
   options: {

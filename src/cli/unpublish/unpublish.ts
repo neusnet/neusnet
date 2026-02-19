@@ -3,6 +3,13 @@ import { canonicalStringify, loadManifest } from "../../core/manifest";
 import { getPoolPath } from "../../core/storage";
 import type { BucketIndex } from "../../types";
 
+/**
+ * Unpublish a resource from the Neusnet node.
+ *
+ * @param uri - The URI of the resource to unpublish (e.g., neus://my.domain/photos/cat.jpg).
+ * @param storageRoot - The root directory of the Neusnet storage.
+ * @returns True if the resource was unpublished, false otherwise.
+ */
 export async function unpublishAction(
   uri: string,
   storageRoot: string
