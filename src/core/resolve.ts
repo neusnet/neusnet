@@ -65,9 +65,9 @@ export async function resolveProtocolPrefix(
     const bPathSlash = ensureTrailingSlash(bucketPath);
 
     const isCandidate = isRootSearch ||
-                        bPathSlash.startsWith(searchPath) ||
-                        searchPath.startsWith(bPathSlash) ||
-                        bucketPath === normalizePath(path);
+      bPathSlash.startsWith(searchPath) ||
+      searchPath.startsWith(bPathSlash) ||
+      bucketPath === normalizePath(path);
 
     if (!isCandidate) continue;
 
@@ -86,8 +86,8 @@ export async function resolveProtocolPrefix(
       const fullSlashPath = ensureTrailingSlash(fullVirtualPath);
 
       const isMatch = isRootSearch ||
-                      fullSlashPath.startsWith(searchPath) ||
-                      fullVirtualPath === normalizePath(path);
+        fullSlashPath.startsWith(searchPath) ||
+        fullVirtualPath === normalizePath(path);
 
       if (isMatch) {
         results.push({
@@ -99,4 +99,36 @@ export async function resolveProtocolPrefix(
   }
 
   return results;
+}
+
+/**
+ * Safely parses a neus:// URI into its domain and virtual path components.
+ *
+ * Technical Note: Standard URL parsers treat '#' as a fragment delimiter (client-side
+ * anchor). In a web context, everything after '#' is traditionally not sent to the
+ * server. This function "re-glues" the fragment back to the path to ensure Neusnet
+ * resources with '#' in their name (e.g. "Ticket #123") are resolved correctly as
+ * part of the logical path rather than being treated as a UI section.
+ *
+ * @param uri - The neus:// URI to parse.
+ * @returns An object containing the domain and decoded virtual path.
+ */
+export function parseProtocolUri(uri: string): { domain: string, virtualPath: string } {
+  if (!uri.startsWith("neus://")) {
+    throw new Error("Invalid protocol. Use neus://");
+  }
+
+  // 1. Internal Parsing Hack: Standard URL constructors treat unknown protocols
+  // (like neus://) as opaque strings, often failing to extract the hostname.
+  // We temporarily use 'http://' to leverage the standard's hierarchical 
+  // parsing logic in-memory. This involves no network or SSL/TLS overhead.
+  const url = new URL(uri.replace("neus://", "http://"));
+
+  const domain = url.hostname;
+
+  // 2. Combine pathname and hash to recapture anything after a '#'
+  // In the Neusnet protocol, everything after the domain is part of the path.
+  const virtualPath = decodeURIComponent(url.pathname + url.hash);
+
+  return { domain, virtualPath };
 }

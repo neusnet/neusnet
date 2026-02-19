@@ -2,6 +2,7 @@ import { calculateHash } from "../../core/hash";
 import { canonicalStringify, loadManifest } from "../../core/manifest";
 import { getPoolPath } from "../../core/storage";
 import type { BucketIndex } from "../../types";
+import { parseProtocolUri } from "../../core/resolve";
 
 /**
  * Unpublish a resource from the Neusnet node.
@@ -15,9 +16,7 @@ export async function unpublishAction(
   storageRoot: string
 ): Promise<boolean> {
   // 1. Parse URI (e.g., neus://my.domain/photos/cat.jpg)
-  const url = new URL(uri.replace("neus://", "http://"));
-  const domain = url.host;
-  const targetPath = decodeURIComponent(url.pathname);
+  const { domain, virtualPath: targetPath } = parseProtocolUri(uri);
 
   console.log(`🗑️  Unpublishing ${uri}...`);
 
