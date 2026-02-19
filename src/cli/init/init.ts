@@ -12,16 +12,16 @@ import { canonicalStringify, createManifest } from "../../core/manifest";
  * @param options.domain - The domain name for the node.
  * @param options.storage - The storage path for the node.
  */
-export async function initAction(options: { domain: string; storage: string }) {
+export async function initAction(options: { domain: string; storageRoot: string }) {
   const domain = options.domain;
-  const storage = expandTilde(options.storage);
-  const keyPath = join(storage, "identity.key");
-  const manifestPath = join(storage, "neusnet.manifest.json");
+  const storageRoot = options.storageRoot;
+  const keyPath = join(storageRoot, "identity.key");
+  const manifestPath = join(storageRoot, "neusnet.manifest.json");
 
   // 1. Ensure storage directory exists
-  if (!existsSync(storage)) {
-    await mkdir(storage, { recursive: true });
-    console.log(`📁 Created storage directory: ${storage}`);
+  if (!existsSync(storageRoot)) {
+    await mkdir(storageRoot, { recursive: true });
+    console.log(`📁 Created storage directory: ${storageRoot}`);
   }
 
   // 2. Identity Check/Generation

@@ -15,7 +15,7 @@ export async function publishAction(
   options: {
     bucket: string,
     path: string,
-    storage: string,
+    storageRoot: string,
     domain?: string;
     key?: string;
   }
@@ -40,10 +40,10 @@ export async function publishAction(
   console.log("Done.\n");
 
   // 4. Finalize & Sign Manifest
-  const manifestPath = join(options.storage, "neusnet.manifest.json");
+  const manifestPath = join(options.storageRoot, "neusnet.manifest.json");
   const manifest = await loadManifest(manifestPath, domain);
 
-  let bucketTray: BucketDraft[] = await prepareBucketTray(manifest, filesMetadata, options, options.storage);
+  let bucketTray: BucketDraft[] = await prepareBucketTray(manifest, filesMetadata, options, options.storageRoot);
 
   const bucketPointers: Bucket[] = [];
   for (const draft of bucketTray) {
@@ -51,7 +51,7 @@ export async function publishAction(
     const index = createBucketIndex(draft)
 
     // 2. store that index as a content-addressed JSON blob in the pool
-    const index_hash = await storeJsonAsBlob(index, options.storage);
+    const index_hash = await storeJsonAsBlob(index, options.storageRoot);
 
     // 3. Create the lightweight Pointer that the root manifest will reference
     const pointer = createBucketPointer(index, index_hash, draft);
@@ -194,7 +194,7 @@ async function processContentAddressableStorage(
     const fileBlob = Bun.file(filePath);
     const mime_type = fileBlob.type || "application/octet-stream";
 
-    const meta = await storeContent(filePath, options.storage, virtualPath);
+    const meta = await storeContent(filePath, options.storageRoot, virtualPath);
     meta.mime_type = mime_type;
     filesMetadata.push(meta);
   }
