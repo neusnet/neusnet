@@ -1,6 +1,7 @@
 import { join } from "path";
 import { loadManifest } from "../../core/manifest";
 import { resolveProtocolPath } from "../../core/resolve";
+
 /**
  * CLI Action: Resolves a neus:// URI against a local storage pool.
  *
@@ -9,7 +10,9 @@ import { resolveProtocolPath } from "../../core/resolve";
  * @param options.storage - The storage path for the node.
  */
 export async function resolveAction(
-  uri: string, options: { storage : string }
+  uri: string, options: {
+    storageRoot: string
+  }
 ) {
   try {
     // 1. Parse using standard URL constructor
@@ -27,7 +30,7 @@ export async function resolveAction(
     console.log(`🔍 Resolving ${uri} ...`);
 
     // 2. Load Local Manifest
-    const manifestPath = join(options.storage, "neusnet.manifest.json");
+    const manifestPath = join(options.storageRoot, "neusnet.manifest.json");
     const manifest = await loadManifest(manifestPath, domain);
     if (!manifest) {
       console.error(`❌ Local manifest not found for domain ${domain} at ${manifestPath}`);
@@ -35,7 +38,7 @@ export async function resolveAction(
     }
 
     // 3. Perform the Merkle-Sharded Resolution
-    const meta = await resolveProtocolPath(manifest, virtualPath, options.storage);
+    const meta = await resolveProtocolPath(manifest, virtualPath, options.storageRoot);
     if (meta) {
       console.log("\n✅ Success!");
       console.log(`   Hash:     ${meta.hash}`);
