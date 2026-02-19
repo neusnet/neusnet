@@ -156,8 +156,8 @@ program
   .option("-o, --output <path>", "Output path", "./")
   .action(async (uri, options) => {
     const { exportAction } = await import("./export/export");
-    const storage = expandTilde(options.storage);
-    await exportAction(uri, { ...options, storage, destination: options.output });
+    const storageRoot = expandTilde(options.storage);
+    await exportAction(uri, { ...options, storageRoot, destination: options.output });
   });
 
 program
