@@ -11,7 +11,7 @@ export async function resolveProtocolPath(
   path: string,
   storageRoot: string,
 ): Promise<FileMetadata | null> {
-  // 1. Deterministic sort using our encapsulated comparator
+  // 1. Deterministic sort using the encapsulated comparator
   const sortedBucket = [...manifest.content.buckets]
     .sort((a, b) => {
       // Primary sort: Length descending (Specificity)

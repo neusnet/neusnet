@@ -60,7 +60,7 @@ export async function exportAction(uri: string, options: { destination?: string;
       console.log(`📂 Found ${files.length} files under ${virtualPath}. Exporting...`);
 
       const baseDestination = options.destination || "./";
-      // We want to preserve the structure relative to the parent of the requested folder
+      // Preserves the structure relative to the parent of the requested folder
       // e.g. exporting /photos/vacation to /tmp
       // searchPath is "photos/vacation"
       // file path "photos/vacation/1.jpg" should go to /tmp/vacation/1.jpg ?
@@ -68,7 +68,7 @@ export async function exportAction(uri: string, options: { destination?: string;
 
       const searchPathNorm = normalizePath(virtualPath);
       // Determine the common prefix to strip
-      // If virtualPath is /photos, we want to strip the parent of photos
+      // If virtualPath is /photos, strip the parent of photos
       const pathParts = searchPathNorm.split("/").filter(Boolean);
       const parentPath = pathParts.slice(0, -1).join("/");
 

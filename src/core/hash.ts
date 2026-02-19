@@ -3,7 +3,7 @@ import { createHash } from 'crypto';
 /**
  * Calculates the SHA-256 hash of a file using a streaming approach.
  *
- * Senior Tip: We use streams here to ensure that we can handle files of
+ * Senior Tip: Streams ensure handling of files of
  * any size (even GBs) without exhausting the system's memory.
  *
  * @param filePath - The absolute path of the file to hash.
