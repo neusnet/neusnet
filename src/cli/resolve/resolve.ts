@@ -3,6 +3,10 @@ import { loadManifest } from "../../core/manifest";
 import { resolveProtocolPath } from "../../core/resolve";
 /**
  * CLI Action: Resolves a neus:// URI against a local storage pool.
+ *
+ * @param uri - The URI of the resource to resolve (e.g., neus://my.domain/photos/cat.jpg).
+ * @param options - The options for resolving the resource.
+ * @param options.storage - The storage path for the node.
  */
 export async function resolveAction(
   uri: string, options: { storage : string }
