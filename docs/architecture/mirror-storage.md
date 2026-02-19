@@ -10,7 +10,7 @@ Neusnet uses a "Guest House" model for storage. Every node maintains a strict se
 
 ### Physical Path Map
 ```bash
-~/.neus/
+~/neus/
 ├── pool/                        # ORIGIN POOL (Your Identity)
 │   └── sha256/                  # Content YOU have published
 │       └── ab/cd/ef/...         # Sharded blobs
@@ -29,8 +29,8 @@ Neusnet uses a "Guest House" model for storage. Every node maintains a strict se
 
 | Component | Path | Ownership |
 | :--- | :--- | :--- |
-| **Origin Pool** | `~/.neus/pool/` | **Publisher Sovereignty**. Files owned and signed by the node operator. |
-| **Mirror Pool** | `~/.neus/mirror/<domain>/pool/` | **Mirror Autonomy**. Files hosted for others, isolated per tenant. |
+| **Origin Pool** | `~/neus/pool/` | **Publisher Sovereignty**. Files owned and signed by the node operator. |
+| **Mirror Pool** | `~/neus/mirror/<domain>/pool/` | **Mirror Autonomy**. Files hosted for others, isolated per tenant. |
 
 ---
 
@@ -41,10 +41,10 @@ When you run `neus publish`, the CLI only looks at your **Origin Pool**. By keep
 
 ### B. Deterministic Cleanup
 In shared storage (like IPFS), data is "globally smeared." To delete a mirrored domain, you need a complex Garbage Collector to find which bits belong to which manifest.
-- **In Neusnet**: Deleting `~/.neus/mirror/mirrored.example/` immediately and physically reclaims every byte associated with that domain. No "Ref-Counting" database is required.
+- **In Neusnet**: Deleting `~/neus/mirror/mirrored.example/` immediately and physically reclaims every byte associated with that domain. No "Ref-Counting" database is required.
 
 ### C. Forensic Transparency
-A node operator can use standard tools (`du -sh ~/.neus/mirror/*`) to audit exactly how much disk space each "Guest" is consuming. No specialized protocol-aware tools are needed to monitor storage health.
+A node operator can use standard tools (`du -sh ~/neus/mirror/*`) to audit exactly how much disk space each "Guest" is consuming. No specialized protocol-aware tools are needed to monitor storage health.
 
 ---
 

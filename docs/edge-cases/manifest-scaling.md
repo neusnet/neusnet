@@ -21,7 +21,7 @@ The primary `neusnet.manifest.json` acts as a lightweight entry point.
 
 ### 2. The Bucket Index Shards (Lazy Loading)
 Each bucket's file list is stored as an independent JSON blob in the Content-Addressed pool:
-- **Storage**: JSON blobs are saved in the pool like any other file (e.g., `.neus/pool/sha256/ab/cd/...`).
+- **Storage**: JSON blobs are saved in the pool like any other file (e.g., `~/neus/pool/sha256/ab/cd/...`).
 - **Retrieval**: The Smart Resolver (Daemon) only fetches and parses the specific "Bucket Index" when the user attempt to browse that virtual path.
 
 ### 3. Progressive Scalability

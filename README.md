@@ -133,7 +133,7 @@ neusnet mirror neus://example.com/videos --mode=lazy
 neusnet list
 
 # Content appears in:
-~/.neusnet/virtual/example.com/
+~/neus/virtual/example.com/
 ```
 
 ### Checking Status
@@ -212,8 +212,13 @@ See the full **[Port Allocation & Transport Philosophy](.dev/features/PORT_STRAT
 
 ## Architecture Overview
 
+The protocol separates **Global Settings** (identity, private keys) from **Local Data** (blobs, caches).
+
+- **Settings**: `~/.neus/` (Global configuration and signing keys)
+- **Data (The Pool)**: `~/neus/` (The default storage root)
+
 ```
-~/.neusnet/
+~/neus/
 ├── pool/              # Content-addressed storage
 │   └── sha256/        # Files stored by hash
 ├── manifests/         # Cached domain manifests
