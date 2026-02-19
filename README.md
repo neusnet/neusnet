@@ -94,26 +94,26 @@ Traditional Web:          Neusnet:
 bun install -g neusnet
 
 # Verify installation
-neusnet --version
+neus --version
 ```
 
 ### Publishing Content
 
 ```bash
 # 1. Generate a keypair for your domain
-neusnet keygen example.com
+neus keygen example.com
 
 # 2. Add DNS TXT record (shown in output above)
 # _neusnet.example.com. IN TXT "v=neus1 pk=ed25519:ABC123..."
 
 # 3. Initialize your publishing directory
-neusnet init ~/my-content
+neus init ~/my-content
 
 # 4. Add files to publish
 cp my-files/* ~/my-content/example.com/
 
 # 5. Publish (generates manifest and starts daemon)
-neusnet publish example.com
+neus publish example.com
 
 # Your content is now available at:
 # neus://example.com/
@@ -123,14 +123,14 @@ neusnet publish example.com
 
 ```bash
 # Follow a domain
-neusnet follow neus://example.com
+neus follow neus://example.com
 
 # Choose what to mirror
-neusnet mirror neus://example.com/datasets --mode=full
-neusnet mirror neus://example.com/videos --mode=lazy
+neus mirror neus://example.com/datasets --mode=full
+neus mirror neus://example.com/videos --mode=lazy
 
 # View your subscriptions
-neusnet list
+neus list
 
 # Content appears in:
 ~/neus/virtual/example.com/
@@ -140,16 +140,16 @@ neusnet list
 
 ```bash
 # Show daemon status
-neusnet status
+neus status
 
 # Show pool statistics
-neusnet pool stats
+neus pool stats
 
 # Show active subscriptions
-neusnet subscriptions
+neus subscriptions
 
 # Show bandwidth usage
-neusnet bandwidth
+neus bandwidth
 ```
 
 ---
@@ -439,9 +439,9 @@ MIT License - See [LICENSE](./LICENSE) for details
 ## Contact
 
 - **Website:** [neusnet.org](https://neusnet.org) *(coming soon)*
-- **GitHub:** [github.com/username/neusnet](https://github.com/username/neusnet)
-- **Discussions:** [GitHub Discussions](https://github.com/username/neusnet/discussions)
-- **Email:** hello@neusnet.org
+- **GitHub:** [github.com/rockberpro/neusnet](https://github.com/rockberpro/neusnet)
+- **Discussions:** [GitHub Discussions](https://github.com/rockberpro/neusnet/discussions)
+- **Email:** [EMAIL_ADDRESS]
 
 ---
 
