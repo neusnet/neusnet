@@ -65,9 +65,9 @@ export async function resolveProtocolPrefix(
     const bPathSlash = ensureTrailingSlash(bucketPath);
 
     const isCandidate = isRootSearch ||
-                      bPathSlash.startsWith(searchPath) ||
-                      searchPath.startsWith(bPathSlash) ||
-                      bucketPath === normalizePath(path);
+                        bPathSlash.startsWith(searchPath) ||
+                        searchPath.startsWith(bPathSlash) ||
+                        bucketPath === normalizePath(path);
 
     if (!isCandidate) continue;
 
@@ -90,7 +90,7 @@ export async function resolveProtocolPrefix(
                       fullVirtualPath === normalizePath(path);
 
       if (isMatch) {
-         results.push({
+        results.push({
           meta: file,
           virtualPath: "/" + fullVirtualPath
         });
