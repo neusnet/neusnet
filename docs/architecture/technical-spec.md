@@ -74,8 +74,13 @@ Neusnet is a domain-anchored, content-addressed distribution protocol designed t
 
 ### Filesystem Structure
 
+The protocol separates **Global Settings** (identity, private keys) from **Local Data** (blobs, caches).
+
+- **Settings**: `~/.neus/` (Global configuration and signing keys)
+- **Data (The Pool)**: `~/neus/` (The default storage root)
+
 ```
-~/.neus/
+~/neus/
 ├── pool/                    # Content-addressed storage
 │   ├── sha256/
 │   │   ├── ab/cd/ef...     # First 6 chars as directory path
@@ -187,7 +192,7 @@ Files are stored using the first 6 characters of their hash as directory structu
 
 ```bash
 # File with hash: abcdef1234567890...
-~/.neus/pool/sha256/ab/cd/ef/abcdef1234567890...
+~/neus/pool/sha256/ab/cd/ef/abcdef1234567890...
 
 # Benefits:
 # - Avoids filesystem limits on files per directory
@@ -200,7 +205,7 @@ Files are stored using the first 6 characters of their hash as directory structu
 User-facing structure uses symlinks:
 
 ```bash
-~/.neus/virtual/domain.com/photos/vacation.jpg
+~/neus/virtual/domain.com/photos/vacation.jpg
     -> ../../../pool/sha256/ab/cd/ef/abcdef123...
 
 # Properties:

@@ -38,12 +38,12 @@ export function getPoolPath(hash: string, storageRoot: string): string {
  * Imports a file from the local filesystem into the Neusnet content pool.
  *
  * @param filePath - The absolute path to the source file on the local disk.
- * @param storageRoot - The root directory of the Neusnet storage (e.g., ~/.neus | /var/pool/neus).
+ * @param storageRoot - The root directory of the Neusnet storage (e.g., ~/neus | /var/pool/neus).
  * @param virtualPath - The relative path within the domain (e.g. "docs/readme.md").
  * @returns A Promise that resolves to the FileMetadata (hash, size, etc.)
  *
  * @example
- * const meta = await storeContent("/home/user/img.png", "~/.neus", "photos/img.png");
+ * const meta = await storeContent("/home/user/img.png", "~/neus", "photos/img.png");
  */
 export async function storeContent(
   filePath: string,
@@ -71,7 +71,7 @@ export async function storeContent(
  * Stores a JSON object as a blob in the Neusnet content pool.
  *
  * @param obj - The JSON object to store.
- * @param storageRoot - The root directory of the Neusnet storage (e.g., ~/.neus | /var/pool/neus).
+ * @param storageRoot - The root directory of the Neusnet storage (e.g., ~/neus | /var/pool/neus).
  * @returns A Promise that resolves to the hash of the JSON object.
  */
 export async function storeJsonAsBlob<T>(
@@ -90,7 +90,7 @@ export async function storeJsonAsBlob<T>(
 
 /**
  * Initializes the Neusnet storage directory structure.
- * @param storageRoot - The root directory of the Neusnet storage (e.g., ~/.neus | /var/pool/neus).
+ * @param storageRoot - The root directory of the Neusnet storage (e.g., ~/neus | /var/pool/neus).
  */
 export async function initializeStorage(storageRoot: string) {
   // Ensures the root and sha256 pool exist

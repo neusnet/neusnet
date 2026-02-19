@@ -7,7 +7,7 @@ In a content-addressed system like Neusnet, "Identity" is derived from the bits 
 ## 1. Hash Collisions (The Mathematical Impossibility)
 Neusnet uses **SHA-256**. The probability of two different files resulting in the same hash is approximately $10^{77}$—comparable to the number of atoms in the observable universe.
 
-- **Outcome**: For the scope of this protocol, we treat a hash collision as **impossible**. If two files have different content, they will have different addresses in the `.neus/pool`.
+- **Outcome**: For the scope of this protocol, we treat a hash collision as **impossible**. If two files have different content, they will have different addresses in the `~/neus/pool`.
 
 ---
 
@@ -36,8 +36,8 @@ Because Neusnet uses a **Sharded Content Pool**, filenames never collide at the 
 - Domain B: `readme.md` (Hash `YYYY`)
 
 **In the Pool**:
-- `.neus/pool/sha256/XX/XX/.../XXXX`
-- `.neus/pool/sha256/YY/YY/.../YYYY`
+- `~/neus/pool/sha256/XX/XX/.../XXXX`
+- `~/neus/pool/sha256/YY/YY/.../YYYY`
 
 **Outcome**: There is zero risk of one domain's file overwritting another's. The virtual filesystem (symlinks) ensures that the user's OS sees the correct version of the filename for each specific domain.
 
