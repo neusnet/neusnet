@@ -5,6 +5,7 @@ import { loadManifest } from "../../core/manifest";
 import { resolveProtocolPath, resolveProtocolPrefix } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
 import { normalizePath } from "../../core/utils/paths";
+import { decodedTextSpanIntersectsWith } from "typescript";
 
 /**
  * Export a resource from the Neusnet node to the local filesystem.
@@ -17,8 +18,8 @@ import { normalizePath } from "../../core/utils/paths";
 export async function exportAction(
   uri: string,
   options: {
-    destination?: string;
     storageRoot: string
+    output?: string;
   }
 ): Promise<boolean> {
   try {
@@ -54,7 +55,7 @@ export async function exportAction(
       }
 
       const file_name = singleFile.path.split("/").pop()!;
-      let targetPath = options.destination || "./";
+      let targetPath = options.output || "./";
       if (existsSync(targetPath) && (await Bun.file(targetPath).stat()).isDirectory()) {
         targetPath = join(targetPath, file_name);
       }
@@ -73,7 +74,7 @@ export async function exportAction(
 
       console.log(`📂 Found ${files.length} files under ${virtualPath}. Exporting...`);
 
-      const baseDestination = options.destination || "./";
+      const baseDestination = options.output || "./";
       // Preserves the structure relative to the parent of the requested folder
       // e.g. exporting /photos/vacation to /tmp
       // searchPath is "photos/vacation"
