@@ -144,8 +144,8 @@ program
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .action(async (uri, options) => {
     const { resolveAction } = await import("./resolve/resolve");
-    const storage = expandTilde(options.storage);
-    await resolveAction(uri, { ...options, storage });
+    const storageRoot = expandTilde(options.storage);
+    await resolveAction(uri, { ...options, storageRoot });
   });
 
 program
