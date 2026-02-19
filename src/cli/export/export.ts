@@ -1,11 +1,13 @@
 import { existsSync } from "fs";
-import { join } from "path";
+import { mkdir } from "fs/promises";
+import { dirname, join, relative } from "path";
 import { loadManifest } from "../../core/manifest";
-import { resolveProtocolPath } from "../../core/resolve";
+import { resolveProtocolPath, resolveProtocolPrefix } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
+import { normalizePath } from "../../core/utils/paths";
 
 export async function exportAction(uri: string, options: { destination?: string; storage: string }) {
-
+  try {
     const url = new URL(uri.replace("neus://", "http://"));
     if (uri.split(":")[0] !== "neus") {
       throw new Error("Invalid protocol. Use neus://");
@@ -24,33 +26,78 @@ export async function exportAction(uri: string, options: { destination?: string;
       process.exit(1);
     }
 
-    // 3. Perform the Merkle-Sharded Resolution
-    const meta = await resolveProtocolPath(manifest, virtualPath, options.storage);
-    if (!meta) {
-      console.error("❌ Resolution failed: Path not found in manifest.");
-      process.exit(1);
+    // 3. Resolution
+    const singleFile = await resolveProtocolPath(manifest, virtualPath, options.storage);
+
+    if (singleFile) {
+      // --- Single File Mode ---
+      const cleanHash = singleFile.hash.replace("sha256:", "");
+      const poolPath = getPoolPath(cleanHash, options.storage);
+
+      if (!existsSync(poolPath)) {
+        console.error(`❌ Content Missing: Hash ${cleanHash} not found in local pool.`);
+        process.exit(1);
+      }
+
+      const file_name = singleFile.path.split("/").pop()!;
+      let targetPath = options.destination || "./";
+      if (existsSync(targetPath) && (await Bun.file(targetPath).stat()).isDirectory()) {
+        targetPath = join(targetPath, file_name);
+      }
+
+      console.log(`� Exporting file: ${singleFile.path} -> ${targetPath}`);
+      await Bun.write(targetPath, Bun.file(poolPath));
+      console.log(`✨ Success!`);
+    } else {
+      // --- Prefix/Directory Mode ---
+      const files = await resolveProtocolPrefix(manifest, virtualPath, options.storage);
+
+      if (files.length === 0) {
+        console.error("❌ Resolution failed: Path not found in manifest.");
+        process.exit(1);
+      }
+
+      console.log(`📂 Found ${files.length} files under ${virtualPath}. Exporting...`);
+
+      const baseDestination = options.destination || "./";
+      // We want to preserve the structure relative to the parent of the requested folder
+      // e.g. exporting /photos/vacation to /tmp
+      // searchPath is "photos/vacation"
+      // file path "photos/vacation/1.jpg" should go to /tmp/vacation/1.jpg ?
+      // No, usually if you export "photos", you get a "photos" folder.
+
+      const searchPathNorm = normalizePath(virtualPath);
+      // Determine the common prefix to strip
+      // If virtualPath is /photos, we want to strip the parent of photos
+      const pathParts = searchPathNorm.split("/").filter(Boolean);
+      const parentPath = pathParts.slice(0, -1).join("/");
+
+      for (const item of files) {
+        const itemVirtualPath = normalizePath(item.virtualPath);
+
+        // Compute relative path from parentPath
+        // e.g. itemVirtualPath = photos/vacation/1.jpg, parentPath = photos
+        // result = vacation/1.jpg
+        const relPath = parentPath ? relative(parentPath, itemVirtualPath) : itemVirtualPath;
+        const targetPath = join(baseDestination, relPath);
+
+        const cleanHash = item.meta.hash.replace("sha256:", "");
+        const poolPath = getPoolPath(cleanHash, options.storage);
+
+        if (!existsSync(poolPath)) {
+          console.warn(`⚠️  Skipping ${item.virtualPath}: Content missing from pool.`);
+          continue;
+        }
+
+        await mkdir(dirname(targetPath), { recursive: true });
+        await Bun.write(targetPath, Bun.file(poolPath));
+        console.log(`  ▲ ${item.virtualPath} -> ${targetPath}`);
+      }
+
+      console.log(`\n✨ Success! Exported ${files.length} files to ${baseDestination}`);
     }
-
-    // 4. Locate the Blob in the Pool
-    const cleanHash = meta.hash.replace("sha256:", "");
-    const poolPath = getPoolPath(cleanHash, options.storage);
-    if (!existsSync(poolPath)) {
-      console.error(`❌ Content Missing: Hash ${cleanHash} not found in local pool.`);
-      console.log("💡 You might need to 'mirror' this domain first.");
-      process.exit(1);
-    }
-
-    // 5. Determine the Destination
-    const file_name = meta.path.split("/").pop()!;
-    let targetPath = options.destination || "./";
-    if (existsSync(targetPath) && (await Bun.file(targetPath).stat()).isDirectory()) {
-      targetPath = join(targetPath, file_name);
-    }
-
-  // 6. Extraction
-  console.log(`📥 Extracting ${file_name} ...`);
-
-  await Bun.write(targetPath, Bun.file(poolPath));
-
-  console.log(`✨ Success! File exported to: ${targetPath}`);
+  } catch (err) {
+    console.error("❌ Export failed:", (err as Error).message);
+    process.exit(1);
+  }
 }
