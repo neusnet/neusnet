@@ -177,6 +177,37 @@ export function renderExplorer(
             text-transform: uppercase;
             letter-spacing: 0.1em;
         }
+        /* Search Bar Styles */
+        .search-container {
+            margin-bottom: 20px;
+            position: relative;
+        }
+        .search-input {
+            width: 100%;
+            padding: 14px 20px 14px 44px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+        }
+        .search-input:focus {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--accent);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+        .search-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            opacity: 0.3;
+            pointer-events: none;
+        }
     </style>
 </head>
 <body>
@@ -186,6 +217,14 @@ export function renderExplorer(
             <div class="breadcrumb">${breadcrumb}</div>
         </header>
         ${decodedPath !== "/" ? '<a href=".." class="parent-link">← Back to Parent</a>' : ""}
+
+        <div class="search-container">
+            <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="searchInput" class="search-input" placeholder="Filter files and folders..." onkeyup="filterItems()">
+        </div>
 
         <div class="explorer">
         ${items.length === 0
@@ -284,6 +323,22 @@ export function renderExplorer(
           alert('Network error. Is the Neusnet daemon running?');
           console.error('Unpublish request failed:', err);
         }
+      }
+      /**
+       * Filters the items in the explorer based on the search input.
+       */
+      function filterItems() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const rows = document.querySelectorAll('.item-row');
+
+        rows.forEach(row => {
+          const name = row.querySelector('.name').innerText.toLowerCase();
+          if (name.includes(query)) {
+            row.style.display = 'flex';
+          } else {
+            row.style.display = 'none';
+          }
+        });
       }
     </script>
 </body>
