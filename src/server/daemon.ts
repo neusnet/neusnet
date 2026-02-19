@@ -16,6 +16,8 @@ export async function startNode(
     console.log(`📂 Pool linked at: ${storageRoot}`);
   }
 
+  const safeContext = context;
+
   return Bun.serve({
     port: port,
     idleTimeout: 255,
@@ -23,7 +25,7 @@ export async function startNode(
       const url = new URL(request.url);
 
       // Protocol requests
-      const protocolResponse = await handleProtocolRequest(url, context, storageRoot);
+      const protocolResponse = await handleProtocolRequest(url, safeContext, storageRoot);
       if (protocolResponse) return protocolResponse;
 
       return new Response("Not found", { status: 404 })
