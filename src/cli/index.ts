@@ -116,17 +116,6 @@ program
   });
 
 program
-  .command("vfs")
-  .description("Manage the virtual filesystem bridge (symlinks)")
-  .option("-s, --storage <path>", "Storage root", process.env.NEUS_STORAGE || "~/neus")
-  .option("-m, --mirror <domain>", "Build the view for a specific mirrored domain")
-  .action(async (options) => {
-    const { vfsAction } = await import("./vfs/vfs");
-    const storage = expandTilde(options.storage);
-    await vfsAction({ ...options, storage });
-  });
-
-program
   .command("resolve")
   .description("Resolve a neus:// URI to a content hash")
   .argument("<uri>", "The neus:// URI to resolve")
@@ -148,5 +137,16 @@ program
     const storage = expandTilde(options.storage);
     await exportAction(uri, { ...options, storage, destination: options.output });
   });
+
+program
+  .command("vfs")
+  .description("Manage the virtual filesystem bridge (symlinks)")
+  .option("-s, --storage <path>", "Storage root", process.env.NEUS_STORAGE || "~/neus")
+  .option("-m, --mirror <domain>", "Build the view for a specific mirrored domain")
+  .action(async (options) => {
+    const { vfsAction } = await import("./vfs/vfs");
+    const storage = expandTilde(options.storage);
+    await vfsAction({ ...options, storage });
+});
 
 program.parseAsync(process.argv);
