@@ -105,6 +105,17 @@ program
   });
 
 program
+  .command("unpublish")
+  .description("Unpublishes a file or folder from a Neusnet bucket")
+  .argument("<uri>", "The neus:// URI of the resource to be exported")
+  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
+  .action(async (uri, options) => {
+    const { unpublishAction } = await import("./unpublish/unpublish");
+    const storageRoot = expandTilde(options.storage);
+    await unpublishAction(uri, storageRoot);
+  });
+
+program
   .command("vfs")
   .description("Manage the virtual filesystem bridge (symlinks)")
   .option("-s, --storage <path>", "Storage root", process.env.NEUS_STORAGE || "~/neus")

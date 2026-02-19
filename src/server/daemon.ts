@@ -46,10 +46,8 @@ export async function startGateway(
     port: port,
     idleTimeout: 255,
     async fetch(request: Request) {
-      const url = new URL(request.url);
-
       // Gateway requests
-      const gatewayResponse = await handleGatewayRequest(url, context, storageRoot);
+      const gatewayResponse = await handleGatewayRequest(request, context, storageRoot);
       if (gatewayResponse) return gatewayResponse;
 
       return new Response("Not found", { status: 404 })
