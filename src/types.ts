@@ -169,7 +169,7 @@ export interface ServerContext {
 export interface PublishOptions {
   bucket: string;
   path: string;
-  storage: string;
+  storageRoot: string;
   domain?: string;
   key?: string;
   replace?: boolean;

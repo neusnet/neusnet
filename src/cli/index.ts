@@ -19,7 +19,8 @@ program
   .option("-s, --storage <path>", "Storage root", process.env.NEUS_STORAGE || "~/neus")
   .action(async (options) => {
     const { initAction } = await import("./init/init");
-    await initAction(options);
+    const storageRoot = expandTilde(options.storage);
+    await initAction({ ...options, storageRoot });
   });
 
 program
@@ -122,8 +123,8 @@ program
   .option("-k, --key <key>", "Private key", process.env.NEUS_KEY)
   .action(async (folder, options) => {
     const { publishAction } = await import("./publish/publish");
-    const storage = expandTilde(options.storage);
-    await publishAction(folder, { ...options, storage });
+    const storageRoot = expandTilde(options.storage);
+    await publishAction(folder, { ...options, storageRoot });
   });
 
 program
@@ -167,8 +168,8 @@ program
   .option("-m, --mirror <domain>", "Build the view for a specific mirrored domain")
   .action(async (options) => {
     const { vfsAction } = await import("./vfs/vfs");
-    const storage = expandTilde(options.storage);
-    await vfsAction({ ...options, storage });
+    const storageRoot = expandTilde(options.storage);
+    await vfsAction({ ...options, storageRoot });
   });
 
 program.parseAsync(process.argv);
