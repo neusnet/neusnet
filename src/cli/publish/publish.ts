@@ -87,7 +87,7 @@ async function prepareBucketTray(
   let bucketDraft: BucketDraft = {
     id: newBucketId,
     path: `/${newBucketId}`,
-    description: `Published via Neusnet CLI`,
+    description: `Published via Neus CLI`,
     files: filesMetadata,
   };
 

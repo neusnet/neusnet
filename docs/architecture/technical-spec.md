@@ -730,7 +730,7 @@ Users can configure:
 - Manifest generator with Ed25519 signing
 - DNS TXT record verification
 - HTTP server for content delivery
-- Basic CLI: `neusnet publish`, `neusnet follow`
+- Basic CLI: `neus publish`, `neus follow`
 - Polling for manifest updates (5-minute interval)
 
 **Technical Decisions:**
@@ -1078,9 +1078,9 @@ neusnet/
 │   │   ├── symlinks.ts      # Virtual filesystem
 │   │   └── merkle.ts        # Merkle tree operations
 │   ├── cli/
-│   │   ├── publish.ts       # neusnet publish
-│   │   ├── follow.ts        # neusnet follow
-│   │   └── status.ts        # neusnet status
+│   │   ├── publish.ts       # neus publish
+│   │   ├── follow.ts        # neus follow
+│   │   └── status.ts        # neus status
 │   └── api/
 │       └── server.ts        # HTTP API for clients
 ├── dashboard/               # React web UI

@@ -137,13 +137,13 @@ Bloggers, photographers, documentarians — anyone with a domain can publish dir
 ### For Publishers:
 1. Install the Neusnet daemon
 2. Add a DNS TXT record: `_neusnet.yourdomain.com`
-3. Drop files in `~/neusnet/yourdomain.com/`
+3. Drop files in `~/my-content/yourdomain.com/`
 4. The daemon generates a signed manifest
 5. You're now publishing to the distributed web
 
 ### For Subscribers:
 1. Install the Neusnet client
-2. Subscribe: `neusnet follow neus://domain.com`
+2. Subscribe: `neus follow neus://domain.com`
 3. Choose what to mirror (all, some folders, or on-demand only)
 4. Content appears in your filesystem
 5. You're now part of the distribution network
@@ -213,7 +213,7 @@ Content disappears. Accounts get banned. Terms change. People want ownership.
 - Basic daemon (file watching, manifest generation)
 - DNS verification
 - HTTP serving with content addressing
-- Simple CLI (`neusnet publish`, `neusnet follow`)
+- Simple CLI (`neus publish`, `neus follow`)
 
 ### Phase 2: Network Effects (Q3 2026)
 - Peer discovery (mDNS for LAN, relay for WAN)
