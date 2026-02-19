@@ -4,10 +4,11 @@ import { renderDashboard } from "./templates/dashboard.template";
 import { renderExplorer } from "./templates/explorer.template";
 
 export async function handleGatewayRequest(
-  url: URL,
+  request: Request,
   context: ServerContext,
   storageRoot: string
 ): Promise<Response | null>  {
+  const url = new URL(request.url);
 
   // 1. Handle the root (node dashboard)
   if (url.pathname === "/") {
@@ -41,7 +42,7 @@ export async function handleGatewayRequest(
       }
     }
 
-    // Directory explorer
+    // 3. Directory explorer
     const contents = context.directories.get(canonicalPath);
     if (contents || canonicalPath === "/") {
       if (!url.pathname.endsWith("/")) {
@@ -118,6 +119,22 @@ export async function handleGatewayRequest(
       const html = renderExplorer(decodedPath, items, context.domain);
 
       return new Response(html, {headers: {"Content-Type": "text/html"}});
+    }
+
+    // 4. Implement the Unpublish Route (New!)
+    if (url.pathname === "/neus/unpublish" && request.method === "DELETE") {
+      try {
+        const { uri } = (await request.json()) as { uri: string };
+        const { unpublishAction } = await import("../cli/unpublish/unpublish");
+
+        const success = await unpublishAction(uri, storageRoot);
+
+        return success
+          ? new Response("OK", { status: 200 })
+          : new Response("Resource not found", { status: 404 });
+      } catch (err) {
+        return new Response((err as Error).message, { status: 500 });
+      }
     }
   }
 
