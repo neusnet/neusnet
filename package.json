@@ -8,7 +8,7 @@
   },
   "scripts": {
     "neus": "bun ./src/cli/index.ts",
-    "dev": "bun --hot src/index.ts",
+    "dev": "bun --hot src/cli/index.ts serve",
     "test": "bun test",
     "check": "bunx tsc --noEmit",
     "build": "bun build ./src/index.ts --outdir ./dist"
