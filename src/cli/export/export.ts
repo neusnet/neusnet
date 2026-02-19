@@ -6,7 +6,13 @@ import { resolveProtocolPath, resolveProtocolPrefix } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
 import { normalizePath } from "../../core/utils/paths";
 
-export async function exportAction(uri: string, options: { destination?: string; storage: string }) {
+export async function exportAction(
+  uri: string,
+  options: {
+    destination?: string;
+    storageRoot: string
+  }
+): Promise<boolean> {
   try {
     const url = new URL(uri.replace("neus://", "http://"));
     if (uri.split(":")[0] !== "neus") {
@@ -19,7 +25,7 @@ export async function exportAction(uri: string, options: { destination?: string;
     console.log(`🔍 Resolving ${uri} ...`);
 
     // 2. Load Local Manifest
-    const manifestPath = join(options.storage, "neusnet.manifest.json");
+    const manifestPath = join(options.storageRoot, "neusnet.manifest.json");
     const manifest = await loadManifest(manifestPath, domain);
     if (!manifest) {
       console.error(`❌ Local manifest not found for domain ${domain} at ${manifestPath}`);
@@ -27,12 +33,12 @@ export async function exportAction(uri: string, options: { destination?: string;
     }
 
     // 3. Resolution
-    const singleFile = await resolveProtocolPath(manifest, virtualPath, options.storage);
+    const singleFile = await resolveProtocolPath(manifest, virtualPath, options.storageRoot);
 
     if (singleFile) {
       // --- Single File Mode ---
       const cleanHash = singleFile.hash.replace("sha256:", "");
-      const poolPath = getPoolPath(cleanHash, options.storage);
+      const poolPath = getPoolPath(cleanHash, options.storageRoot);
 
       if (!existsSync(poolPath)) {
         console.error(`❌ Content Missing: Hash ${cleanHash} not found in local pool.`);
@@ -45,12 +51,12 @@ export async function exportAction(uri: string, options: { destination?: string;
         targetPath = join(targetPath, file_name);
       }
 
-      console.log(`� Exporting file: ${singleFile.path} -> ${targetPath}`);
+      console.log(` Exporting file: ${singleFile.path} -> ${targetPath}`);
       await Bun.write(targetPath, Bun.file(poolPath));
       console.log(`✨ Success!`);
     } else {
       // --- Prefix/Directory Mode ---
-      const files = await resolveProtocolPrefix(manifest, virtualPath, options.storage);
+      const files = await resolveProtocolPrefix(manifest, virtualPath, options.storageRoot);
 
       if (files.length === 0) {
         console.error("❌ Resolution failed: Path not found in manifest.");
@@ -82,7 +88,7 @@ export async function exportAction(uri: string, options: { destination?: string;
         const targetPath = join(baseDestination, relPath);
 
         const cleanHash = item.meta.hash.replace("sha256:", "");
-        const poolPath = getPoolPath(cleanHash, options.storage);
+        const poolPath = getPoolPath(cleanHash, options.storageRoot);
 
         if (!existsSync(poolPath)) {
           console.warn(`⚠️  Skipping ${item.virtualPath}: Content missing from pool.`);
@@ -100,4 +106,6 @@ export async function exportAction(uri: string, options: { destination?: string;
     console.error("❌ Export failed:", (err as Error).message);
     process.exit(1);
   }
+
+  return true;
 }
