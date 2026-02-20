@@ -58,3 +58,18 @@ export function stripBucketPrefix(path: string, prefix: string): string {
 
   return cleanPath;
 }
+
+/**
+ * Returns the canonical path for a given virtual path.
+ * 
+ * @param virtualPath 
+ * @returns 
+ */
+export function getCanonicalPath(virtualPath: string): string {
+  const decodedPath = decodeURIComponent(virtualPath);
+  const canonicalPath = (decodedPath.endsWith("/") && decodedPath !== "/")
+    ? decodedPath.slice(0, -1)
+    : decodedPath;
+
+  return canonicalPath;
+}
