@@ -7,14 +7,14 @@ export async function handleGatewayRequest(
   request: Request,
   context: ServerContext,
   storageRoot: string
-): Promise<Response | null>  {
+): Promise<Response | null> {
   const url = new URL(request.url);
 
   // 1. Handle the root (node dashboard)
   if (url.pathname === "/") {
-      const html = renderDashboard(context);
+    const html = renderDashboard(context);
 
-      return new Response(html, {headers: {"Content-Type": "text/html"}});
+    return new Response(html, { headers: { "Content-Type": "text/html" } });
   }
 
   // 2. The /neus Gateway
@@ -96,29 +96,29 @@ export async function handleGatewayRequest(
       }
 
       const items = Array.from(contents || []).sort().map(item => {
-          const isDir = item.endsWith("/");
-          const fullPath = (canonicalPath === "/" ? "" : canonicalPath) + "/" + item;
+        const isDir = item.endsWith("/");
+        const fullPath = (canonicalPath === "/" ? "" : canonicalPath) + "/" + item;
 
-          if (isDir) {
-            return {
-              name: item,
-              protocolPath: `neus://${context.domain}${fullPath.replace(/\/+$/, "")}`
-            };
-          }
-
-          // If it's a file, find its hash and full path
-          const meta = context.paths.get(fullPath);
-
+        if (isDir) {
           return {
             name: item,
-            hash: meta?.hash,
-            protocolPath: `neus://${context.domain}${fullPath}`
+            protocolPath: `neus://${context.domain}${fullPath.replace(/\/+$/, "")}`
           };
+        }
+
+        // If it's a file, find its hash and full path
+        const meta = context.paths.get(fullPath);
+
+        return {
+          name: item,
+          hash: meta?.hash,
+          protocolPath: `neus://${context.domain}${fullPath}`
+        };
       });
 
       const html = renderExplorer(decodedPath, items, context.domain);
 
-      return new Response(html, {headers: {"Content-Type": "text/html"}});
+      return new Response(html, { headers: { "Content-Type": "text/html" } });
     }
 
     // 4. Implement the Unpublish Route (New!)
