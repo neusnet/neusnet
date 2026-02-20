@@ -39,11 +39,13 @@ describe("Manifest System", () => {
     expect(bucket.file_count).toBe(2);
 
     // 6. Verification: Cryptographic Signature
+    console.log("Manifest:", manifest);
+    const signatureHex = manifest.signature;
     const contentJson = canonicalStringify(manifest.content);
-    console.log("Content JSON:", contentJson);
-    const isValid = verifySignature(manifest.signature, contentJson, keys.publicKey);
+    const signatureBytes = Uint8Array.from(Buffer.from(signatureHex, 'hex'));
+    const isValid = verifySignature(signatureBytes, contentJson, keys.publicKey);
 
     expect(isValid).toBe(true);
-    console.log("Manifest verified with key:", keys.publicKey.substring(0, 8));
+    console.log("Manifest verified with key:", Buffer.from(keys.publicKey).toString('hex'));
   });
 });
