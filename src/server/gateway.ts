@@ -1,4 +1,5 @@
 import { getPoolPath } from "../core/storage";
+import { getCanonicalPath } from "../core/utils/paths";
 import type { ServerContext } from "../types";
 import { renderDashboard } from "./templates/dashboard.template";
 import { renderExplorer } from "./templates/explorer.template";
@@ -25,12 +26,9 @@ export async function handleGatewayRequest(
     if (virtualPath === "") virtualPath = "/";
 
     // Smart Resolver (Gateway)
-    const decodedPath = decodeURIComponent(virtualPath);
-    const canonicalPath = (decodedPath.endsWith("/") && decodedPath !== "/")
-      ? decodedPath.slice(0, -1)
-      : decodedPath;
-    const pathMeta = context.paths.get(decodedPath) || context.paths.get(canonicalPath);
+    const canonicalPath = getCanonicalPath(virtualPath);
 
+    const pathMeta = context.paths.get(canonicalPath);
     if (pathMeta) {
       const poolPath = getPoolPath(pathMeta.hash, storageRoot);
       const file = Bun.file(poolPath);
@@ -57,7 +55,7 @@ export async function handleGatewayRequest(
         const manifest = await loadManifest(manifestPath, context.domain);
 
         if (manifest) {
-          const files = await resolveProtocolPrefix(manifest, decodedPath, storageRoot);
+          const files = await resolveProtocolPrefix(manifest, canonicalPath, storageRoot);
           if (files.length > 0) {
             const folderName = canonicalPath.split("/").pop()! || "root";
 
@@ -116,7 +114,7 @@ export async function handleGatewayRequest(
         };
       });
 
-      const html = renderExplorer(decodedPath, items, context.domain);
+      const html = renderExplorer(canonicalPath, items, context.domain);
 
       return new Response(html, { headers: { "Content-Type": "text/html" } });
     }
