@@ -261,26 +261,31 @@ async function resolveIdentity(options: any): Promise<string> {
  * Resolves the private key from the options or environment variables.
  *
  * @param options
- * @returns
+ * @returns The private key as a Uint8Array
  */
-async function resolvePrivateKey(options: any): Promise<string> {
-  let privateKey = options.key || process.env.NEUS_KEY;
-  if (!privateKey) {
+async function resolvePrivateKey(options: any): Promise<Uint8Array> {
+  let privateKeyStr = options.key || process.env.NEUS_KEY;
+  if (!privateKeyStr) {
     throw new Error("Missing Private Key. Use --key or set NEUS_KEY in .env");;
   }
 
-  const isHex = /^[0-9a-fA-F]{64}$/.test(privateKey);
+  const isHex = /^[0-9a-fA-F]{64}$/.test(privateKeyStr);
   if (!isHex) {
-    const keyFile = Bun.file(privateKey);
+    const keyFile = Bun.file(privateKeyStr);
     if (await keyFile.exists()) {
-      console.log(`Loading key from file: ${privateKey}`);
-      privateKey = (await keyFile.text()).trim();
+      console.log(`Loading key from file: ${privateKeyStr}`);
+      privateKeyStr = (await keyFile.text()).trim();
     } else {
       throw new Error("Private Key must be a 64-char hex string or a valid file path.");
     }
   }
 
-  return privateKey;
+  // Final validation and conversion to binary
+  if (!/^[0-9a-fA-F]{64}$/.test(privateKeyStr)) {
+    throw new Error("Resolved Private Key is not a valid 64-char hex string.");
+  }
+
+  return Buffer.from(privateKeyStr, 'hex');
 }
 
 /**

@@ -11,52 +11,43 @@ ed.hashes.sha512 = (...messages: Uint8Array[]) => {
 
 /**
  * Generates a new Ed25519 keypair.
- * Returns hex-encoded strings for easy storage.
+ *
  * @returns An object containing the private and public keys
  */
 export function generateKeyPair(): KeyPair {
-  // 1. Generate 32 random bytes for the private key
   const privKey = ed.utils.randomSecretKey();
-
-  // 2. Derive the public key from the private key
   const pubKey = ed.getPublicKey(privKey);
 
   return {
-    privateKey: Buffer.from(privKey).toString('hex'),
-    publicKey: Buffer.from(pubKey).toString('hex')
+    privateKey: privKey,
+    publicKey: pubKey
   } as KeyPair
 }
 
 /**
  * Signs a message (usually the Manifest JSON string).
- * @param message The string to sign
- * @param privateKeyHex The hex-encoded private key
+ *
+ * @param messageBytes The message bytes to sign
+ * @param privateKey The private key
+ * @returns The signature as a Uint8Array
  */
-export function signMessage(message: string, privateKeyHex: string): string {
-  // 1. Convert the message string to bytes
-  const messageBytes = new TextEncoder().encode(message);
-  // 2. Convert the hex-encoded private key to bytes
-  const privBytes = Buffer.from(privateKeyHex, 'hex');
-  // 3. Sign the message bytes with the private key
-  const signature = ed.sign(messageBytes, privBytes);
+export function signMessage(messageBytes: Uint8Array, privateKey: Uint8Array): Uint8Array {
+  const signature = ed.sign(messageBytes, privateKey);
 
-  return Buffer.from(signature).toString('hex');
+  return signature;
 }
 
 /**
  * Verifies a signature against a message and public key.
- * @param signatureHex The hex-encoded signature
- * @param message The string to verify
- * @param publicKeyHex The hex-encoded public key
+ *
+ * @param signature The signature
+ * @param messageBytes The message bytes to verify
+ * @param publicKey The public key
  */
 export function verifySignature(
-  signatureHex: string,
-  message: string,
-  publicKeyHex: string
+  signature: Uint8Array,
+  messageBytes: Uint8Array,
+  publicKey: Uint8Array
 ): boolean {
-  const sigBytes = Buffer.from(signatureHex, 'hex');
-  const msgBytes = new TextEncoder().encode(message);
-  const pubBytes = Buffer.from(publicKeyHex, 'hex');
-
-  return ed.verify(sigBytes, msgBytes, pubBytes);
+  return ed.verify(signature, messageBytes, publicKey);
 }
