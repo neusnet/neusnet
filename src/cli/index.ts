@@ -24,6 +24,17 @@ program
   });
 
 program
+  .command("id")
+  .description("Display the current node's identity and public key")
+  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
+  .action(async (options) => {
+    const { idAction } = await import("./init/id");
+    const { expandTilde } = await import("../core/config");
+    const storageRoot = expandTilde(options.storage);
+    await idAction(storageRoot);
+  });
+
+program
   .command("serve")
   .description("Start the Neusnet daemon")
   .option("-p, --port <port>", "Port to listen on", process.env.NEUS_GATEWAY_PORT || "3000")
@@ -150,15 +161,32 @@ program
   });
 
 program
-  .command("export")
-  .description("Fetches a file from a neus:// URI")
-  .argument("<uri>", "The neus:// URI of the resource to be exported")
+  .command("transfer")
+  .description("Transfer a resource from a remote Neusnet node to the local filesystem")
+  .argument("<uri>", "The neus:// URI of the resource to transfer")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .option("-o, --output <path>", "Output path", "./")
+  .option("-p, --peer <host>", "Directly connect to this peer (e.g. 127.0.0.1)")
+  .option("-k, --key <key>", "The remote public key (bypasses DNS)")
+  .option("--skip-verify", "Skip manifest signature verification (DANGEROUS: for local testing only)")
   .action(async (uri, options) => {
-    const { exportAction } = await import("./export/export");
+    const { transferAction } = await import("./transfer/transfer");
+    const { expandTilde } = await import("../core/config");
     const storageRoot = expandTilde(options.storage);
-    await exportAction(uri, { ...options, storageRoot, destination: options.output });
+    await transferAction(uri, storageRoot, options);
+  });
+
+program
+  .command("export")
+  .description("Extracts a file from the local Neusnet pool to the filesystem")
+  .argument("<path>", "The local virtual path (e.g. root/docs/readme.md)")
+  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
+  .option("-o, --output <path>", "Output path", "./")
+  .action(async (path, options) => {
+    const { exportAction } = await import("./export/export");
+    const { expandTilde } = await import("../core/config");
+    const storageRoot = expandTilde(options.storage);
+    await exportAction(path, { ...options, storageRoot, output: options.output });
   });
 
 program
