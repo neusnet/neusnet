@@ -1,0 +1,148 @@
+import { existsSync } from "fs";
+import { mkdir } from "fs/promises";
+import { dirname, join, relative } from "path";
+import { resolveTxt } from "dns/promises";
+import { verifySignature } from "../../core/keys";
+import { canonicalStringify } from "../../core/manifest";
+import { parseProtocolUri, resolveProtocolPath, resolveProtocolPrefix } from "../../core/resolve";
+import { getPoolPath } from "../../core/storage";
+import { normalizePath } from "../../core/utils/paths";
+import type { Manifest, FileMetadata } from "../../types";
+
+/**
+ * Transfers a resource from a remote Neusnet node to the local filesystem.
+ *
+ * @param uri - The neus:// URI to transfer
+ * @param storageRoot - The local storage root
+ * @param options - Transfer options
+ */
+export async function transferAction(
+  uri: string,
+  storageRoot: string,
+  options: {
+    output?: string,
+    key?: string,
+    peer?: string,
+    skipVerify?: boolean
+  } = {}
+) {
+  const { domain, virtualPath } = parseProtocolUri(uri);
+  const protocolPort = 22123;
+  const baseDestination = options.output || "./";
+  const targetHost = options.peer || domain;
+
+  console.log(`📡 Transferring ${uri} -> ${baseDestination} ...`);
+
+  // 1. Resolve Public Key (DNS or Manual Key)
+  let publicKeyHex: string | undefined = options.key;
+  let publicKey: Uint8Array = new Uint8Array(32); // Default dummy
+
+  if (options.skipVerify) {
+    console.log(`⏩ Skipping identity resolution (--skip-verify set)`);
+  } else if (publicKeyHex) {
+    console.log(`🛡️  Using manually provided identity key.`);
+    publicKey = new Uint8Array(Buffer.from(publicKeyHex, 'hex'));
+  } else {
+    console.log(`🔍 Resolving identity for ${domain} via DNS...`);
+    try {
+      const records = await resolveTxt(`_neusnet.${domain}`);
+      const flatRecords = records.flat();
+      const keyRecord = flatRecords.find(r => r.startsWith("v=neus1; k="));
+
+      if (!keyRecord) {
+        throw new Error(`No Neusnet identity record found for ${domain}.`);
+      }
+      const parts = keyRecord.split("k=");
+      if (parts.length < 2) {
+        throw new Error(`Invalid Neusnet identity record format for ${domain}.`);
+      }
+      publicKeyHex = parts[1]!;
+      publicKey = Buffer.from(publicKeyHex, 'hex');
+    } catch (err) {
+      console.error(`❌ DNS Resolution failed:`, (err as Error).message);
+      console.log(`💡 Tip: You can bypass DNS by providing the public key manually with --key <hex>`);
+      console.log(`    Or skip verification entirely with --skip-verify`);
+      process.exit(1);
+    }
+  }
+
+  // 2. Fetch Remote Manifest
+  const manifestUrl = `http://${targetHost}:${protocolPort}/.well-known/neusnet.manifest.json`;
+  let manifest: Manifest;
+  try {
+    const response = await fetch(manifestUrl);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    manifest = (await response.json()) as Manifest;
+  } catch (err) {
+    console.error(`❌ Failed to fetch manifest:`, (err as Error).message);
+    process.exit(1);
+  }
+
+  // 3. Verify Manifest Signature
+  const contentBytes = canonicalStringify(manifest.content);
+  const signatureBytes = Buffer.from(manifest.signature, 'hex');
+
+  if (options.skipVerify) {
+    console.warn(`⚠️  WARNING: Skipping manifest signature verification (--skip-verify set)`);
+  } else {
+    if (!verifySignature(signatureBytes, contentBytes, publicKey)) {
+      console.error(`❌ Manifest signature verification failed!`);
+      process.exit(1);
+    }
+    console.log(`✅ Manifest signature verified.`);
+  }
+
+  // 4. Resolve Paths
+  const filesToTransfer: { meta: FileMetadata; virtualPath: string }[] = [];
+  const singleFile = await resolveProtocolPath(manifest, virtualPath, storageRoot);
+
+  if (singleFile) {
+    filesToTransfer.push({ meta: singleFile, virtualPath });
+  } else {
+    const prefixFiles = await resolveProtocolPrefix(manifest, virtualPath, storageRoot);
+    filesToTransfer.push(...prefixFiles);
+  }
+
+  if (filesToTransfer.length === 0) {
+    console.error(`❌ Path '${virtualPath}' not found.`);
+    process.exit(1);
+  }
+
+  // 5. Download & Extract
+  console.log(`🚀 Transferring ${filesToTransfer.length} files...`);
+
+  const searchPathNorm = normalizePath(virtualPath);
+  const pathParts = searchPathNorm.split("/").filter(Boolean);
+  const parentPath = pathParts.slice(0, -1).join("/");
+
+  for (const item of filesToTransfer) {
+    const cleanHash = item.meta.hash.replace("sha256:", "");
+    const localPoolPath = getPoolPath(cleanHash, storageRoot);
+
+    // Ensure it's in the pool first
+    if (!existsSync(localPoolPath)) {
+      const blobUrl = `http://${targetHost}:${protocolPort}/neus/sha256/${cleanHash}`;
+      try {
+        const response = await fetch(blobUrl);
+        const buffer = await response.arrayBuffer();
+        await mkdir(dirname(localPoolPath), { recursive: true });
+        await Bun.write(localPoolPath, buffer);
+      } catch (err) {
+        console.error(`    ❌ Download failed for ${item.virtualPath}`);
+        continue;
+      }
+    }
+
+    // Determine Destination Path (Symmetrical with export)
+    const itemVirtualPath = normalizePath(item.virtualPath);
+    const relPath = parentPath ? relative(parentPath, itemVirtualPath) : itemVirtualPath;
+    let targetPath = join(baseDestination, relPath);
+
+    // Write to Disk
+    await mkdir(dirname(targetPath), { recursive: true });
+    await Bun.write(targetPath, Bun.file(localPoolPath));
+    console.log(`  ✅ ${item.virtualPath} -> ${targetPath}`);
+  }
+
+  console.log(`\n✨ Transfer complete!`);
+}

@@ -1,10 +1,10 @@
 import { existsSync } from "fs";
 import { mkdir } from "fs/promises";
 import { dirname, join, relative } from "path";
-import { loadManifest } from "../../core/manifest";
-import { resolveProtocolPath, resolveProtocolPrefix, parseProtocolUri } from "../../core/resolve";
+import { resolveProtocolPath, resolveProtocolPrefix } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
 import { normalizePath } from "../../core/utils/paths";
+import type { Manifest } from "../../types";
 
 /**
  * Export a resource from the Neusnet node to the local filesystem.
@@ -15,26 +15,26 @@ import { normalizePath } from "../../core/utils/paths";
  * @param options.storageRoot - The root directory of the Neusnet storage.
  */
 export async function exportAction(
-  uri: string,
+  virtualPath: string,
   options: {
     storageRoot: string
     output?: string;
   }
 ): Promise<boolean> {
   try {
-    const { domain, virtualPath } = parseProtocolUri(uri);
+    console.log(`🔍 Resolving local path: ${virtualPath} ...`);
 
-    console.log(`🔍 Resolving ${uri} ...`);
-
-    // 2. Load Local Manifest
+    // 1. Load Local Manifest
     const manifestPath = join(options.storageRoot, "neusnet.manifest.json");
-    const manifest = await loadManifest(manifestPath, domain);
-    if (!manifest) {
-      console.error(`❌ Local manifest not found for domain ${domain} at ${manifestPath}`);
+    const file = Bun.file(manifestPath);
+    if (!(await file.exists())) {
+      console.error(`❌ Local manifest not found at ${manifestPath}. Run 'neus init' or 'neus transfer' first.`);
       process.exit(1);
     }
 
-    // 3. Resolution
+    const manifest: Manifest = await file.json();
+
+    // 2. Resolution
     const singleFile = await resolveProtocolPath(manifest, virtualPath, options.storageRoot);
 
     if (singleFile) {
@@ -49,6 +49,8 @@ export async function exportAction(
 
       const file_name = singleFile.path.split("/").pop()!;
       let targetPath = options.output || "./";
+
+      // If output is a directory, append the filename
       if (existsSync(targetPath) && (await Bun.file(targetPath).stat()).isDirectory()) {
         targetPath = join(targetPath, file_name);
       }
@@ -61,31 +63,19 @@ export async function exportAction(
       const files = await resolveProtocolPrefix(manifest, virtualPath, options.storageRoot);
 
       if (files.length === 0) {
-        console.error("❌ Resolution failed: Path not found in manifest.");
+        console.error(`❌ Resolution failed: Path '${virtualPath}' not found in local manifest.`);
         process.exit(1);
       }
 
       console.log(`📂 Found ${files.length} files under ${virtualPath}. Exporting...`);
 
       const baseDestination = options.output || "./";
-      // Preserves the structure relative to the parent of the requested folder
-      // e.g. exporting /photos/vacation to /tmp
-      // searchPath is "photos/vacation"
-      // file path "photos/vacation/1.jpg" should go to /tmp/vacation/1.jpg ?
-      // No, usually if you export "photos", you get a "photos" folder.
-
       const searchPathNorm = normalizePath(virtualPath);
-      // Determine the common prefix to strip
-      // If virtualPath is /photos, strip the parent of photos
       const pathParts = searchPathNorm.split("/").filter(Boolean);
       const parentPath = pathParts.slice(0, -1).join("/");
 
       for (const item of files) {
         const itemVirtualPath = normalizePath(item.virtualPath);
-
-        // Compute relative path from parentPath
-        // e.g. itemVirtualPath = photos/vacation/1.jpg, parentPath = photos
-        // result = vacation/1.jpg
         const relPath = parentPath ? relative(parentPath, itemVirtualPath) : itemVirtualPath;
         const targetPath = join(baseDestination, relPath);
 

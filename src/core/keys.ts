@@ -1,4 +1,5 @@
 import * as ed from "@noble/ed25519";
+export { ed };
 import { createHash } from "crypto";
 import type { KeyPair } from "../types";
 
@@ -6,7 +7,7 @@ import type { KeyPair } from "../types";
 ed.hashes.sha512 = (...messages: Uint8Array[]) => {
   const hash = createHash("sha512");
   for (const msg of messages) hash.update(msg);
-  return hash.digest();
+  return new Uint8Array(hash.digest());
 };
 
 /**
@@ -22,6 +23,13 @@ export function generateKeyPair(): KeyPair {
     privateKey: privKey,
     publicKey: pubKey
   } as KeyPair
+}
+
+/**
+ * Derives a public key from a private key.
+ */
+export function getPublicKey(privateKey: Uint8Array): Uint8Array {
+  return ed.getPublicKey(privateKey);
 }
 
 /**
@@ -49,5 +57,5 @@ export function verifySignature(
   messageBytes: Uint8Array,
   publicKey: Uint8Array
 ): boolean {
-  return ed.verify(signature, messageBytes, publicKey);
+  return ed.verify(new Uint8Array(signature), new Uint8Array(messageBytes), new Uint8Array(publicKey));
 }

@@ -5,6 +5,11 @@ import { compareProtocolStrings, ensureTrailingSlash, normalizePath, stripBucket
 /**
  * Resolves a protocol path (e.g., /music/song.mp3) to its file metadata
  * by traversing the sharded Merkle tree.
+ *
+ * @param manifest - The manifest to resolve the path from.
+ * @param path - The protocol path to resolve.
+ * @param storageRoot - The root directory of the storage pool.
+ * @returns The file metadata if found, null otherwise.
  */
 export async function resolveProtocolPath(
   manifest: Manifest,
@@ -50,6 +55,11 @@ export async function resolveProtocolPath(
 /**
  * Resolves all files under a given virtual path prefix.
  * Useful for folder exports and directory listings.
+ *
+ * @param manifest - The manifest to resolve the path from.
+ * @param path - The virtual path prefix to resolve.
+ * @param storageRoot - The root directory of the storage pool.
+ * @returns An array of objects containing the file metadata and virtual path.
  */
 export async function resolveProtocolPrefix(
   manifest: Manifest,
@@ -120,7 +130,7 @@ export function parseProtocolUri(uri: string): { domain: string, virtualPath: st
 
   // 1. Internal Parsing Hack: Standard URL constructors treat unknown protocols
   // (like neus://) as opaque strings, often failing to extract the hostname.
-  // We temporarily use 'http://' to leverage the standard's hierarchical 
+  // Temporarily use 'http://' to leverage the standard's hierarchical
   // parsing logic in-memory. This involves no network or SSL/TLS overhead.
   const url = new URL(uri.replace("neus://", "http://"));
 

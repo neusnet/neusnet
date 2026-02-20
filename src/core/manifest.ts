@@ -41,7 +41,7 @@ export function createManifest(
       timestamp: Math.floor(now.getTime() / 1000),
       updated: now.toISOString(),
     },
-    buckets: buckets.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+    buckets: buckets,
     relays: []
   };
 
@@ -147,7 +147,7 @@ function sortObject(obj: unknown): unknown {
   // 3. Since it's a Record/Object, sort the keys
   const entries = Object.entries(obj as Record<string, unknown>);
   return entries
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .reduce((acc: Record<string, unknown>, [key, value]) => {
       acc[key] = sortObject(value);
       return acc;
