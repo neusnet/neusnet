@@ -331,9 +331,9 @@ MIT License - See [LICENSE](./LICENSE) for details
 Inspired by:
 - **DNS** - 40 years of federated identity.
 - **Usenet** - The original distributed newsgroups.
-- **BitTorrent** - Proving Content-Addressing scales.
+- **HTTP** - The universal transport that powers Neusnet.
 - **Bun** - Powering the protocol at speed.
 
 ---
 
-**Neusnet: Where neus spreads like news.**
+**Neusnet: the preservation of knowledge is everyone's responsibility.**
