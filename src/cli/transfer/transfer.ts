@@ -19,7 +19,12 @@ import type { Manifest, FileMetadata } from "../../types";
 export async function transferAction(
   uri: string,
   storageRoot: string,
-  options: { output?: string, key?: string, peer?: string, skipVerify?: boolean } = {}
+  options: {
+    output?: string,
+    key?: string,
+    peer?: string,
+    skipVerify?: boolean
+  } = {}
 ) {
   const { domain, virtualPath } = parseProtocolUri(uri);
   const protocolPort = 22123;
@@ -36,7 +41,7 @@ export async function transferAction(
     console.log(`⏩ Skipping identity resolution (--skip-verify set)`);
   } else if (publicKeyHex) {
     console.log(`🛡️  Using manually provided identity key.`);
-    publicKey = Buffer.from(publicKeyHex, 'hex');
+    publicKey = new Uint8Array(Buffer.from(publicKeyHex, 'hex'));
   } else {
     console.log(`🔍 Resolving identity for ${domain} via DNS...`);
     try {
