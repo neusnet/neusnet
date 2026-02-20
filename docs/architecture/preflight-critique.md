@@ -34,12 +34,12 @@ This document outlines the professional "Pre-flight Critique" of Neusnet v1.0-al
 **Status:** Social & Legal Risk.
 
 ### Risks
-- **Permanence Perception:** Users are conditioned by "The Cloud" to believe "Delete" is absolute. In Neusnet's P2P model, "Unpublishing" only stops the origin from seeding.
-- **The Mesh Effect:** If a mirror node has already fetched a file, it exists in the mesh indefinitely. This can lead to legal complications for publishers who accidentally share sensitive data.
+- **Permanence Perception**: Users are conditioned by "The Cloud" to believe "Delete" is absolute. In Neusnet's federated model, "Unpublishing" only stops the origin from serving.
+- **The Federation Effect**: If an Edge Server has already mirrored a file, it exists in the federation indefinitely. This can lead to legal complications for publishers who accidentally share sensitive data.
 
 ### Mitigation
-- **CLI Education:** The `publish` command must include an explicit disclosure: *"⚠️ Mirrored content cannot be forcibly deleted from the network. Proceed?"*
-- **Sovereign Deletion:** Emphasize the "Orphan Audit" feature, where users are empowered to clean their own disks, even if the protocol cannot "force" a node to delete data.
+- **CLI Education**: The `publish` command must include an explicit disclosure: *"⚠️ Mirrored content cannot be forcibly deleted from the federation. Proceed?"*
+- **Sovereign Deletion**: Emphasize the "Orphan Audit" feature, where Edge Server operators are empowered to clean their own disks.
 
 ---
 
@@ -60,7 +60,7 @@ This document outlines the professional "Pre-flight Critique" of Neusnet v1.0-al
 
 **Verdict: YES, with Alpha labeling.**
 
-Neusnet's simplicity—mapping DNS to Content-Addressed Storage—is its greatest defense against the complexity that killed previous P2P projects (IPFS/BitTorrent). However, releasing to the "Open" requires transitioning from a "Cooperative Tool" (where we assume all users are friendly) to an "Adversarial Protocol" (where we assume the network is hostile).
+Neusnet's simplicity—mapping DNS to Content-Addressed Storage—is its greatest defense against the complexity that killed previous P2P projects (IPFS/BitTorrent). By pivoting to a **Federated Edge-to-Edge** model, we trade the fragility of P2P tunnels for the reliability of public server infrastructure.
 
 ### Priority for "Beta" Milestone:
 1. **Binary Shifting:** Prototype a binary manifest format (Protobuf/MessagePack) for manifests > 5MB.

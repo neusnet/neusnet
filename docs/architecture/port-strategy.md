@@ -10,8 +10,8 @@ The selection of `22123` is a deliberate act of **Independent Infrastructure Des
 
 ### Technical Specifications:
 - **Range**: Located in the IANA **User Port** range (1024–49151).
-- **Collision Avoidance**: Strategically picked to avoid clashes with common database services (5432, 6379), development servers (8080, 3000), or P2P standards (4001, 8333).
-- **Institutional Signal**: Unlike "Dynamic/Private" ports (49152+), which suggest ephemeral connections, a User Port signals a persistent, dedicated network service.
+- **Collision Avoidance**: Strategically picked to avoid clashes with common database services (5432, 6379), development servers (8080, 3000), or legacy P2P standards (4001, 8333).
+- **Institutional Signal**: Unlike "Dynamic/Private" ports (49152+), which suggest ephemeral P2P connections, a User Port signals a persistent, dedicated Federated Edge service.
 
 ---
 
@@ -64,14 +64,14 @@ The industry standard for specialized services using HTTP/REST transports is to 
 | **Elasticsearch** | 9200 | HTTP | Search/Sync API |
 | **Docker API** | 2375 | HTTP | Remote Orchestration |
 | **IPFS Gateway** | 8080 | HTTP | Content Addressing |
-| **Neusnet** | **22123** | **HTTP** | **P2P Content Sync** |
+| **Neusnet** | **22123** | **HTTP** | **Federated CAS Transport** |
 
 ---
 
 ## 6. Conclusion: The "De Facto" Strategy
 
-For a distributed peer-to-peer protocol, adoption is the highest form of registration.
+For a federated Content-Addressable Storage protocol, stability is the highest form of registration.
 
-Neusnet adopts the **"Implementation-First"** approach used successfully by projects like Bitcoin (8333) and BitTorrent. By hardcoding `22123` as the default and documenting its rationale, the port becomes the standard through widespread usage. Formal IANA registration will be sought as a "victory lap" once the protocol specification has reached version 1.0 stability.
+Neusnet adopts the **"Implementation-First"** approach. By hardcoding `22123` as the default for Edge Servers and documenting its rationale, the port becomes the standard through widespread federation. Formal IANA registration will be sought as a "victory lap" once the protocol specification has reached version 1.0 stability.
 
 **Independence begins with the infrastructure you choose to occupy.** 🛡️⚓️

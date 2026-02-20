@@ -27,20 +27,20 @@
 
 ### Design Goals
 
-Neusnet is a domain-anchored, content-addressed distribution protocol designed to:
+Neusnet is a domain-anchored, Content-Addressable Storage (CAS) distribution protocol, directly inspired by the `alt.binaries` evolution of Usenet. It is designed to:
 
-1. **Leverage existing infrastructure** - Built on DNS, HTTP/HTTPS, and standard cryptography
-2. **Maintain human-readable identity** - Domain names as the root of trust
-3. **Enable collaborative distribution** - Prosumer model where consumers become distributors
-4. **Ensure data integrity** - Content addressing with cryptographic verification
-5. **Scale gracefully** - Works as single-node HTTP server, optimizes with P2P mesh
+1. **Leverage existing infrastructure** - Built on DNS, HTTP/HTTPS, and standard cryptography.
+2. **Maintain human-readable identity** - Domain names as the root of trust (Sovereign Identity).
+3. **Stateless Federation** - A hub-and-spoke network where public Edge Servers mirror each other.
+4. **Ensure data integrity** - Content addressing with cryptographic verification (Merkle-DAG).
+5. **Privacy by Default** - Content is blobs of digital dust until unlocked by a key-holder.
 
 ### Core Innovations
 
-- **DNS-Anchored Identity**: Uses existing DNS infrastructure for sovereign identity verification
-- **Content-Addressed Pool**: Deduplicated storage using SHA-256 hashing with symlink virtual filesystem
-- **Selective Mirroring**: Users choose what to host, becoming peers for chosen content
-- **HTTP-Native**: No custom transport protocol; uses standard HTTP/HTTPS with range requests
+- **DNS-Anchored Identity**: Uses existing DNS `TXT` records for sovereign public key verification.
+- **Content-Addressable Storage (CAS)**: Deduplicated storage using SHA-256 sharding.
+- **Federated Edge-to-Edge**: High-availability mirroring between public servers instead of brittle P2P tunnels.
+- **HTTP-as-Carrier**: Uses standard, stateless HTTP GET requests over Port `22123` for all transport.
 
 ---
 
@@ -60,7 +60,7 @@ Neusnet is a domain-anchored, content-addressed distribution protocol designed t
 │  Protocol Layer (Neusnet Daemon)        │
 │  - DNS verification                     │
 │  - Manifest parsing                     │
-│  - Peer discovery                       │
+│  - Federated mirroring                  │
 │  - Content routing                      │
 └─────────────────────────────────────────┘
                     ↓
@@ -71,6 +71,20 @@ Neusnet is a domain-anchored, content-addressed distribution protocol designed t
 │  - Merkle tree verification             │
 └─────────────────────────────────────────┘
 ```
+
+### Three Network Roles
+
+1. **The Admin (Publisher)**: Publishing is a local-first administrative operation. Admins move files to an Edge Server via secure channels (SSH/SCP) and run `neus publish` to generate the Merkle-DAG and sign the manifest.
+2. **The Edge Server (Node)**: Publicly accessible machines (VPS/Dedicated) that expose port `22123`. They serve JSON manifests and binary blobs via stateless HTTP. Servers mirror other domains by validating DNS keys.
+3. **The Client (Subscriber)**: NAT-bound end-users who pull data only. They use `neus pull neus://domain/bucket` to resolve the DAG and download blobs via outbound HTTP requests. No port-forwarding required.
+
+### Storage Model (CAS)
+
+Neusnet is a **Content-Addressable Storage** system for heavy data distribution. It is **not** an NFS (Network File System):
+- No real-time file locking.
+- No application-layer messaging.
+- No background bi-directional sync (Client to Server).
+- Strictly focused on reliable, verified blob distribution.
 
 ### Filesystem Structure
 
@@ -347,108 +361,29 @@ Files larger than 10MB are chunked and organized in a Merkle tree:
 
 ---
 
-## Peer Discovery
+## Federated Discovery & Mirroring
 
-### Phase 1: Origin-as-Relay (MVP)
+Neusnet replaces brittle P2P swarming with a **Hub-and-Spoke Federation**.
 
-In the initial implementation, all peers connect through the origin domain's relay:
+### 1. Server-to-Server Handshake
+When an Edge Server is configured to mirror another domain:
+1. It resolves `_neusnet.target-domain.com` to get the public key.
+2. It fetches the manifest from `https://target-domain.com:22123/.well-known/neusnet.manifest.json`.
+3. It validates the signature and proceeds to download missing blobs.
 
-```
-Client A                 Origin Relay              Client B
-   |                          |                        |
-   |--- Request file X ------>|                        |
-   |                          |<--- I have file X -----|
-   |                          |                        |
-   |<-- Peer list: [B] -------|                        |
-   |                          |                        |
-   |------------ Connect directly to B --------------->|
-   |<----------- Download chunks from B ---------------|
-```
+### 2. Client Resolution
+End-users never "announce" themselves to the network. They remain silent, NAT-bound consumers:
+1. Client translates `neus://example.com/data` to `http://example.com:22123/...`.
+2. It fetches the signed manifest.
+3. It pulls blobs using standard HTTP GET range requests.
 
-**Relay API Endpoints:**
+### 3. Identity Verification (The Neusnet Handshake)
 
-```
-POST /api/announce
-Body: {
-  "domain": "example.com",
-  "bucket": "datasets",
-  "files": ["sha256:abc...", "sha256:def..."],
-  "peer_info": {
-    "ip": "auto-detected",
-    "port": 8080,
-    "capabilities": ["http_range"]
-  }
-}
+Verification logic is strictly cryptographic:
 
-GET /api/peers?domain=example.com&file=sha256:abc123
-Response: {
-  "peers": [
-    {"ip": "192.168.1.100", "port": 8080, "last_seen": "2026-02-10T14:30:00Z"},
-    {"ip": "203.0.113.42", "port": 8080, "last_seen": "2026-02-10T14:28:00Z"}
-  ],
-  "origin": "https://example.com"
-}
-```
-
-### Phase 2: mDNS for Local Discovery
-
-For LAN peers, use multicast DNS:
-
-```javascript
-// Announce presence on LAN
-mdns.announce({
-  name: "neus-peer",
-  type: "neus",
-  port: 8080,
-  txt: {
-    domains: "example.com,another.org",
-    version: "1.0"
-  }
-});
-
-// Discover local peers
-mdns.browse("neus", (service) => {
-  console.log(`Found peer at ${service.host}:${service.port}`);
-  console.log(`Serving domains: ${service.txt.domains}`);
-});
-```
-
-**Benefits:**
-- Zero-configuration on local networks
-- No internet required for LAN sharing
-- Fast transfers within same building/campus
-- Privacy (no relay sees local transfers)
-
-### Phase 3: STUN/TURN for NAT Traversal
-
-For WAN peer-to-peer across NATs:
-
-**STUN (Session Traversal Utilities for NAT):**
-```javascript
-// Discover public IP and port
-const stunResult = await stun.request("stun.l.google.com:19302");
-console.log(`Public endpoint: ${stunResult.ip}:${stunResult.port}`);
-
-// Register with relay
-relay.announce({
-  public_ip: stunResult.ip,
-  public_port: stunResult.port,
-  local_port: 8080
-});
-```
-
-**TURN (Traversal Using Relays around NAT):**
-```javascript
-// If direct connection fails, use relay proxy
-if (!canConnectDirectly(peer)) {
-  const stream = relay.proxy({
-    from: myPeerId,
-    to: peer.id,
-    file: fileHash
-  });
-  downloadFromStream(stream);
-}
-```
+1. **DNS Public Key Lookup**: `_neusnet.domain.com. IN TXT "v=neus1 pk=ed25519:..."`
+2. **Signature Check**: Validate that the manifest was signed by the private key holder associated with that DNS record.
+3. **SSL/TLS Integrity**: When available, HTTPS is used for the manifest fetch to prevent MITM.
 
 ---
 
@@ -477,15 +412,13 @@ Content-Type: application/octet-stream
 - Standard HTTP caching works
 - CDNs and reverse proxies compatible
 
-### Multi-Source Download Strategy
+### Stateless Download Strategy
 
-Client attempts sources in order:
+Clients and Mirroring Servers pull data using a simple hierarchy:
 
-1. **Check local pool** - Already have it?
-2. **Query mDNS** - Any LAN peers? (Phase 2)
-3. **Query relay** - Get peer list
-4. **Try peers** - Attempt direct P2P connections
-5. **Fallback to origin** - Download via HTTPS
+1. **Local Check**: Check if the hash already exists in the local Content Pool.
+2. **Federated Source**: Request the blob from the domain's Edge Server (Port 22123).
+3. **Mirror Source (Optional)**: If the client knows of other Edge Servers mirroring the same domain, it can pull chunks from them.
 
 ```javascript
 async function downloadFile(fileHash, domain) {
@@ -494,26 +427,8 @@ async function downloadFile(fileHash, domain) {
     return getFromPool(fileHash);
   }
 
-  // 2. LAN peers (Phase 2)
-  const lanPeers = await mdns.findPeers(domain);
-  if (lanPeers.length > 0) {
-    return downloadFromPeer(lanPeers[0], fileHash);
-  }
-
-  // 3. Get peer list from relay
-  const peerList = await relay.getPeers(domain, fileHash);
-
-  // 4. Try direct P2P
-  for (const peer of peerList.peers) {
-    try {
-      return await downloadFromPeer(peer, fileHash);
-    } catch (err) {
-      continue; // Try next peer
-    }
-  }
-
-  // 5. Fallback to origin
-  return await downloadFromOrigin(domain, fileHash);
+  // 2. Outbound HTTP pull from Edge Server
+  return await downloadFromEdgeServer(domain, fileHash);
 }
 ```
 
@@ -609,32 +524,26 @@ Users configure how they interact with each domain:
 
 ### Seeding Behavior
 
-When a user mirrors content, they automatically participate in distribution:
+### Mirroring (Seeding) Behavior
+
+When an Edge Server mirrors content, it automatically participates in distribution as a public spoke:
 
 ```javascript
-// Daemon announces to relay every 5 minutes
+// Edge Server refreshes its local manifest cache every 5 minutes
 setInterval(async () => {
-  const mirroredContent = await getMirroredBuckets();
+  const mirroredDomains = await getMirroredDomains();
 
-  for (const bucket of mirroredContent) {
-    await relay.announce({
-      domain: bucket.domain,
-      bucket: bucket.id,
-      files: bucket.fileHashes,
-      peer_info: {
-        port: config.peerPort,
-        capabilities: ["http_range", "merkle_chunks"]
-      }
-    });
+  for (const domain of mirroredDomains) {
+    await fetchLatestManifest(domain);
+    await syncMissingBlobs(domain);
   }
 }, 5 * 60 * 1000);
 ```
 
-Users can configure:
-- Upload bandwidth limit
-- Number of simultaneous uploads
-- Seeding hours (e.g., only seed during off-peak)
-- Which buckets to seed
+Server operators can configure:
+- Upload bandwidth limit.
+- Concurrent download/mirroring tasks.
+- Storage quotas per federated domain.
 
 ---
 
@@ -658,9 +567,9 @@ Users can configure:
 └─────────────────────────────────────────────────┘
                         ↓
 ┌─────────────────────────────────────────────────┐
-│ UNTRUSTED: Peer Network                         │
-│ - Peers can lie about having content            │
-│ - Peers can send corrupted data                 │
+│ UNTRUSTED: Federated Edge Network               │
+│ - Servers can lie about having content          │
+│ - Servers can send corrupted data               │
 │ - BUT: All data verified against signed hashes  │
 │ - Corrupted chunks rejected immediately         │
 └─────────────────────────────────────────────────┘
@@ -692,30 +601,28 @@ Users can configure:
    - If Ed25519 private key is stolen, attacker can sign malicious manifests
    - Mitigation: Key rotation mechanism (Phase 2), hardware key storage
 
-3. **Relay DoS**
-   - Relay can be overwhelmed, preventing peer discovery
-   - Mitigation: Multiple relays, fallback to origin, mDNS for LAN
+3. **Relay/Server DoS**
+   - An Edge Server can be overwhelmed, preventing content discovery.
+   - Mitigation: Multiple mirroring servers (federation), fallback to origin.
 
-4. **Sybil Attacks**
-   - Attacker runs many fake peers to track who downloads what
-   - Mitigation: Prefer LAN peers, encrypt peer connections (Phase 3)
+4. **Traffic Analysis**
+   - An attacker controlling multiple mirrors can track which IPs download which files.
+   - Mitigation: Use HTTPS for all Edge traffic, Phase 3 Proxy/Onion options.
 
 ### Privacy Considerations
 
 **What's visible:**
-- To origin: Which IPs poll for manifest updates
-- To relay: Which peers announce which files
-- To peers: Your IP and what you're downloading from them
+- To origin: Which IPs poll for manifest updates.
+- To Edge Servers: Your IP and which blobs you are pulling.
 
 **What's NOT visible:**
-- Content of files (unless you choose to mirror)
-- Your complete subscription list (only known to your local daemon)
-- Which files you've opened in lazy mode (not announced until you mirror)
+- Content of files (unless the bucket is public; otherwise it is ciphertext).
+- Your complete subscription list (known only to your local client).
+- Which files you've opened locally (until you pull them from a server).
 
 **Future privacy enhancements (Phase 3+):**
-- Onion routing for peer connections
-- Private information retrieval for manifest updates
-- Encrypted buckets for private sharing
+- Proxy/Onion routing for client connections.
+- Private information retrieval for manifest updates.
 
 ---
 
@@ -723,80 +630,58 @@ Users can configure:
 
 ### Phase 1: Proof of Concept (Q2 2026)
 
-**Goal:** Demonstrate core concept works with minimal complexity
+**Goal:** Demonstrate Federated CAS architecture (Hub-and-Spoke).
 
 **Components:**
-- File watcher → Hash → Pool storage
-- Manifest generator with Ed25519 signing
-- DNS TXT record verification
-- HTTP server for content delivery
-- Basic CLI: `neus publish`, `neus follow`
-- Polling for manifest updates (5-minute interval)
+- **Local Publisher**: `neus publish` (Merkle-DAG + Ed25519 signing).
+- **Edge Server**: `neus serve` on port 22123 (Stateless HTTP).
+- **DNS Identity**: `TXT` record resolution for public key verification.
+- **Federated Mirroring**: Server-to-server manifest polling and blob pull.
+- **Subscriber CLI**: `neus pull` for NAT-bound clients.
 
 **Technical Decisions:**
-- **Update mechanism:** HTTP polling with If-None-Match headers
-- **Chunk size:** 5MB default
-- **NAT traversal:** Origin acts as relay (no direct P2P yet)
-- **Peer discovery:** Relay announces/queries only
-- **Privacy:** Public-only (no encryption)
+- **Transport**: Outbound HTTP/1.1 (stateless).
+- **Mirroring**: Edge Servers act as primary sources; no reverse tunnels.
+- **Chunk Size**: 5MB default for Merkle-DAG.
 
 **Success Criteria:**
-- Can publish a domain's files
-- Can subscribe and download from another domain
-- Verification works (DNS → Manifest → Signature)
-- Multiple clients can download simultaneously
+- Admin can publish content to an Edge Server.
+- Edge Server can mirror another server over public port 22123.
+- Client can download verified content from either server via outbound HTTP.
 
 ### Phase 2: Network Effects (Q3 2026)
 
-**Goal:** Enable true peer-to-peer mesh
+**Goal:** Robust Subscriber Experience & Dashboard.
 
 **New Features:**
-- mDNS for LAN peer discovery
-- WebSocket for live manifest updates
-- Selective mirroring UI (choose buckets)
-- Peer connection optimization (prefer nearby/fast peers)
-- Web dashboard (React app) for subscription management
+- **Subscriber CLI (v1.5)**: Advanced resume, multi-bucket follow, and virtual symlink FS.
+- **Edge Dashboard**: Web UI to monitor mirror health, bandwidth, and federated domains.
+- **Sovereign Privacy**: Transparent AES-256-GCM encryption for "Private Buckets."
+- **Mirror Discovery Heuristics**: Clients automatically find the "nearest" mirror using latency checks.
 
 **Technical Additions:**
-- mDNS service announcement/browsing
-- WebSocket endpoint at `wss://domain.com/.well-known/neus/updates`
-- Peer selection heuristics (latency, bandwidth)
-- Background sync daemon
+- **Stateless Mirror Registry**: Servers can optionally list known mirrors for a domain in the manifest.
+- **Selective Mirroring UI**: Granular control over which buckets an Edge Server mirrors.
 
 **Success Criteria:**
-- LAN peers discover each other without relay
-- Popular content downloads faster as more people mirror
-- Users can selectively mirror buckets
-- Dashboard shows active swarms and bandwidth usage
+- Clients can discover and pull from multiple mirrored Edge Servers.
+- Private content remains encrypted (digital dust) on mirroring servers.
+- Admin can manage multiple federated domains via a single dashboard.
 
 ### Phase 3: Polish & Scale (Q4 2026)
 
-**Goal:** Production-ready for public deployment
+**Goal:** High-Availability Federation for Institutions.
 
 **Optimizations:**
-- STUN/TURN for NAT traversal
-- Configurable chunk sizes (1-50MB)
-- Connection pooling and multiplexing
-- Bandwidth throttling controls
-- Comprehensive logging and metrics
-
-**New Capabilities:**
-- Encrypted buckets (symmetric key)
-- Key rotation for domain owners
-- Multiple relay support (redundancy)
-- Conflict resolution for manifest updates
-
-**Documentation:**
-- Complete API reference
-- Deployment guides (Docker, systemd)
-- Security best practices
-- Troubleshooting guide
+- **HA-Federation**: Active-Active mirroring for massive datasets (multi-terabyte).
+- **Bandwidth Throttling**: Granular controls for Edge Server operators.
+- **Advanced Indexing**: Nested and recursive Merkle-DAGs for complex directory structures.
+- **Protocol Hardening**: Resistance against manifest-bombing and DoS via stateless rate-limiting.
 
 **Success Criteria:**
-- Can run at university/institutional scale (1000+ users)
-- Clear documentation for self-deployment
-- Security audit completed
-- First non-developer adopters
+- Protocol sustains university-scale loads (10Gbps+).
+- Deployment via Docker/systemd is standardized for Edge nodes.
+- Full protocol audit for CAS integrity and cryptographic verification.
 
 ### Phase 4: Ecosystem (2027+)
 
@@ -835,15 +720,15 @@ Users can configure:
 - Clients warn if manifest is older than locally cached version
 - Require monotonically increasing version numbers
 
-### 3. Relay Manipulation
+### 3. Server Manipulation
 
-**Attack:** Malicious relay lies about peer availability
+**Attack:** Malicious edge server lies about blob availability
 
-**Impact:** Forces users to download only from origin (DoS) or malicious peers
+**Impact:** Forces users to download only from origin (DoS) or other mirrors
 
 **Mitigation:**
-- Support multiple relays per domain
-- Clients can ignore relay and try origin directly
+- Support multiple mirroring servers per domain
+- Clients can ignore a specific mirror and try the origin or alternate mirrors
 - Peer responses still verified against manifest hashes
 
 ### 4. Chunk Withholding
@@ -860,15 +745,14 @@ Users can configure:
 
 ### 5. Eclipse Attack
 
-**Attack:** Attacker controls all peers user connects to
+**Attack:** Attacker controls all edge servers a client connects to
 
 **Impact:** Can analyze traffic patterns, track downloads
 
 **Mitigation:**
-- Prefer LAN peers (harder to control)
-- Randomly select from peer list (not just first)
-- Phase 3: Encrypt peer connections
-- Phase 3: Onion routing option
+- Clients should rotate between different mirrors
+- Use HTTPS for all Edge connections
+- Phase 3: Onion routing/Proxy option for Clients
 
 ### 6. Storage Exhaustion
 
