@@ -1,6 +1,7 @@
 import { readdir } from "fs/promises";
 import { dirname, join, relative } from "path";
 import { canonicalStringify, createBucketIndex, createBucketPointer, createManifest, loadManifest } from "../../core/manifest";
+import { getPublicKey } from "../../core/keys";
 import { getPoolPath, storeContent, storeJsonAsBlob } from "../../core/storage";
 import type { Bucket, BucketDraft, BucketIndex, FileMetadata, Manifest, PublishOptions } from "../../types";
 
@@ -264,16 +265,29 @@ async function resolveIdentity(options: any): Promise<string> {
  * @returns The private key as a Uint8Array
  */
 async function resolvePrivateKey(options: any): Promise<Uint8Array> {
-  let privateKeyStr = options.key || process.env.NEUS_KEY;
+  // Priority: 1. Explicit --key flag, 2. identity.key in storage, 3. Env var
+  let privateKeyStr = options.key;
+
   if (!privateKeyStr) {
-    throw new Error("Missing Private Key. Use --key or set NEUS_KEY in .env");;
+    const localKeyPath = join(options.storageRoot, "identity.key");
+    const localKeyFile = Bun.file(localKeyPath);
+    if (await localKeyFile.exists()) {
+      privateKeyStr = (await localKeyFile.text()).trim();
+    }
+  }
+
+  if (!privateKeyStr) {
+    privateKeyStr = process.env.NEUS_KEY;
+  }
+
+  if (!privateKeyStr) {
+    throw new Error("Missing Private Key. No 'identity.key' found in storage, and no --key or NEUS_KEY provided.");
   }
 
   const isHex = /^[0-9a-fA-F]{64}$/.test(privateKeyStr);
   if (!isHex) {
     const keyFile = Bun.file(privateKeyStr);
     if (await keyFile.exists()) {
-      console.log(`Loading key from file: ${privateKeyStr}`);
       privateKeyStr = (await keyFile.text()).trim();
     } else {
       throw new Error("Private Key must be a 64-char hex string or a valid file path.");
@@ -285,7 +299,7 @@ async function resolvePrivateKey(options: any): Promise<Uint8Array> {
     throw new Error("Resolved Private Key is not a valid 64-char hex string.");
   }
 
-  return Buffer.from(privateKeyStr, 'hex');
+  return new Uint8Array(Buffer.from(privateKeyStr, 'hex'));
 }
 
 /**
