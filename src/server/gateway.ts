@@ -1,5 +1,5 @@
 import { getPoolPath } from "../core/storage";
-import { getCanonicalPath } from "../core/utils/paths";
+import { getCanonicalPath, getVirtualPathFromUri } from "../core/utils/paths";
 import type { ServerContext } from "../types";
 import { renderDashboard } from "./templates/dashboard.template";
 import { renderExplorer } from "./templates/explorer.template";
@@ -20,12 +20,7 @@ export async function handleGatewayRequest(
 
   // 2. The /neus Gateway
   if (url.pathname.startsWith("/neus/")) {
-    // Strip '/neus' to get the virual path
-    // e.g. /neus/images/cat.jpg -> /images/cat.jpg
-    let virtualPath = url.pathname.slice(5);
-    if (virtualPath === "") virtualPath = "/";
-
-    // Smart Resolver (Gateway)
+    const virtualPath = getVirtualPathFromUri(url);
     const canonicalPath = getCanonicalPath(virtualPath);
 
     const pathMeta = context.paths.get(canonicalPath);
