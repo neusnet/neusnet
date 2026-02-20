@@ -27,8 +27,11 @@ export async function calculateFileHash(filePath: string): Promise<string> {
 
 /**
  * Calculates the hash of a string, buffer or object.
+ *
+ * @param data - The data to hash
+ * @returns The hex-encoded SHA-256 hash
  */
-export function calculateHash(data: string | Buffer | ArrayBuffer): string {
+export function calculateHash(data: Uint8Array): string {
   return new Bun.CryptoHasher("sha256").update(data).digest("hex");
 }
 
