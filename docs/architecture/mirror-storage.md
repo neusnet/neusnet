@@ -6,7 +6,7 @@ This document outlines the decision and implementation details for how Neusnet d
 
 ## 1. The Dual-Isolated Pool Strategy
 
-Neusnet uses a "Guest House" model for storage. Every node maintains a strict separation between the files it publishes (Origin) and the files it mirrors for others (Guests).
+Neusnet uses a "Guest House" model for storage. Every Edge Server maintains a strict separation between the files it publishes (Origin) and the files it mirrors for other domains (Guests).
 
 ### Physical Path Map
 ```bash
@@ -44,7 +44,7 @@ In shared storage (like IPFS), data is "globally smeared." To delete a mirrored 
 - **In Neusnet**: Deleting `~/neus/mirror/mirrored.example/` immediately and physically reclaims every byte associated with that domain. No "Ref-Counting" database is required.
 
 ### C. Forensic Transparency
-A node operator can use standard tools (`du -sh ~/neus/mirror/*`) to audit exactly how much disk space each "Guest" is consuming. No specialized protocol-aware tools are needed to monitor storage health.
+An Edge Server operator can use standard tools (`du -sh ~/neus/mirror/*`) to audit exactly how much disk space each "Guest" domain is consuming. No specialized protocol-aware tools are needed to monitor storage health.
 
 ---
 

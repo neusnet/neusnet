@@ -1,7 +1,4 @@
-# The Persistence of Information: The Hydra Architecture
-
-## 1. The Core Philosophy
-Neusnet is designed based on the **"Alexandria Principle"**: That information of historical or scientific value must not be dependent on a single point of failure. While the World Wide Web treats URLs as semi-permanent shortcuts to a server, Neusnet treats Domains as **Authoritative Signed Beacons** for content that exists independently in a content-addressed mesh.
+Neusnet is designed based on the **"Alexandria Principle"**: That information of historical or scientific value must not be dependent on a single point of failure. While the World Wide Web treats URLs as semi-permanent shortcuts to a server, Neusnet treats Domains as **Authoritative Signed Beacons** for content that exists independently in a Content-Addressable Federated Federation.
 
 ---
 
@@ -27,9 +24,9 @@ Neusnet heals this through **Strategic Redundant Mapping**:
 
 When an "Everlasting Link" is followed:
 1. If the Domain is alive, the client finds the content's current hash.
-2. If the Domain is dead (**Link Rot**), the client searches the Mesh and its own Local Pool for the last known hash associated with that path.
+2. If the Domain is dead (**Link Rot**), the client searches the **Federated Federation** and its own Local Pool for the last known hash associated with that path.
 
-**In Neusnet, a broken domain is not a 404; it is a search query for the Mesh.**
+**In Neusnet, a broken domain is not a 404; it is a search query for the Federation.**
 
 ---
 
@@ -45,12 +42,9 @@ Neusnet empowers the **Independent Curator**. A university, a library, or a priv
 ## 4. The Moral "Swap"
 We accept a loss of "Absolute Deletion Control" in exchange for "Absolute Preservation Capability."
 
-### The Protocol's Stance:
-> *"The right of the world to preserve knowledge outweighs the right of a single entity to erase it from history after it has been distributed."*
-
-By acknowledging the **Hydra Architecture**, Neusnet creators accept that their data is a gift to the mesh. Once a hash is signed and mirrored, it becomes a permanent part of the human record, held by the sovereign storage of those who care to keep it alive.
+By acknowledging the **Hydra Architecture**, Neusnet creators accept that their data is a gift to the network. Once a hash is signed and mirrored, it becomes a permanent part of the human record, held by the sovereign storage of the Edge Servers and curators who care to keep it alive.
 
 ---
 
 ## Summary for Contributors
-When building features like P2P sync and manifest diffing, we must always prioritize the **Ease of Adoption**. The protocol should make it effortless for one domain to "Vouch for" and "Mirror" another domain's content, creating a web of trust that ensures knowledge survives even the death of its original host.
+When building features like Federated Mirroring and manifest diffing, we must always prioritize the **Ease of Adoption**. The protocol should make it effortless for one Edge Server to "Vouch for" and "Mirror" another domain's content, creating a web of trust that ensures knowledge survives even the death of its original host.
