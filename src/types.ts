@@ -141,8 +141,8 @@ export interface LocalConfiguration {
  * Represents a keypair for signing and verifying messages.
  */
 export interface KeyPair {
-  privateKey: string;
-  publicKey: string;
+  privateKey: Uint8Array;
+  publicKey: Uint8Array;
 }
 
 /**

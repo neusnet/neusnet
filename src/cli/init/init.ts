@@ -25,16 +25,18 @@ export async function initAction(options: { domain: string; storageRoot: string 
   }
 
   // 2. Identity Check/Generation
-  let privateKey: string;
+  let privateKey: Uint8Array;
   if (!existsSync(keyPath)) {
     console.log("🔑 Generating new Ed25519 identity...");
     const keys = generateKeyPair();
     privateKey = keys.privateKey;
-    await writeFile(keyPath, privateKey, "utf-8");
+    // Save as hex for portability/readability
+    await writeFile(keyPath, Buffer.from(privateKey).toString('hex'), "utf-8");
     console.log(`✅ Identity saved to ${keyPath}`);
-    console.log(`📡 Your Public Key: ${keys.publicKey}`);
+    console.log(`📡 Your Public Key: ${Buffer.from(keys.publicKey).toString('hex')}`);
   } else {
-    privateKey = await Bun.file(keyPath).text();
+    const hexKey = await Bun.file(keyPath).text();
+    privateKey = Buffer.from(hexKey.trim(), 'hex');
     console.log("ℹ️  Existing identity found.");
   }
 
@@ -43,7 +45,7 @@ export async function initAction(options: { domain: string; storageRoot: string 
     console.log(`📄 Creating bootstrap manifest for ${domain}...`);
     // Create an empty manifest with no buckets initially
     const manifest = createManifest(domain, [], privateKey);
-    await writeFile(manifestPath, canonicalStringify(manifest), "utf-8");
+    await writeFile(manifestPath, canonicalStringify(manifest));
     console.log("✅ Manifest initialized.");
   } else {
     console.log("ℹ️  Existing manifest found. Skipping creation.");

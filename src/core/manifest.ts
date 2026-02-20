@@ -9,9 +9,12 @@ const WARN_TOTAL_FILES = 500000; // 500k files per domain
 /**
  * JSON.stringify is unpredictable with key order.
  * This helper ensures keys are always sorted so signatures are stable.
+ *
+ * @param obj The object to serialize
+ * @returns The serialized object as a Uint8Array
  */
-export function canonicalStringify(obj: unknown): string {
-  return JSON.stringify(sortObject(obj));
+export function canonicalStringify(obj: unknown): Uint8Array {
+  return new TextEncoder().encode(JSON.stringify(sortObject(obj)));
 }
 
 /**
@@ -19,13 +22,13 @@ export function canonicalStringify(obj: unknown): string {
  *
  * @param domain The domain to create the manifest for
  * @param buckets The final sharded bucket pointers to include in the manifest
- * @param privateKeyHex The private key to sign the manifest with
+ * @param privateKey The private key to sign the manifest with
  * @returns The manifest
  */
 export function createManifest(
   domain: string,
   buckets: Bucket[],
-  privateKeyHex: string,
+  privateKey: Uint8Array,
 ): Manifest {
   if (buckets.length > WARN_BUCKETS_PER_DOMAIN) {
     console.warn(`Manifest has ${buckets.length} buckets, which exceeds recommended ${WARN_BUCKETS_PER_DOMAIN} buckets per domain`);
@@ -51,12 +54,13 @@ export function createManifest(
     console.warn(`Manifest has ${totalFilesCount} files, which exceeds the recommended ${WARN_TOTAL_FILES} files per domain`);
   }
 
-  const signature = signMessage(canonicalContent, privateKeyHex);
+  const signature = signMessage(canonicalContent, privateKey);
+  const signatureHex = Buffer.from(signature).toString('hex');
 
   return {
     spec_version: "1.0",
     domain,
-    signature,
+    signature: signatureHex,
     content,
   };
 }
