@@ -61,9 +61,9 @@ export function stripBucketPrefix(path: string, prefix: string): string {
 
 /**
  * Returns the canonical path for a given virtual path.
- * 
- * @param virtualPath 
- * @returns 
+ *
+ * @param virtualPath The virtual path
+ * @returns The canonical path
  */
 export function getCanonicalPath(virtualPath: string): string {
   const decodedPath = decodeURIComponent(virtualPath);
@@ -72,4 +72,18 @@ export function getCanonicalPath(virtualPath: string): string {
     : decodedPath;
 
   return canonicalPath;
+}
+
+/**
+ * Strips the '/neus' prefix from a URL to get the virtual path.
+ *  e.g. /neus/images/cat.jpg -> /images/cat.jpg
+ *
+ * @param url The URL to strip the prefix from
+ * @returns The virtual path
+ */
+export function getVirtualPathFromUri(url: URL): string {
+  let virtualPath = url.pathname.replace(/^\/neus/, '');
+  if (virtualPath === "") virtualPath = "/";
+
+  return virtualPath;
 }
