@@ -29,7 +29,10 @@ export async function handleGatewayRequest(
       const file = Bun.file(poolPath);
       if (await file.exists()) {
         return new Response(file, {
-          headers: { "Content-Type": pathMeta.mime_type },
+          headers: {
+            "Content-Type": pathMeta.mime_type,
+            "Content-Disposition": `inline; filename="${pathMeta.file_name}"`
+          },
           status: 200
         })
       }

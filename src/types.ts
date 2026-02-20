@@ -159,7 +159,7 @@ export interface BlobMetadata {
 export interface ServerContext {
   domain: string;
   hashes: Map<string, { mime_type: string; file_name: string }>;
-  paths: Map<string, { hash: string; mime_type: string; size: number }>;
+  paths: Map<string, { hash: string; mime_type: string; size: number; file_name: string }>;
   directories: Map<string, Set<string>>;
 }
 
