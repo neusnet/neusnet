@@ -170,7 +170,8 @@ export async function buildContext(manifestFile: string, storageRoot: string):
           context.paths.set(absoluteVirtualPath, {
             hash: cleanHash,
             mime_type: fileMeta.mime_type,
-            size: fileMeta.size
+            size: fileMeta.size,
+            file_name: fileMeta.path.split("/").pop()!
           });
 
           // 3. Map Directories (for the Gateway Browser)

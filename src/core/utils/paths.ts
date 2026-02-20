@@ -82,7 +82,7 @@ export function getCanonicalPath(virtualPath: string): string {
  * @returns The virtual path
  */
 export function getVirtualPathFromUri(url: URL): string {
-  let virtualPath = url.pathname.replace(/^\/neus/, '');
+  let virtualPath = (url.pathname + url.hash).replace(/^\/neus/, "");
   if (virtualPath === "") virtualPath = "/";
 
   return virtualPath;
