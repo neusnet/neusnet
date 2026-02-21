@@ -31,7 +31,9 @@ export async function handleGatewayRequest(
         return new Response(file, {
           headers: {
             "Content-Type": pathMeta.mime_type,
-            "Content-Disposition": `inline; filename="${pathMeta.file_name}"`
+            // Encode filename using RFC 5987 to support non-ASCII characters (e.g. Japanese)
+            // without crashing the HTTP header parser.
+            "Content-Disposition": `inline; filename="${encodeURIComponent(pathMeta.file_name)}"; filename*=UTF-8''${encodeURIComponent(pathMeta.file_name)}`
           },
           status: 200
         })
@@ -68,7 +70,8 @@ export async function handleGatewayRequest(
                   const fileData = await Bun.file(poolPath).arrayBuffer();
                   const size = fileData.byteLength;
 
-                  const name = item.virtualPath.replace(new RegExp(`^/` + (canonicalPath === "/" ? "" : canonicalPath).replace(/^\//, "") + `/?`), "");
+                  const escapedPath = (canonicalPath === "/" ? "" : canonicalPath).replace(/^\//, "").replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                  const name = item.virtualPath.replace(new RegExp(`^/` + escapedPath + `/?`), "");
                   const header = generateTarHeader(name, size);
 
                   controller.enqueue(header);
@@ -84,7 +87,8 @@ export async function handleGatewayRequest(
             return new Response(stream, {
               headers: {
                 "Content-Type": "application/x-tar",
-                "Content-Disposition": `attachment; filename="${folderName}.tar"`
+                // RFC 5987: support non-ASCII folder names in attachment filename
+                "Content-Disposition": `attachment; filename="${encodeURIComponent(folderName)}.tar"; filename*=UTF-8''${encodeURIComponent(folderName)}.tar`
               }
             });
           }
