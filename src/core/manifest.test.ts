@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { BucketDraft, FileMetadata } from "../types";
+import type { BucketDraft, BucketIndex, DirectoryEntry } from "../types";
 import { generateKeyPair, verifySignature } from "./keys";
 import { canonicalStringify, createBucketIndex, createBucketPointer, createManifest } from "./manifest";
 
@@ -9,15 +9,47 @@ describe("Manifest System", () => {
     const keys = generateKeyPair();
     const domain = "neusnet.org";
 
-    const files: FileMetadata[] = [
-      { path: "docs/intro.md", hash: "sha256:abc", size: 100, mime_type: "text/markdown", modified: new Date().toISOString() },
-      { path: "README.md", hash: "sha256:123", size: 200, mime_type: "text/markdown", modified: new Date().toISOString() }
+    // 1. Create the "docs" directory index first
+    const docsIndex: BucketIndex = {
+      bucket_id: "root",
+      path: "/docs",
+      entries: [
+        {
+          name: "intro.md",
+          type: "file",
+          hash: "sha256:abc", // The file content hash
+          size: 100,
+          mime_type: "text/markdown",
+          modified: new Date().toISOString()
+        }
+      ]
+    };
+    // 2. In a real scenario, you'd store docsIndex and get its hash.
+    // For the test, we mock the hash of the "docs" directory itself.
+    const docsDirectoryHash = "sha256:mock-docs-index-hash";
+    // 3. Now create the Root Index
+    const rootEntries: DirectoryEntry[] = [
+      {
+        name: "docs",
+        type: "directory",
+        hash: docsDirectoryHash, // Points to the docsIndex blob
+        size: 100, // Recursive size of the folder
+        modified: new Date().toISOString()
+      },
+      {
+        name: "README.md",
+        type: "file",
+        hash: "sha256:123",
+        size: 200,
+        mime_type: "text/markdown",
+        modified: new Date().toISOString()
+      }
     ];
 
     const draft: BucketDraft = {
       id: "root",
       path: "/",
-      files: files
+      entries: rootEntries
     };
 
     const index = createBucketIndex(draft);
@@ -35,7 +67,7 @@ describe("Manifest System", () => {
 
     const bucket = manifest.content.buckets[0]!;
     // Ensure sorting moved README.md (starts with /R) ahead of /docs (starts with /d)
-    expect(index.files[0]!.path).toBe("README.md");
+    expect(index.entries[0]!.name).toBe("README.md");
     expect(bucket.file_count).toBe(2);
 
     // 6. Verification: Cryptographic Signature

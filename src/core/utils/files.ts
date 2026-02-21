@@ -2,7 +2,9 @@
  * This module handles file operations.
  */
 
-import { readdir } from "fs/promises";
+import { join } from "path";
+import type { BucketIndex, FileMetadata } from "../../types";
+import { getPoolPath } from "../storage";
 
 /**
  * Reads NEUSNET_IGNORE from env and returns a Set of normalized ignore patterns.
@@ -27,35 +29,32 @@ export async function getIgnoreList(): Promise<Set<string>> {
  * @param ignoreList
  * @returns
  */
-export async function walkDir(path: string, ignoreList: Set<string>): Promise<string[]> {
-  const stats = await Bun.file(path).stat();
+export async function walkDir(
+  currentHash: string,
+  currentVirtualPath: string,
+  storageRoot: string,
+  results: { meta: FileMetadata, virtualPath: string }[],
+): Promise<void> {
+  const [_, hash]  = currentHash.split((":"));
+  const indexPath = getPoolPath(hash!, storageRoot);
+  const index: BucketIndex = await Bun.file(indexPath).json();
 
-  // If it's a file, return it
-  if (!stats.isDirectory()) {
-    return [path];
-  }
-
-  const entries = await readdir(path, { withFileTypes: true });
-  const files: string[] = [];
-
-  for (const entry of entries) {
-    if (entry.name.startsWith(".")) continue;
-
-    const fullPath = `${path}/${entry.name}`;
-
-    if (ignoreList.has(entry.name.toLocaleLowerCase())) {
-      console.log(`Skipping ignored file: ${fullPath}`);
-      continue;
-    }
-
-    if (entry.isDirectory()) {
-      // RECURSE: setp into the folder
-      const subFiles = await walkDir(fullPath, ignoreList);
-      files.push(...subFiles);
+  for (const entry of index.entries) {
+    const entryPath = join(currentVirtualPath, entry.name);
+    if (entry.type === "file") {
+      results.push({
+        meta: {
+          path: entryPath,
+          hash: entry.hash,
+          size: entry.size,
+          mime_type: entry.mime_type || "application/octet-stream",
+          modified: entry.modified,
+        },
+        virtualPath: entryPath,
+      });
     } else {
-      files.push(fullPath);
+      // RECURSE: if directory keep walking down the tree
+      await walkDir(entry.hash, entryPath, storageRoot, results);
     }
   }
-
-  return files;
 }

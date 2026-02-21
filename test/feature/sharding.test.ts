@@ -2,22 +2,21 @@ import { describe, expect, test } from "bun:test";
 import { mkdir, rm } from "fs/promises";
 import { createBucketIndex } from "../../src/core/manifest";
 import { getPoolPath, storeJsonAsBlob } from "../../src/core/storage";
-import type { BucketDraft } from "../../src/types";
 
 describe("Merkle Sharding Architecture", () => {
   test("createBucketIndex should be deterministic and sorted", () => {
-    const draft: BucketDraft = {
+    const draft: any = { // Use any briefly to avoid TS complaining during the switch
         id: "music",
         path: "/music",
-        files: [
-            { path: "zebra.mp3", hash: "sha256:1", size: 10, mime_type: "audio/mpeg", modified: "..." },
-            { path: "apple.mp3", hash: "sha256:2", size: 5, mime_type: "audio/mpeg", modified: "..." },
+        entries: [ // Change 'files' to 'entries'
+            { name: "zebra.mp3", type: "file", hash: "sha256:1", size: 10, modified: "..." },
+            { name: "apple.mp3", type: "file", hash: "sha256:2", size: 5, modified: "..." },
         ]
     };
 
     const index = createBucketIndex(draft);
 
-    expect(index.files[0]?.path).toBe("apple.mp3");
+    expect(index.entries[0]?.name).toBe("apple.mp3");
     expect(index.bucket_id).toBe("music");
   });
 });
