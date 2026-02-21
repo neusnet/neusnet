@@ -17,7 +17,7 @@ import { getPoolPath, storeContent } from "../storage";
  * @param options
  * @returns
  */
-export async function processContentAddressableStorage(
+export async function processCAS(
   filePaths: string[],
   baseFolder: string,
   options: PublishOptions,
