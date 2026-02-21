@@ -1,61 +1,79 @@
-# Mirror Storage Architecture: Isolated Pools
+# Mirror Storage Architecture: Unified Pool with Domain Segmentation
 
-This document outlines the decision and implementation details for how Neusnet distinguishes between local content (Source) and external content (Mirrors).
+This document outlines the decision to use a unified content-addressable pool while maintaining logical segmentation for manifests and virtual filesystems.
 
 ---
 
-## 1. The Dual-Isolated Pool Strategy
+## 1. The Global Deduplication Strategy
 
-Neusnet uses a "Guest House" model for storage. Every Edge Server maintains a strict separation between the files it publishes (Origin) and the files it mirrors for other domains (Guests).
+Neusnet uses a **Unified Pool** model. All binary blobs, whether published locally (Origin) or mirrored from the network (Guests), are stored in a single content-addressed warehouse.
 
 ### Physical Path Map
 ```bash
 ~/neus/
-├── pool/                        # ORIGIN POOL (Your Identity)
-│   └── sha256/                  # Content YOU have published
-│       └── ab/cd/ef/...         # Sharded blobs
+├── pool/                        # GLOBAL UNIFIED POOL
+│   └── sha256/                  # Deduplicated blobs (Origin + Mirrors)
+│       └── ab/cd/ef/...         # Sharded by hash
 │
-└── mirror/                       # MIRROR ROOMS (Your Cooperation)
-    └── mirrored.example/         # Tenant Isolation for External Domain
-        ├── neusnet.manifest.json # Local manifest cache
-        └── pool/                 # MIRROR POOL (Isolated from Origin)
-            └── sha256/           # Sharded blobs for THIS guest only
-                └── xy/zw/k7/...
+├── neusnet.manifest.json        # Your local manifest
+├── subscriptions.json           # THE LEDGER (Intent: What you follow)
+├── virtual/                     # Your local virtual filesystem (State)
+│
+└── mirror/                      # MIRROR SEGMENTATION
+    └── mirrored.example/        # Logical isolation for Guest Domains
+        ├── neusnet.manifest.json # Cached manifest (State)
+        └── virtual/              # Guest virtual filesystem (State)
 ```
 
 ---
 
-## 2. Terminology
+## 2. Intent vs. State: The Subscription Ledger
 
-| Component | Path | Ownership |
-| :--- | :--- | :--- |
-| **Origin Pool** | `~/neus/pool/` | **Publisher Sovereignty**. Files owned and signed by the node operator. |
-| **Mirror Pool** | `~/neus/mirror/<domain>/pool/` | **Mirror Autonomy**. Files hosted for others, isolated per tenant. |
+Neusnet draws a sharp distinction between why a file exists (Intent) and where it is currently mapped (State).
+
+### The Subscription Ledger (`subscriptions.json`)
+This file is the **Source of Truth for Intent**. It records the user’s deliberate choices to follow a domain.
+- **Persistent Metadata**: Stores last-sync timestamps, bucket-specific policies (Lazy vs. Mirror), and participation modes.
+- **System Stability**: If the virtual filesystem is deleted or corrupted, the ledger allows the daemon to automatically rebuild the state.
+
+### The Virtual Filesystem (`virtual/`)
+This is the **Derived State**. It represents the current projection of a manifest onto the user’s machine.
+- **Transient**: Can be wiped and rebuilt at any time based on the ledger and manifests.
+- **Access Point**: The primary way users and applications interact with the content.
 
 ---
 
-## 3. Technical Rationale: Why Isolate?
+## 3. Terminology
 
-### A. Non-Contamination (Publisher Safety)
-When you run `neus publish`, the CLI only looks at your **Origin Pool**. By keeping mirror data in a separate folder, there is zero risk of your node accidentally publishing or signing someone else's files as your own.
+| Component | Path | Function |
+| :--- | :--- | :--- |
+| **Global Pool** | `~/neus/pool/` | **Maximum Efficiency**. The source of truth for all binary data. |
+| **Subscription Ledger** | `~/neus/subscriptions.json` | **User Intent**. The master list of followed domains and settings. |
+| **Mirror Segment** | `~/neus/mirror/<domain>/` | **Domain State**. Holds the cached maps and derived VFS views. |
 
-### B. Deterministic Cleanup
-In shared storage (like IPFS), data is "globally smeared." To delete a mirrored domain, you need a complex Garbage Collector to find which bits belong to which manifest.
-- **In Neusnet**: Deleting `~/neus/mirror/mirrored.example/` immediately and physically reclaims every byte associated with that domain. No "Ref-Counting" database is required.
+---
+
+## 4. Technical Rationale: Why Unified?
+
+### A. Bit-Efficiency (Deduplication)
+Neusnet prioritizes storage and bandwidth efficiency. If multiple domains mirror the same large dataset or library, it is stored exactly once. This enables fast "cross-domain" synchronization—if you already have a file from Domain A, joining Domain B (which uses the same file) requires zero additional downloads.
+
+### B. Garbage Collection via VFS
+Garbage collection is performed by scanning all virtual filesystems (local and mirrored) for "Live References" (symlink targets). Any blob in `~/pool` not referenced by at least one VFS entry is considered an **Orphan** and can be safely reclaimed.
 
 ### C. Forensic Transparency
-An Edge Server operator can use standard tools (`du -sh ~/neus/mirror/*`) to audit exactly how much disk space each "Guest" domain is consuming. No specialized protocol-aware tools are needed to monitor storage health.
+While the pool is shared, the **Mirror Segment** provides a clear audit trail. An operator can delete `~/neus/mirror/domain/` to "unfollow" a site (after removing it from the ledger), and the subsequent GC run will clean up any blobs that were unique to that domain.
 
 ---
 
-## 4. The Sharding Convention
+## 5. The "Orphan Ledger" Concept
 
-While the pools are isolated, they both follow the same **Inner Sharding Standard**:
-- Path: `.../pool/sha256/XX/YY/ZZ/HASH`
-- Reason: Uniform performance. Whether the file is yours or a guest's, it is stored in a way that prevents directory performance bottlenecks (sharding the first 6 characters of the hash).
+When a domain is removed, its blobs remain in the pool until a `neus gc` run. This allows for:
+- **Safety**: No accidentally breaking Domain B by deleting Domain A.
+- **Sovereignty**: Users can choose to "Adopt" an orphan file even after the source domain is gone.
 
 ---
 
-## 5. Summary
+## 6. Summary
 
-Neusnet prioritizes **System Predictability** over absolute bit-efficiency. Storing a duplicate file twice (once in Origin and once in a Mirror) is a deliberate choice—the "Tax for Sovereignty"—that ensures the node remains lean, audit-friendly, and easy to maintain. 🛡️⚓️
+Neusnet balances **Content-Addressable Efficiency** with **Domain-Based Organization**. By separating **Intent** (Ledger) from **State** (VFS) and merging **Data** (Pool), the protocol remains predictable, scalable, and easy to audit. 🛡️⚡
