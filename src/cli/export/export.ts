@@ -1,7 +1,7 @@
 import { existsSync } from "fs";
 import { mkdir } from "fs/promises";
 import { dirname, join, relative } from "path";
-import { resolveProtocolPath, resolveProtocolPrefix } from "../../core/resolve";
+import { parseProtocolUri, resolveProtocolPath, resolveProtocolPrefix } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
 import { normalizePath } from "../../core/utils/paths";
 import type { Manifest } from "../../types";
@@ -34,8 +34,16 @@ export async function exportAction(
 
     const manifest: Manifest = await file.json();
 
+    // Normalize the path: if the user provided a full neus:// URI,
+    // we strip the protocol and domain to get just the virtual path.
+    let pathResolve = virtualPath;
+    if (virtualPath.startsWith("neus://")) {
+      const { virtualPath: parsedPath } = parseProtocolUri(virtualPath);
+      pathResolve = parsedPath;
+    }
+
     // 2. Resolution
-    const singleFile = await resolveProtocolPath(manifest, virtualPath, options.storageRoot);
+    const singleFile = await resolveProtocolPath(manifest, pathResolve, options.storageRoot);
 
     if (singleFile) {
       // --- Single File Mode ---
@@ -60,17 +68,17 @@ export async function exportAction(
       console.log(`✨ Success!`);
     } else {
       // --- Prefix/Directory Mode ---
-      const files = await resolveProtocolPrefix(manifest, virtualPath, options.storageRoot);
+      const files = await resolveProtocolPrefix(manifest, pathResolve, options.storageRoot);
 
       if (files.length === 0) {
-        console.error(`❌ Resolution failed: Path '${virtualPath}' not found in local manifest.`);
+        console.error(`❌ Resolution failed: Path '${pathResolve}' not found in local manifest.`);
         process.exit(1);
       }
 
-      console.log(`📂 Found ${files.length} files under ${virtualPath}. Exporting...`);
+      console.log(`📂 Found ${files.length} files under ${pathResolve}. Exporting...`);
 
       const baseDestination = options.output || "./";
-      const searchPathNorm = normalizePath(virtualPath);
+      const searchPathNorm = normalizePath(pathResolve);
       const pathParts = searchPathNorm.split("/").filter(Boolean);
       const parentPath = pathParts.slice(0, -1).join("/");
 
