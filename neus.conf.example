@@ -12,8 +12,9 @@ NEUS_STORAGE=~/neus
 # Optional: Domain name if this node is acting as a publisher
 # NEUS_DOMAIN=example.local
 
-# Optional: Path to the private key for signing manifests (64 hex characters)
-# NEUS_KEY=<hex_string>
+# Neusnet Node Configuration Example
+# The private key for publishing is now read from 'identity.key' in the storage folder.
+# NEUS_GATEWAY_PORT=3000
 
 # Comma-separated list of filenames to ignore during 'publish'
 # (Hidden files starting with '.' are ignored by default)
