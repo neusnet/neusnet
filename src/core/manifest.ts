@@ -1,6 +1,6 @@
 import type { Bucket, BucketDraft, BucketIndex, Manifest } from "../types";
 import { signMessage } from "./keys";
-import { compareProtocolStrings, normalizePath } from "./utils/paths";
+import { compareProtocolStrings } from "./utils/paths";
 
 const WARN_BUCKETS_PER_DOMAIN = 50; // 50 buckets per domain
 const WARN_FILES_PER_BUCKET = 50000; // 50k files per bucket (approx 10MB JSON)
@@ -68,21 +68,24 @@ export function createManifest(
   };
 }
 
+/**
+ * Creates a bucket index from a bucket draft.
+ *
+ * @param draft The bucket draft
+ * @returns The bucket index
+ */
 export function createBucketIndex(draft: BucketDraft): BucketIndex {
-  if (draft.files.length > WARN_FILES_PER_BUCKET) {
-    console.warn(`Bucket ${draft.id} has ${draft.files.length} files, exceeding limit.`);
+  if (draft.entries.length > WARN_FILES_PER_BUCKET) {
+    console.warn(`Bucket ${draft.id} has ${draft.entries.length} files, exceeding limit.`);
   }
 
-  const sortedFiles = [...draft.files]
-    .map(file => ({
-      ...file,
-      path: normalizePath(file.path)
-    }))
-    .sort((a, b) => compareProtocolStrings(a.path, b.path));
+  const sortedEntries = [...draft.entries]
+    .sort((a, b) => compareProtocolStrings(a.name, b.name));
 
   return {
     bucket_id: draft.id,
-    files: sortedFiles,
+    path: draft.path,
+    entries: sortedEntries,
   }
 }
 
@@ -103,9 +106,9 @@ export function createBucketPointer(
     id: draft.id,
     path: draft.path,
     description: draft.description,
-    total_size: index.files.reduce((acc, f) => acc + f.size, 0),
-    file_count: index.files.length,
-    index_hash: index_hash, // Points to the index in the pool
+    total_size: index.entries.reduce((acc, f) => acc + f.size, 0),
+    file_count: index.entries.length,
+    index_hash: index_hash,
   }
 }
 
