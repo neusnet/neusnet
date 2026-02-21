@@ -287,14 +287,7 @@ async function resolvePrivateKey(options: any): Promise<Uint8Array> {
   }
 
   if (!privateKeyStr) {
-    if (process.env.NEUS_KEY) {
-      console.log(`🛡️  Using private key from NEUS_KEY environment variable.`);
-      privateKeyStr = process.env.NEUS_KEY;
-    }
-  }
-
-  if (!privateKeyStr) {
-    throw new Error("Missing Private Key. No 'identity.key' found in storage, and no --key or NEUS_KEY provided.");
+    throw new Error("Missing Private Key. No 'identity.key' found in storage, and no --key provided.");
   }
 
   const isHex = /^[0-9a-fA-F]{64}$/.test(privateKeyStr);
