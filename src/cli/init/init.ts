@@ -1,7 +1,6 @@
 import { existsSync } from "fs";
 import { mkdir, writeFile } from "fs/promises";
 import { join } from "path";
-import { expandTilde } from "../../core/config";
 import { generateKeyPair } from "../../core/keys";
 import { canonicalStringify, createManifest } from "../../core/manifest";
 
