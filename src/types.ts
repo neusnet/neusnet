@@ -15,6 +15,23 @@ export interface FileMetadata {
 }
 
 /**
+ * Represents a file or directory entry in a bucket.
+ *
+ * Why the "type" property is important?
+ * In Linux, while "everything is a file," the system differentiates between types via inode mode bits.
+ * In the Neusnet protocol, we are operating in a Content-Addressable Storage (CAS) environment
+ * where every asset is just a blob identified by a hash.
+ */
+export interface DirectoryEntry {
+  name: string; // the name of the file or directory
+  type: 'file' | 'directory'; // file or directory
+  hash: string; // sha256:...
+  size: number;
+  mime_type?: string; // only for files
+  modified: string; // ISO 8601 timestamp
+}
+
+/**
  * A logical grouping of files published by a domain.
  * This is the high-level metadata stored in the root neusnet.manifest.json.
  */
@@ -37,8 +54,9 @@ export interface Bucket {
  * and pointed to by a Bucket's index_hash.
  */
 export interface BucketIndex {
-  bucket_id: string;
-  files: FileMetadata[];
+  bucket_id: string; // the id of the bucket
+  path: string; // the relative path the index represts (e.g. "/", "/docs")
+  entries: DirectoryEntry[];
 }
 
 /**
@@ -46,10 +64,10 @@ export interface BucketIndex {
  * before they are sharded into a BucketIndex blob.
  */
 export interface BucketDraft {
-  id: string;
-  path: string;
-  description?: string;
-  files: FileMetadata[];
+  id: string; // the id of the bucket
+  path: string; // the relative path the index represts (e.g. "/", "/docs")
+  description?: string; // a description of the bucket
+  entries: DirectoryEntry[]; // the entries of the bucket
 }
 
 /**
