@@ -2,7 +2,7 @@ import { dirname, join } from "path";
 import { getPublicKey } from "../../core/keys";
 import { canonicalStringify, createBucketIndex, createBucketPointer, createManifest, loadManifest } from "../../core/manifest";
 import { storeJsonAsBlob } from "../../core/storage";
-import { prepareBucketTray, processContentAddressableStorage, walkDir } from "../../core/utils/cas";
+import { prepareBucketTray, processCAS, walkDir } from "../../core/utils/cas";
 import { getIgnoreList } from "../../core/utils/files";
 import { resolveIdentity } from "../../core/utils/id";
 import { resolvePrivateKey } from "../../core/utils/keys";
@@ -44,7 +44,7 @@ export async function publishAction(
   console.log(`Publishing ${filePaths.length} files to bucket: ${options.bucket}`);
 
   // 3. Process & Hash ("CAS- Content-Addressable Storage" loop)
-  const filesMetadata = await processContentAddressableStorage(filePaths, baseFolder, options);
+  const filesMetadata = await processCAS(filePaths, baseFolder, options);
 
   console.log("Done.\n");
 
