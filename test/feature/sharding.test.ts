@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { mkdir, rm } from "fs/promises";
-import { createBucketIndex } from "../src/core/manifest";
-import { getPoolPath, storeJsonAsBlob } from "../src/core/storage";
-import type { BucketDraft } from "../src/types";
+import { createBucketIndex } from "../../src/core/manifest";
+import { getPoolPath, storeJsonAsBlob } from "../../src/core/storage";
+import type { BucketDraft } from "../../src/types";
 
 describe("Merkle Sharding Architecture", () => {
   test("createBucketIndex should be deterministic and sorted", () => {
