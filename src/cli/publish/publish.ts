@@ -1,7 +1,7 @@
 import { readdir } from "fs/promises";
 import { dirname, join, relative } from "path";
-import { canonicalStringify, createBucketIndex, createBucketPointer, createManifest, loadManifest } from "../../core/manifest";
 import { getPublicKey } from "../../core/keys";
+import { canonicalStringify, createBucketIndex, createBucketPointer, createManifest, loadManifest } from "../../core/manifest";
 import { getPoolPath, storeContent, storeJsonAsBlob } from "../../core/storage";
 import type { Bucket, BucketDraft, BucketIndex, FileMetadata, Manifest, PublishOptions } from "../../types";
 
@@ -24,6 +24,11 @@ export async function publishAction(
   // 1. Resolve Identity (Domain and Private Key)
   const domain = await resolveIdentity(options);
   const privateKey = await resolvePrivateKey(options);
+  const publicKey = getPublicKey(privateKey);
+  const publicKeyHex = Buffer.from(publicKey).toString('hex');
+
+  console.log(`📡 Identity: ${domain}`);
+  console.log(`🔑 Signing with Key: ${publicKeyHex}`);
 
   // 2. Scan for Files
   const stats = await Bun.file(folder).stat();
@@ -268,16 +273,24 @@ async function resolvePrivateKey(options: any): Promise<Uint8Array> {
   // Priority: 1. Explicit --key flag, 2. identity.key in storage, 3. Env var
   let privateKeyStr = options.key;
 
+  if (privateKeyStr) {
+    console.log(`🛡️  Using private key from CLI flag.`);
+  }
+
   if (!privateKeyStr) {
     const localKeyPath = join(options.storageRoot, "identity.key");
     const localKeyFile = Bun.file(localKeyPath);
     if (await localKeyFile.exists()) {
+      console.log(`🛡️  Using identity key from: ${localKeyPath}`);
       privateKeyStr = (await localKeyFile.text()).trim();
     }
   }
 
   if (!privateKeyStr) {
-    privateKeyStr = process.env.NEUS_KEY;
+    if (process.env.NEUS_KEY) {
+      console.log(`🛡️  Using private key from NEUS_KEY environment variable.`);
+      privateKeyStr = process.env.NEUS_KEY;
+    }
   }
 
   if (!privateKeyStr) {

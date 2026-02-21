@@ -35,13 +35,16 @@ export function createManifest(
   }
 
   const now = new Date();
+  // Ensure buckets are sorted by ID for protocol determinism
+  const sortedBuckets = [...buckets].sort((a, b) => compareProtocolStrings(a.id, b.id));
+
   const content = {
     metadata: {
       title: `${domain}`,
       timestamp: Math.floor(now.getTime() / 1000),
       updated: now.toISOString(),
     },
-    buckets: buckets,
+    buckets: sortedBuckets,
     relays: []
   };
 
