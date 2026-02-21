@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach } from "bun:test";
-import { join } from "path";
-import { mkdir, writeFile, rm } from "fs/promises";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { existsSync } from "fs";
+import { mkdir, rm, writeFile } from "fs/promises";
+import { join } from "path";
 
 async function resolvePrivateKey(options: {
   key?: string,
@@ -16,8 +16,8 @@ async function resolvePrivateKey(options: {
     return (await Bun.file(localKeyPath).text()).trim();
   }
 
-  // 3. Env var
-  return env.NEUS_KEY;
+  // 3. (REMOVED) Env var
+  return undefined;
 }
 
 describe("Identity Resolution Priorities", () => {
@@ -44,7 +44,7 @@ describe("Identity Resolution Priorities", () => {
     expect(resolved).toBe(KEY_IN_FLAG);
   });
 
-  it("should prioritize the identity.key file over the environment variable", async () => {
+  it("should prioritize the identity.key file over other local states", async () => {
     await writeFile(join(TEST_STORAGE, "identity.key"), KEY_IN_FILE);
     const env = { NEUS_KEY: KEY_IN_ENV };
     const options = { storageRoot: TEST_STORAGE };
@@ -53,11 +53,11 @@ describe("Identity Resolution Priorities", () => {
     expect(resolved).toBe(KEY_IN_FILE);
   });
 
-  it("should fallback to the environment variable if no file exists", async () => {
+  it("should NOT fallback to the environment variable if no file exists", async () => {
     const env = { NEUS_KEY: KEY_IN_ENV };
     const options = { storageRoot: TEST_STORAGE };
 
     const resolved = await resolvePrivateKey(options, env);
-    expect(resolved).toBe(KEY_IN_ENV);
+    expect(resolved).toBeUndefined();
   });
 });

@@ -131,7 +131,7 @@ program
   .option("-s, --storage <storage>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .option("-r, --replace", "Replace the entire bucket content instead of merging", false)
   .option("-d, --domain <domain>", "Domain name", process.env.NEUS_DOMAIN)
-  .option("-k, --key <key>", "Private key", process.env.NEUS_KEY)
+  .option("-k, --key <key>", "Private key")
   .action(async (folder, options) => {
     const { publishAction } = await import("./publish/publish");
     const storageRoot = expandTilde(options.storage);
