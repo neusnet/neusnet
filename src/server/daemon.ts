@@ -1,7 +1,7 @@
 import { existsSync, watch } from "fs";
 import { basename, dirname } from "path";
-import { getPoolPath } from "../core/storage";
-import type { BucketIndex, Manifest, ServerContext } from "../types";
+import { crawlMerkleDag } from "../core/resolve";
+import type { Manifest, ServerContext } from "../types";
 import { handleGatewayRequest } from "./gateway";
 import { handleProtocolRequest } from "./protocol";
 
@@ -136,6 +136,11 @@ export async function buildContext(manifestFile: string, storageRoot: string):
     directories: new Map(),
   };
 
+  // 1. Ensure the absolute root exists in the directory map
+  if (!context.directories.has("/")) {
+    context.directories.set("/", new Set());
+  }
+
   try {
     const file = Bun.file(manifestFile);
     if (await file.exists()) {
@@ -143,57 +148,17 @@ export async function buildContext(manifestFile: string, storageRoot: string):
       context.domain = manifest.domain;
 
       for (const bucket of manifest.content.buckets) {
-        // Shard resolution
-        const cleanShardHash = bucket.index_hash.replace("sha256:", "");
-        const shardPart = getPoolPath(cleanShardHash, storageRoot);
-        const shardFile = Bun.file(shardPart);
-        if (!(await shardFile.exists())) {
-          console.warn(`⚠️  Missing Bucket Shard: ${bucket.id} (${cleanShardHash})`);
-          continue;
-        }
+        // 2. STITCHING: Add the bucket's top-level folder to the root listing
+        const bucketRootName = bucket.path.replace(/^\/+/, "").split("/")[0] || bucket.id;
+        context.directories.get("/")!.add(bucketRootName + "/");
 
-        const bucketIndex: BucketIndex = await shardFile.json();
-
-        const bucketBase = bucket.path.endsWith("/") ? bucket.path : bucket.path + "/";
-
-        for (const fileMeta of bucketIndex.files) {
-          const cleanHash = fileMeta.hash.replace("sha256:", "");
-          const absoluteVirtualPath = "/" + (bucketBase + fileMeta.path).replace(/^\/+/, "");
-
-          // 1. Map by Hash (for blob direct access)
-          context.hashes.set(cleanHash, {
-            file_name: fileMeta.path.split("/").pop()!,
-            mime_type: fileMeta.mime_type
-          });
-
-          // 2. Map by Path (for the Gateway Browser)
-          context.paths.set(absoluteVirtualPath, {
-            hash: cleanHash,
-            mime_type: fileMeta.mime_type,
-            size: fileMeta.size,
-            file_name: fileMeta.path.split("/").pop()!
-          });
-
-          // 3. Map Directories (for the Gateway Browser)
-          // Example: /images/profile/my-profile.jpg
-          const parts = absoluteVirtualPath.split("/").filter(Boolean); // removes empty strings
-          let dirPath = "/";
-
-          for (let i = 0; i < parts.length; i++) {
-            const isFile = i === parts.length - 1;
-            const entryName = parts[i] + (isFile ? "" : "/");
-
-            if (!context.directories.has(dirPath)) {
-              context.directories.set(dirPath, new Set());
-            }
-            context.directories.get(dirPath)!.add(entryName);
-
-            // Move deeper into the tree
-            if (!isFile) {
-              dirPath = dirPath + (dirPath === "/" ? "" : "/") + parts[i];
-            }
-          }
-        }
+        // 3. CRAWL: Process the content inside the bucket
+        await crawlMerkleDag(
+          bucket.index_hash,
+          "/" + bucket.path.replace(/^\/+/, ""), // Normalized virtual base,
+          context,
+          storageRoot
+        );
       }
     }
   } catch (err) {

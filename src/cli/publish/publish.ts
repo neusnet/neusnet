@@ -1,13 +1,11 @@
-import { dirname, join } from "path";
+import { join } from "path";
+import { ingestFolder } from "../../core/ingest";
 import { getPublicKey } from "../../core/keys";
-import { canonicalStringify, createBucketIndex, createBucketPointer, createManifest, loadManifest } from "../../core/manifest";
-import { storeJsonAsBlob } from "../../core/storage";
-import { prepareBucketTray } from "../../core/utils/bucket";
-import { processCAS } from "../../core/utils/cas";
-import { getIgnoreList, walkDir } from "../../core/utils/files";
+import { canonicalStringify, createManifest, loadManifest } from "../../core/manifest";
+import { getIgnoreList } from "../../core/utils/files";
 import { resolveIdentity } from "../../core/utils/id";
 import { resolvePrivateKey } from "../../core/utils/keys";
-import type { Bucket, BucketDraft, Manifest } from "../../types";
+import type { Bucket } from "../../types";
 
 /**
  * The main entry point for the publish action.
@@ -24,57 +22,47 @@ export async function publishAction(
     domain?: string;
     key?: string;
   }
-) {
+): Promise<void> {
   // 1. Resolve Identity (Domain and Private Key)
   const domain = await resolveIdentity(options);
   const privateKey = await resolvePrivateKey(options);
   const publicKey = getPublicKey(privateKey);
   const publicKeyHex = Buffer.from(publicKey).toString('hex');
+  const ignoreList = await getIgnoreList();
 
   console.log(`📡 Identity: ${domain}`);
   console.log(`🔑 Signing with Key: ${publicKeyHex}`);
 
-  // 2. Scan for Files
-  const stats = await Bun.file(folder).stat();
-  const isFile = !stats.isDirectory();
-  const baseFolder = isFile ? dirname(folder) : folder;
-
-  const ignoreList = await getIgnoreList();
-  const filePaths = await walkDir(folder, ignoreList);
-
-  console.log(`Publishing ${filePaths.length} files to bucket: ${options.bucket}`);
-
-  // 3. Process & Hash ("CAS- Content-Addressable Storage" loop)
-  const filesMetadata = await processCAS(filePaths, baseFolder, options);
-
-  console.log("Done.\n");
-
-  // 4. Finalize & Sign Manifest
+  // 2. Load the Manifest
   const manifestPath = join(options.storageRoot, "neusnet.manifest.json");
-  const manifest = await loadManifest(manifestPath, domain);
+  const oldManifest = await loadManifest(manifestPath, domain);
 
-  let bucketTray: BucketDraft[] = await prepareBucketTray(manifest, filesMetadata, options, options.storageRoot);
+  // 3. RECURSIVE INGESTION: Kicks off the Merkle-DAG build
+  console.log(`📂 Ingesting folder: ${folder}...`);
+  const result = await ingestFolder(folder, options.bucket, options.storageRoot, options.path, ignoreList);
 
-  const bucketPointers: Bucket[] = [];
-  for (const draft of bucketTray) {
-    // 1.Transform the draft into a deterministic BucketIndex
-    const index = createBucketIndex(draft)
+  // 4. Update Bucket List
+  // Logic: A bucket is identified by both its ID AND its virtual path.
+  // This allows multiple folders (e.g., /Indie and /Vocaloid) to coexist
+  // under the same logical bucket ID (e.g., 'music') without overriding each other.
+  const otherBuckets = oldManifest?.content.buckets.filter(bucket =>
+    !(bucket.id === options.bucket && bucket.path === options.path)
+  ) || [];
 
-    // 2. store that index as a content-addressed JSON blob in the pool
-    const index_hash = await storeJsonAsBlob(index, options.storageRoot);
-
-    // 3. Create the lightweight Pointer that the root manifest will reference
-    const pointer = createBucketPointer(index, index_hash, draft);
-    bucketPointers.push(pointer);
-
-    console.log(`📦 Sharded bucket [${draft.id}] -> ${index_hash}`);
+  const newBucket: Bucket = {
+    id: options.bucket,
+    path: options.path || "/",
+    description: "Published via Neusnet CLI",
+    total_size: result.size,
+    file_count: result.count,
+    index_hash: result.hash,
   }
 
-  // Generate the new global manifest
-  const newManifest: Manifest = createManifest(domain, bucketPointers, privateKey);
+  const bucketPointers = [...otherBuckets, newBucket];
 
-  // Atomic write to disk
+  // 5. Generate and Sign new manifest
+  const newManifest = createManifest(domain, bucketPointers, privateKey);
   await Bun.write(manifestPath, canonicalStringify(newManifest));
 
-  console.log(`\n Successfully published to ${manifestPath}`);
+  console.log(`\n ✅ Successfully published to ${manifestPath}`);
 }

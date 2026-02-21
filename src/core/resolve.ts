@@ -1,5 +1,7 @@
-import type { BucketIndex, FileMetadata, Manifest } from "../types";
+import { join } from "path";
+import type { BucketIndex, FileMetadata, Manifest, ServerContext } from "../types";
 import { getPoolPath } from "./storage";
+import { walkDir } from "./utils/files";
 import { compareProtocolStrings, ensureTrailingSlash, normalizePath, stripBucketPrefix } from "./utils/paths";
 
 /**
@@ -16,40 +18,71 @@ export async function resolveProtocolPath(
   path: string,
   storageRoot: string,
 ): Promise<FileMetadata | null> {
-  // 1. Deterministic sort using the encapsulated comparator
-  const sortedBucket = [...manifest.content.buckets]
-    .sort((a, b) => {
-      // Primary sort: Length descending (Specificity)
-      if (b.path.length !== a.path.length) {
-        return b.path.length - a.path.length;
-      }
-      // Secondary sort: Lexicographical (Determinism/Consistency)
-      return compareProtocolStrings(a.path, b.path);
-    });
+  const normalizedPath = normalizePath(path);
+  if (normalizedPath === "") return null;
 
-  // 2. Clearer bucket lookup
-  const bucket = sortedBucket.find(b => {
-    const bPath = ensureTrailingSlash(b.path);
-    const sPath = ensureTrailingSlash(path);
-    return sPath.startsWith(bPath) || path === b.path;
-  });
-
+  // 1. Find the starting bucket (closest match)
+  const sortedBuckets = [...manifest.content.buckets].sort((a,b) => compareProtocolStrings(a.path, b.path));
+  const bucket = sortedBuckets.find(bucket => normalizedPath.startsWith(bucket.path));
   if (!bucket) return null;
 
-  // 3. Load the Shard Index from the pool
-  const [algo, hash] = bucket.index_hash.split(":");
-  if (algo !== "sha256" || !hash) return null;
+  // 2. Initial state: start at the bucket's root index
+  let currentHash = bucket.index_hash;
+  const pathParts = stripBucketPrefix(normalizedPath, bucket.path)
+    .split("/")
+    .filter(part => part !== "");
 
-  const indexPath = getPoolPath(hash, storageRoot);
-  const indexFile = Bun.file(indexPath);
-  if (!(await indexFile.exists())) return null;
+  // 3. Level by level traversal
+  const fileEntry = await levelTraversal(pathParts, currentHash, normalizedPath, storageRoot);
 
-  const index: BucketIndex = await indexFile.json();
+  return fileEntry;
+}
 
-  // 4. Find the file in the shard
-  const relativePath = stripBucketPrefix(path, bucket.path);
+/**
+ * Helper function to traverse the Merkle tree level by level.
+ *
+ * @param pathParts - The parts of the path to traverse.
+ * @param currentHash - The current hash to traverse from.
+ * @param normalizedPath - The normalized path to traverse.
+ * @param storageRoot - The root directory of the storage pool.
+ * @returns The file metadata if found, null otherwise.
+ */
+async function levelTraversal(
+  pathParts: string[],
+  currentHash: string,
+  normalizedPath: string,
+  storageRoot: string
+): Promise<FileMetadata | null> {
+  for (let i = 0; i < pathParts.length; i++) {
+    const part = pathParts[i];
+    const isLastPart = (i === pathParts.length - 1);
+    const [_, hash] = currentHash.split(":");
+    const indexPath = getPoolPath(hash!, storageRoot);
+    const indexFile = Bun.file(indexPath);
+    if (!(await indexFile.exists())) return null;
 
-  return index.files.find(file => file.path === relativePath) || null;
+    const index: BucketIndex = await indexFile.json();
+    const entry = index.entries.find(entry => entry.name === part);
+
+    if (!entry) return null;
+
+    if (isLastPart) {
+      if (entry.type !== "file") return null; // Expected a file at the end
+      // Map DirectoryEntry back to FileMetadta for the caller
+      return {
+        path: normalizedPath,
+        hash: entry.hash,
+        size: entry.size,
+        mime_type: entry.mime_type || "application/octet-stream",
+        modified: entry.modified,
+      };
+    }
+
+    if (entry.type !== "directory") return null; // Path continues but hit a file
+    currentHash = entry.hash;
+  }
+
+  return null;
 }
 
 /**
@@ -67,43 +100,59 @@ export async function resolveProtocolPrefix(
   storageRoot: string,
 ): Promise<{ meta: FileMetadata, virtualPath: string }[]> {
   const results: { meta: FileMetadata, virtualPath: string }[] = [];
-  const searchPath = ensureTrailingSlash(normalizePath(path));
+  const normalizedSearchPath = normalizePath(path);
   const isRootSearch = normalizePath(path) === "";
 
   for (const bucket of manifest.content.buckets) {
-    const bucketPath = normalizePath(bucket.path);
-    const bPathSlash = ensureTrailingSlash(bucketPath);
+    const normalizedBucketPath = normalizePath(bucket.path);
 
-    const isCandidate = isRootSearch ||
-      bPathSlash.startsWith(searchPath) ||
-      searchPath.startsWith(bPathSlash) ||
-      bucketPath === normalizePath(path);
+    // Case A: Broad Search (e.g. searching "/" while bucket is at "/docs")
+    // We walk the ENTIRE bucket DAG starting from its root.
+    if (
+      isRootSearch ||
+      ensureTrailingSlash(normalizedBucketPath).startsWith(ensureTrailingSlash(normalizedSearchPath))) {
+        await walkDir(bucket.index_hash, "/" + normalizedBucketPath, storageRoot, results);
+    }
+    // Case B: Deep Search (e.g. searching "/docs/api" while bucket is at "/docs")
+    // We first traverse to the specific sub-folder, then walk it.
+    else if(normalizedSearchPath.startsWith(normalizedBucketPath)) {
+      const relativePath = stripBucketPrefix(normalizedSearchPath, normalizedBucketPath);
+      const parts = relativePath.split("/").filter(part => part !== "");
 
-    if (!isCandidate) continue;
+      let currentHash = bucket.index_hash;
+      let foundTarget = true;
 
-    const [algo, hash] = bucket.index_hash.split(":");
-    if (algo !== "sha256" || !hash) continue;
+      // Traverse to the SPECIFIC folder index
+      for (const part of parts) {
+        const [_, hash] = currentHash.split(":");
+        const indexPath = getPoolPath(hash!, storageRoot);
+        const index: BucketIndex = await Bun.file(indexPath).json();
 
-    const indexPath = getPoolPath(hash, storageRoot);
-    const indexFile = Bun.file(indexPath);
-    if (!(await indexFile.exists())) continue;
+        const entry = index.entries.find(entry => entry.name === part);
+        if (entry && entry.type === "directory") {
+          currentHash = entry.hash;
+        } else if (entry && entry.type === "file" && parts.indexOf(part) === parts.length -1) {
+          // Exact file match at the end of the prefix
+          results.push({
+            meta: {
+              path: "/" + normalizedSearchPath,
+              hash: entry.hash,
+              size: entry.size,
+              mime_type: entry.mime_type || "application/octet-stream",
+              modified: entry.modified
+            },
+            virtualPath: "/" + normalizedSearchPath
+          });
+          foundTarget = false;
+          break;
+        } else {
+          foundTarget = false;
+          break;
+        }
+      }
 
-    const index: BucketIndex = await indexFile.json();
-    const bucketBase = bucketPath === "" ? "" : ensureTrailingSlash(bucketPath);
-
-    for (const file of index.files) {
-      const fullVirtualPath = (bucketBase + file.path).replace(/^\/+/, "");
-      const fullSlashPath = ensureTrailingSlash(fullVirtualPath);
-
-      const isMatch = isRootSearch ||
-        fullSlashPath.startsWith(searchPath) ||
-        fullVirtualPath === normalizePath(path);
-
-      if (isMatch) {
-        results.push({
-          meta: file,
-          virtualPath: "/" + fullVirtualPath
-        });
+      if (foundTarget) {
+        await walkDir(currentHash, `/${normalizedSearchPath}`, storageRoot, results);
       }
     }
   }
@@ -141,4 +190,55 @@ export function parseProtocolUri(uri: string): { domain: string, virtualPath: st
   const virtualPath = decodeURIComponent(url.pathname + url.hash);
 
   return { domain, virtualPath };
+}
+
+/**
+ * Recurisvely crawls the Merkle-DAG to populate the ServerContext maps.
+ *
+ * Note: this function mutates the context object, thus void return type.
+ *
+ * @param currentHash The hash of the current directory index
+ * @param virtualPath The virtual path of the current directory
+ * @param context The server context to populate
+ * @param storageRoot The root directory of the storage
+ */
+export async function crawlMerkleDag(
+  currentHash: string,
+  virtualPath: string,
+  context: ServerContext,
+  storageRoot: string
+): Promise<void> {
+  const [_, hash] = currentHash.split(":");
+  const indexPath = getPoolPath(hash!, storageRoot);
+  const index: BucketIndex = await Bun.file(indexPath).json();
+  // Root-level directory track
+  if (!context.directories.has(virtualPath)) {
+    context.directories.set(virtualPath, new Set());
+  }
+  for (const entry of index.entries) {
+    const cleanHash = entry.hash.replace("sha256:", "");
+    // Ensure no double slashes and correct leading /
+    const absoluteVirtualPath = ("/" + join(virtualPath, entry.name)).replace(/\/+/g, "/");
+    // Track this entry as a child of the current virtualPath
+    // Folders get a trailing slash in the directory map for UI distinction
+    const entryName = entry.name + (entry.type === "directory" ? "/" : "");
+    context.directories.get(virtualPath)!.add(entryName);
+    if (entry.type === "file") {
+      // 1. Map by Hash
+      context.hashes.set(cleanHash, {
+        file_name: entry.name,
+        mime_type: entry.mime_type || "application/octet-stream"
+      });
+      // 2. Map by Path
+      context.paths.set(absoluteVirtualPath, {
+        hash: cleanHash,
+        mime_type: entry.mime_type || "application/octet-stream",
+        size: entry.size,
+        file_name: entry.name
+      });
+    } else {
+      // 3. RECURSE: It's a directory
+      await crawlMerkleDag(entry.hash, absoluteVirtualPath, context, storageRoot);
+    }
+  }
 }
