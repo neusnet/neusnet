@@ -3,7 +3,7 @@ import { calculateFileHash } from "../../core/hash";
 import { loadManifest } from "../../core/manifest";
 import { parseProtocolUri } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
-import { normalizePath, stripBucketPrefix } from "../../core/utils/paths";
+import { joinProtocolPath, normalizePath, stripBucketPrefix } from "../../core/utils/paths";
 import type { BucketIndex } from "../../types";
 
 /**
@@ -67,7 +67,7 @@ export async function treeAction(uri: string, storageRoot: string) {
        }
 
        currentHash = entry.hash;
-       currentDisplayPath = join(currentDisplayPath, part);
+       currentDisplayPath = joinProtocolPath(currentDisplayPath, part);
     }
 
     console.log(`🌲 Merkle-DAG Tree: ${uri}`);

@@ -3,6 +3,7 @@ import { join } from "path";
 import type { DirectoryEntry } from "../types";
 import { createBucketIndex } from "./manifest";
 import { storeContent, storeJsonAsBlob } from "./storage";
+import { joinProtocolPath } from "./utils/paths";
 
 /**
  * Recurisvely ingests a directory, storing indices in the pool
@@ -35,7 +36,7 @@ export async function ingestFolder(
 
     if (entry.isDirectory()) {
       // PROCESS DIRECTORY: RECURSE: process child node first
-      const nextVirtual = join(virtualPath, entry.name);
+      const nextVirtual = joinProtocolPath(virtualPath, entry.name);
       const child = await ingestFolder(fullPath, bucketId, storageRoot, nextVirtual, ignoreList);
 
       directoryEntries.push({

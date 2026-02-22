@@ -1,9 +1,8 @@
-import { join } from "path";
 import type { BucketIndex, FileMetadata, Manifest, ServerContext } from "../types";
 import { calculateFileHash } from "./hash";
 import { getPoolPath } from "./storage";
 import { walkDir } from "./utils/files";
-import { ensureTrailingSlash, normalizePath, stripBucketPrefix } from "./utils/paths";
+import { ensureTrailingSlash, joinProtocolPath, normalizePath, stripBucketPrefix } from "./utils/paths";
 
 /**
  * Resolves a protocol path (e.g., /music/song.mp3) to its file metadata
@@ -242,7 +241,7 @@ export async function crawlMerkleDag(
   for (const entry of index.entries) {
     const cleanHash = entry.hash.replace("sha256:", "");
     // Ensure no double slashes and correct leading /
-    const absoluteVirtualPath = ("/" + join(virtualPath, entry.name)).replace(/\/+/g, "/");
+    const absoluteVirtualPath = joinProtocolPath("/", virtualPath, entry.name);
     // Track this entry as a child of the current virtualPath
     // Folders get a trailing slash in the directory map for UI distinction
     const entryName = entry.name + (entry.type === "directory" ? "/" : "");

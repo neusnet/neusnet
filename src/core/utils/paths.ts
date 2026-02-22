@@ -7,8 +7,23 @@
  * @returns The normalized path
  */
 export function normalizePath(path: string): string {
-  // Use regex to strip any number of leading slashes
-  return path.replace(/^\/+/, '');
+  // Convert backslashes to forward slashes (Windows compatibility)
+  // and strip any number of leading slashes
+  return path.replace(/\\/g, '/').replace(/^\/+/, '');
+}
+
+/**
+ * Joins multiple path segments into a single protocol-compliant path.
+ * Always uses forward slashes and ensures no double slashes.
+ *
+ * @param parts The path segments to join
+ * @returns The joined and normalized path
+ */
+export function joinProtocolPath(...parts: string[]): string {
+  return parts
+    .map(p => p.replace(/\\/g, '/'))
+    .join('/')
+    .replace(/\/+/g, '/');
 }
 
 /**
