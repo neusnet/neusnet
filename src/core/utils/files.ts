@@ -1,9 +1,6 @@
-/**
- * This module handles file operations.
- */
-
 import { join } from "path";
 import type { BucketIndex, FileMetadata } from "../../types";
+import { calculateFileHash } from "../hash";
 import { getPoolPath } from "../storage";
 
 /**
@@ -35,9 +32,19 @@ export async function walkDir(
   storageRoot: string,
   results: { meta: FileMetadata, virtualPath: string }[],
 ): Promise<void> {
-  const [_, hash]  = currentHash.split((":"));
-  const indexPath = getPoolPath(hash!, storageRoot);
-  const index: BucketIndex = await Bun.file(indexPath).json();
+  const [_, expectedHash]  = currentHash.split((":"));
+  const indexPath = getPoolPath(expectedHash!, storageRoot);
+  const indexFile = Bun.file(indexPath);
+  if (!(await indexFile.exists())) return;
+
+  // MERKLE INTEGRITY CHECK
+  const actualHash = await calculateFileHash(indexPath);
+  if (actualHash !== expectedHash) {
+    console.warn(`🚨 Merkle Integrity Violation in walkDir: Expected ${expectedHash}, got ${actualHash}`);
+    return;
+  }
+
+  const index: BucketIndex = await indexFile.json();
 
   for (const entry of index.entries) {
     const entryPath = join(currentVirtualPath, entry.name);
