@@ -148,9 +148,27 @@ export async function buildContext(manifestFile: string, storageRoot: string):
       context.domain = manifest.domain;
 
       for (const bucket of manifest.content.buckets) {
-        // 2. STITCHING: Add the bucket's top-level folder to the root listing
-        const bucketRootName = bucket.path.replace(/^\/+/, "").split("/")[0] || bucket.id;
-        context.directories.get("/")!.add(bucketRootName + "/");
+        // 2. STITCHING: Link the entire bucket path from root
+        const parts = bucket.path.replace(/^\/+/, "").split("/").filter(p => p !== "");
+        let currentLevel = "/";
+
+        for (const part of parts) {
+          if (!context.directories.has(currentLevel)) {
+            context.directories.set(currentLevel, new Set());
+          }
+          context.directories.get(currentLevel)!.add(part + "/");
+
+          const nextLevel = (currentLevel === "/" ? "" : currentLevel) + "/" + part;
+          if (!context.directories.has(nextLevel)) {
+            context.directories.set(nextLevel, new Set());
+          }
+          currentLevel = nextLevel;
+        }
+
+        // Special case for root bucket with no extra parts
+        if (parts.length === 0) {
+          context.directories.get("/")!.add(bucket.id + "/");
+        }
 
         // 3. CRAWL: Process the content inside the bucket
         await crawlMerkleDag(
