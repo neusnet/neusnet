@@ -161,12 +161,12 @@ program
 program
   .command("unpublish")
   .description("Unpublishes a file or folder from a Neusnet bucket")
-  .argument("<uri>", "The neus:// URI of the resource to be exported")
+  .argument("<path>", "The virtual path of the resource to remove (e.g. root/docs/readme.md)")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
-  .action(async (uri, options) => {
+  .action(async (path, options) => {
     const { unpublishAction } = await import("./unpublish/unpublish");
     const storageRoot = expandTilde(options.storage);
-    await unpublishAction(uri, storageRoot);
+    await unpublishAction(path, storageRoot);
   });
 
 program
