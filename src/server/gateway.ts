@@ -136,6 +136,7 @@ export async function handleGatewayRequest(
         return new Response((err as Error).message, { status: 500 });
       }
     }
+
   }
 
   return null;
