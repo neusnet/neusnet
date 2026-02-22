@@ -30,6 +30,12 @@ export async function publishAction(
   const publicKeyHex = Buffer.from(publicKey).toString('hex');
   const ignoreList = await getIgnoreList();
 
+  let mountPath = options.path.replace(/^\/+/, "");
+  if (options.bucket !== "root") {
+    // Prefix with bucket ID if it's not the root bucket
+    mountPath = join(options.bucket, mountPath);
+  }
+
   console.log(`📡 Identity: ${domain}`);
   console.log(`🔑 Signing with Key: ${publicKeyHex}`);
 
@@ -51,7 +57,7 @@ export async function publishAction(
 
   const newBucket: Bucket = {
     id: options.bucket,
-    path: options.path || "/",
+    path: mountPath,
     description: "Published via Neusnet CLI",
     total_size: result.size,
     file_count: result.count,
