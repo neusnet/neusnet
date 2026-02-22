@@ -200,4 +200,16 @@ program
     await vfsAction({ ...options, storageRoot });
   });
 
+program
+  .command("tree")
+  .description("Visualizes the Merkle-DAG structure of a bucket or path")
+  .argument("[uri]", "The neus:// URI to visualize", "neus://localhost/")
+  .option("-s, --storage <path>", "Storage root", process.env.NEUS_STORAGE || "~/neus")
+  .action(async (uri, options) => {
+    const { treeAction } = await import("./tree/tree");
+    const { expandTilde } = await import("../core/config");
+    const storageRoot = expandTilde(options.storage);
+    await treeAction(uri, storageRoot);
+  });
+
 program.parseAsync(process.argv);
