@@ -171,9 +171,11 @@ export async function buildContext(manifestFile: string, storageRoot: string):
         }
 
         // 3. CRAWL: Process the content inside the bucket
+        // Ensure the base path is normalized to match canonical lookups (no trailing slash)
+        const normalizedBase = ("/" + bucket.path.replace(/^\/+/, "")).replace(/\/$/, "") || "/";
         await crawlMerkleDag(
           bucket.index_hash,
-          "/" + bucket.path.replace(/^\/+/, ""), // Normalized virtual base,
+          normalizedBase,
           context,
           storageRoot
         );
