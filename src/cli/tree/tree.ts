@@ -25,8 +25,8 @@ export async function treeAction(uri: string, storageRoot: string) {
 
     // 1. Find the target Bucket
     const sortedBuckets = [...manifest.content.buckets].sort((a,b) => b.path.length - a.path.length);
-    const bucket = sortedBuckets.find(b => {
-      const bPath = normalizePath(b.path);
+    const bucket = sortedBuckets.find(bucket => {
+      const bPath = normalizePath(bucket.path);
       return bPath === "" || normalizedPath.startsWith(bPath);
     });
 

@@ -43,6 +43,7 @@ export async function ingestFolder(
         type: "directory",
         hash: child.hash,
         size: child.size,
+        count: child.count,
         modified: stats.mtime.toISOString(),
       });
       totalSize += child.size;
@@ -57,6 +58,7 @@ export async function ingestFolder(
         type: "file",
         hash: meta.hash,
         size: meta.size,
+        count: 1,
         mime_type: file.type,
         modified: stats.mtime.toISOString(),
       });
