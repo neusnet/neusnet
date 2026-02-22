@@ -2,13 +2,29 @@
  * Normalizes a protocol path to ensure it is relative and sanitized.
  * Removes ALL leading slashes to prevent absolute path traversal
  * and ensure uniform CID generation.
+ * Also converts backslashes to forward slashes for cross-platform consistency.
  *
  * @param path The raw path string
  * @returns The normalized path
  */
 export function normalizePath(path: string): string {
-  // Use regex to strip any number of leading slashes
-  return path.replace(/^\/+/, '');
+  if (!path) return '';
+  // Convert backslashes to forward slashes first, then strip leading slashes
+  return path.replace(/\\/g, '/').replace(/^\/+/, '');
+}
+
+/**
+ * Joins multiple path segments into a single protocol path using forward slashes.
+ * Ensures the result is normalized.
+ *
+ * @param parts The path segments to join
+ * @returns The joined and normalized protocol path
+ */
+export function joinProtocolPaths(...parts: string[]): string {
+  return parts
+    .map(p => p.replace(/\\/g, '/').replace(/^\/+/, '').replace(/\/+$/, ''))
+    .filter(Boolean)
+    .join('/');
 }
 
 /**
