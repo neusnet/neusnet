@@ -34,8 +34,8 @@ export function renderExplorer(
             --card: rgba(255, 255, 255, 0.03);
             --border: rgba(255, 255, 255, 0.08);
             --text: #e0e0e6;
-            --accent: #5d5dff;
-            --accent-glow: rgba(93, 93, 255, 0.3);
+            --accent: #00ffcc;
+            --accent-glow: rgba(0, 255, 204, 0.3);
         }
         .bc-link {
             color: inherit;
@@ -52,8 +52,8 @@ export function renderExplorer(
             padding: 40px 20px;
             background-color: var(--bg);
             background-image:
-                radial-gradient(circle at 20% 20%, rgba(93, 93, 255, 0.05) 0%, transparent 40%),
-                radial-gradient(circle at 80% 80%, rgba(200, 50, 255, 0.05) 0%, transparent 40%);
+                radial-gradient(circle at 20% 20%, rgba(0, 255, 204, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(0, 204, 255, 0.05) 0%, transparent 40%);
             color: var(--text);
             font-family: 'Outfit', sans-serif;
             min-height: 100vh;
@@ -178,6 +178,14 @@ export function renderExplorer(
             text-transform: uppercase;
             letter-spacing: 0.1em;
         }
+        .footer-info {
+            transition: all 0.3s ease;
+            cursor: default;
+        }
+        .footer-info:hover {
+            color: #fff;
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
         /* Search Bar Styles */
         .search-container {
             margin-bottom: 20px;
@@ -208,6 +216,20 @@ export function renderExplorer(
             transform: translateY(-50%);
             opacity: 0.3;
             pointer-events: none;
+        }
+        .miku-quote {
+            text-transform: none;
+            letter-spacing: normal;
+            font-style: italic;
+            color: rgba(0, 255, 204, 0.2);
+            margin-left: 10px;
+            transition: all 0.4s ease;
+            text-shadow: 0 0 8px rgba(0, 255, 204, 0.1);
+            cursor: default;
+        }
+        .miku-quote:hover {
+            color: rgba(0, 255, 204, 0.8);
+            text-shadow: 0 0 12px rgba(0, 255, 204, 0.5);
         }
     </style>
 </head>
@@ -268,7 +290,8 @@ export function renderExplorer(
       }).join("")}
         </div>
         <footer>
-            Node ID: ${domain} &bull; Neusnet v1.0-Alpha
+            <span class="footer-info">Node ID: ${domain} &bull; Neusnet v1.0-Alpha</span> &bull;
+            <span class="miku-quote">"The world might be hers, but Neusnet makes it yours."</span>
         </footer>
     </div>
 
