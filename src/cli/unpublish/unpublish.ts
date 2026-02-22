@@ -2,7 +2,7 @@ import { join } from "path";
 import { canonicalStringify, loadManifest } from "../../core/manifest";
 import { parseProtocolUri } from "../../core/resolve";
 import { getPoolPath, storeJsonAsBlob } from "../../core/storage";
-import { normalizePath, stripBucketPrefix } from "../../core/utils/paths";
+import { joinProtocolPath, normalizePath, stripBucketPrefix } from "../../core/utils/paths";
 import type { BucketIndex, DirectoryEntry } from "../../types";
 
 /**
@@ -131,7 +131,7 @@ async function prunePathFromIndex(
        return { hash: currentHash, size, count, modified: false };
     }
 
-    const nextPath = join(virtualPath, part);
+    const nextPath = joinProtocolPath(virtualPath, part);
     const result = await prunePathFromIndex(entry.hash, pathParts.slice(1), storageRoot, bucketId, nextPath);
 
     if (!result.modified) {
