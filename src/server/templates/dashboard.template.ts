@@ -136,7 +136,7 @@ export function renderDashboard(context: ServerContext): string {
             <h1>Neusnet</h1>
             <p style="margin-bottom: 40px;">
                 <span style="opacity: 0.6;">Protocol Node v1.0-Alpha</span>
-                <span class="miku-quote">"The world might be hers, but Neusnet makes it yours."</span>
+                <span class="miku-quote">"The world is hers, but she can give it to you."</span>
             </p>
 
             <div class="stats-grid">
