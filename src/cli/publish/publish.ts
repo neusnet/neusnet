@@ -5,6 +5,7 @@ import { canonicalStringify, createManifest, loadManifest } from "../../core/man
 import { getIgnoreList } from "../../core/utils/files";
 import { resolveIdentity } from "../../core/utils/id";
 import { resolvePrivateKey } from "../../core/utils/keys";
+import { joinProtocolPaths, normalizePath } from "../../core/utils/paths";
 import type { Bucket } from "../../types";
 
 /**
@@ -32,9 +33,9 @@ export async function publishAction(
 
   // 1. Calculate the final virtual mount path
   // Logic: We standardize to NO leading/trailing slashes for consistent lookups.
-  let mountPath = options.path.replace(/^\/+/, "").replace(/\/+$/, "");
+  let mountPath = normalizePath(options.path).replace(/\/+$/, "");
   if (options.bucket !== "root" && options.bucket !== "") {
-    mountPath = join(options.bucket, mountPath).replace(/\/+$/, "");
+    mountPath = joinProtocolPaths(options.bucket, mountPath);
   }
 
   console.log(`📡 Identity: ${domain}`);
