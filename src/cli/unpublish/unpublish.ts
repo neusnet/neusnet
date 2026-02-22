@@ -1,11 +1,13 @@
-import { calculateHash } from "../../core/hash";
+import { join } from "path";
 import { canonicalStringify, loadManifest } from "../../core/manifest";
-import { getPoolPath } from "../../core/storage";
-import type { BucketIndex } from "../../types";
 import { parseProtocolUri } from "../../core/resolve";
+import { getPoolPath, storeJsonAsBlob } from "../../core/storage";
+import { normalizePath, stripBucketPrefix } from "../../core/utils/paths";
+import type { BucketIndex, DirectoryEntry } from "../../types";
 
 /**
  * Unpublish a resource from the Neusnet node.
+ * Supports files and entire directory trees.
  *
  * @param uri - The URI of the resource to unpublish (e.g., neus://my.domain/photos/cat.jpg).
  * @param storageRoot - The root directory of the Neusnet storage.
@@ -15,56 +17,163 @@ export async function unpublishAction(
   uri: string,
   storageRoot: string
 ): Promise<boolean> {
-  // 1. Parse URI (e.g., neus://my.domain/photos/cat.jpg)
-  const { domain, virtualPath: targetPath } = parseProtocolUri(uri);
+  // 1. Parse URI
+  const { domain, virtualPath } = parseProtocolUri(uri);
+  const normalizedPath = normalizePath(virtualPath);
 
   console.log(`🗑️  Unpublishing ${uri}...`);
 
   // 2. Load Manifest
-  const manifestPath = `${storageRoot}/neusnet.manifest.json`;
+  const manifestPath = join(storageRoot, "neusnet.manifest.json");
   const manifest = await loadManifest(manifestPath, domain);
   if (!manifest) throw new Error("Manifest not found");
 
-  // 3. Identify and Update Bucket
-  const bucket = manifest.content.buckets.find(b => targetPath.startsWith(b.path));
-  if (!bucket) throw new Error("Path not found in any bucket");
-
-  // Load the current index from the pool
-  const index_hash = bucket.index_hash.replace("sha256:", "");
-  const indexPath = getPoolPath(index_hash, storageRoot);
-  const bucketIndex: BucketIndex = await Bun.file(indexPath).json();
-
-  // 4. Prune Files
-  // Filter out the exact file OR everything under the folder if targetPath is a dir
-  const relativeTargetPath = targetPath.slice(bucket.path.length).replace(/^\//, "");
-
-  const originalCount = bucketIndex.files.length;
-  bucketIndex.files = bucketIndex.files.filter(file => {
-    // Protocol Guard: Use strict comparison, no localeCompare
-    return file.path !== relativeTargetPath && !file.path.startsWith(relativeTargetPath + "/");
+  // 3. Find specific bucket (Longest Prefix Match)
+  const sortedBuckets = [...manifest.content.buckets].sort((a,b) => b.path.length - a.path.length);
+  const bucketIndexInManifest = sortedBuckets.findIndex(b => {
+    const bPath = normalizePath(b.path);
+    return bPath === "" || normalizedPath.startsWith(bPath);
   });
 
-  if (bucketIndex.files.length === originalCount) {
-    console.warn(`⚠️  Resource not found: ${targetPath}`);
-    return false; // Nothing was removed
+  if (bucketIndexInManifest === -1) {
+    console.error(`❌ Path not found in any bucket: ${virtualPath}`);
+    return false;
   }
 
-  // 5. Commit Changes
-  // Save new BucketIndex
-  const newIndexContent = JSON.stringify(bucketIndex);
-  const newIndexHash = await calculateHash(Buffer.from(newIndexContent));
-  const newIndexPath = getPoolPath(newIndexHash, storageRoot);
-  await Bun.write(newIndexPath, newIndexContent);
+  const bucket = sortedBuckets[bucketIndexInManifest]!;
 
-  // Update Bucket reference
-  bucket.index_hash = `sha256:${newIndexHash}`;
-  bucket.file_count = bucketIndex.files.length;
-  bucket.total_size = bucketIndex.files.reduce((acc, f) => acc + f.size, 0);
+  // 4. Prepare path parts for recursion
+  const pathParts = stripBucketPrefix(normalizedPath, bucket.path)
+    .split("/")
+    .filter(p => p !== "");
 
-  // Save updated manifest
-  const newManifestContent = canonicalStringify(manifest);
-  await Bun.write(manifestPath, newManifestContent);
+  if (pathParts.length === 0) {
+    // Edge Case: Unpublishing the bucket root itself.
+    // This removes the bucket from the manifest entirely.
+    console.log(`📦 Removing entire bucket [${bucket.id}] at ${bucket.path}`);
+    manifest.content.buckets = manifest.content.buckets.filter(b => b !== bucket);
+  } else {
+    // Recursive Pruning
+    const result = await prunePathFromIndex(bucket.index_hash, pathParts, storageRoot, bucket.id, bucket.path);
 
-  console.log(`✨ Successfully unpublished from manifest.`);
+    if (!result.modified) {
+      console.warn(`⚠️  Resource not found: ${virtualPath}`);
+      return false;
+    }
+
+    if (result.hash === null) {
+      // Index became empty, remove bucket
+      console.log(`📦 Bucket [${bucket.id}] became empty, removing from manifest.`);
+      manifest.content.buckets = manifest.content.buckets.filter(b => b !== bucket);
+    } else {
+      // Update bucket pointer
+      bucket.index_hash = result.hash;
+      bucket.total_size = result.size;
+      bucket.file_count = result.count;
+    }
+  }
+
+  // 5. Commit Manifest
+  manifest.content.metadata.updated = new Date().toISOString();
+  manifest.content.metadata.timestamp = Math.floor(Date.now() / 1000);
+
+  // Note: Standard practice is to re-sign here, but our current manifest system
+  // expects the caller to handle signing if needed. For now, we write the updated JSON.
+  await Bun.write(manifestPath, canonicalStringify(manifest));
+
+  console.log(`✨ Successfully removed ${virtualPath} from manifest.`);
   return true;
+}
+
+/**
+ * Recursively traverses the Merkle-DAG to remove a target entry.
+ */
+async function prunePathFromIndex(
+  currentHash: string,
+  pathParts: string[],
+  storageRoot: string,
+  bucketId: string,
+  virtualPath: string
+): Promise<{ hash: string | null; size: number; count: number; modified: boolean }> {
+  const [_, expectedHash] = currentHash.split(":");
+  const indexPath = getPoolPath(expectedHash!, storageRoot);
+  const indexFile = Bun.file(indexPath);
+  if (!(await indexFile.exists())) {
+    throw new Error(`Corrupt DAG: Index ${currentHash} missing from pool.`);
+  }
+
+  const index: BucketIndex = await indexFile.json();
+  const part = pathParts[0];
+
+  if (!part) {
+     const { size, count } = sumEntries(index.entries);
+     return { hash: currentHash, size, count, modified: false };
+  }
+
+  const isTarget = pathParts.length === 1;
+
+  const entryIndex = index.entries.findIndex(e => e.name === part);
+  if (entryIndex === -1) {
+    const { size, count } = sumEntries(index.entries);
+    return { hash: currentHash, size, count, modified: false };
+  }
+
+  const entry = index.entries[entryIndex]!;
+
+  if (isTarget) {
+    // TARGET FOUND: Remove it
+    index.entries.splice(entryIndex, 1);
+  } else {
+    // RECURSE DEEPER
+    if (entry.type !== "directory") {
+       // Target path points deeper, but we hit a file
+       const { size, count } = sumEntries(index.entries);
+       return { hash: currentHash, size, count, modified: false };
+    }
+
+    const nextPath = join(virtualPath, part);
+    const result = await prunePathFromIndex(entry.hash, pathParts.slice(1), storageRoot, bucketId, nextPath);
+
+    if (!result.modified) {
+      const { size, count } = sumEntries(index.entries);
+      return { hash: currentHash, size, count, modified: false };
+    }
+
+    if (result.hash === null) {
+      // Sub-directory became empty, drop its entry
+      index.entries.splice(entryIndex, 1);
+    } else {
+      // Update entry with new Merkle state
+      index.entries[entryIndex] = {
+        ...entry,
+        hash: result.hash,
+        size: result.size,
+        count: result.count,
+        modified: new Date().toISOString()
+      };
+    }
+  }
+
+  // Final check: Did this index become empty?
+  if (index.entries.length === 0) {
+    return { hash: null, size: 0, count: 0, modified: true };
+  }
+
+  // Re-save updated Index BLOB
+  const newHash = await storeJsonAsBlob(index, storageRoot);
+  const { size, count } = sumEntries(index.entries);
+  return { hash: newHash, size, count, modified: true };
+}
+
+/**
+ * Utility to calculate recursive totals for an index level.
+ */
+function sumEntries(entries: DirectoryEntry[]): { size: number; count: number } {
+  return entries.reduce(
+    (acc, e) => ({
+      size: acc.size + e.size,
+      count: acc.count + e.count
+    }),
+    { size: 0, count: 0 }
+  );
 }
