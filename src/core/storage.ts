@@ -1,4 +1,4 @@
-import { copyFile, mkdir, stat } from 'fs/promises';
+import { copyFile, mkdir } from 'fs/promises';
 import { dirname, join } from 'path';
 import type { FileMetadata } from '../types';
 import { calculateFileHash, calculateHash } from './hash';
@@ -56,7 +56,7 @@ export async function storeContent(
   await mkdir(dirname(poolPath), { recursive: true });
   await copyFile(filePath, poolPath);
 
-  const stats = await stat(filePath);
+  const stats = await Bun.file(filePath).stat();
 
   return {
     path: virtualPath,
