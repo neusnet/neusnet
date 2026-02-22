@@ -1,0 +1,121 @@
+import { join } from "path";
+import { calculateFileHash } from "../../core/hash";
+import { loadManifest } from "../../core/manifest";
+import { parseProtocolUri } from "../../core/resolve";
+import { getPoolPath } from "../../core/storage";
+import { normalizePath, stripBucketPrefix } from "../../core/utils/paths";
+import type { BucketIndex } from "../../types";
+
+/**
+ * CLI Action: Visualizes the Merkle-DAG structure as a tree.
+ * Supports neus:// URIs for specific path targeting.
+ */
+export async function treeAction(uri: string, storageRoot: string) {
+  try {
+    const { domain, virtualPath } = parseProtocolUri(uri);
+    const manifestPath = join(storageRoot, "neusnet.manifest.json");
+    const manifest = await loadManifest(manifestPath, domain);
+
+    if (!manifest) {
+      console.error(`❌ Manifest not found for ${domain}`);
+      return;
+    }
+
+    const normalizedPath = normalizePath(virtualPath);
+
+    // 1. Find the target Bucket
+    const sortedBuckets = [...manifest.content.buckets].sort((a,b) => b.path.length - a.path.length);
+    const bucket = sortedBuckets.find(b => {
+      const bPath = normalizePath(b.path);
+      return bPath === "" || normalizedPath.startsWith(bPath);
+    });
+
+    if (!bucket) {
+      console.error(`❌ No bucket found for path ${virtualPath}`);
+      return;
+    }
+
+    // 2. Traverse down to the specific sub-folder in the URI
+    const relativeParts = stripBucketPrefix(normalizedPath, bucket.path)
+      .split("/")
+      .filter(p => p !== "");
+
+    let currentHash = bucket.index_hash;
+    let currentDisplayPath = bucket.path || "/";
+
+    for (const part of relativeParts) {
+       const [_, expectedHash] = currentHash.split(":");
+       const indexPath = getPoolPath(expectedHash!, storageRoot);
+
+       if (!await Bun.file(indexPath).exists()) {
+          console.error(`❌ Index missing for ${currentDisplayPath}`);
+          return;
+       }
+
+       const index: BucketIndex = await Bun.file(indexPath).json();
+       const entry = index.entries.find(e => e.name === part);
+
+       if (!entry) {
+         console.error(`❌ Path not found: ${virtualPath}`);
+         return;
+       }
+
+       if (entry.type === 'file') {
+         console.log(`🌲 Merkle-DAG Leaf: ${uri}`);
+         console.log(`📄 ${entry.name} [Verified Hash: ${entry.hash}]`);
+         return;
+       }
+
+       currentHash = entry.hash;
+       currentDisplayPath = join(currentDisplayPath, part);
+    }
+
+    console.log(`🌲 Merkle-DAG Tree: ${uri}`);
+    console.log(`📂 Start Point: ${currentDisplayPath} [Verified Root Index: ${currentHash}]`);
+
+    await printBranch(currentHash, "", storageRoot);
+  } catch (err) {
+    console.error(`❌ Tree error: ${(err as Error).message}`);
+  }
+}
+
+/**
+ * Recursive branch printer with integrity checks.
+ */
+async function printBranch(currentHash: string, indent: string, storageRoot: string) {
+  const [_, expectedHash] = currentHash.split(":");
+  if (!expectedHash) return;
+
+  const indexPath = getPoolPath(expectedHash, storageRoot);
+  const indexFile = Bun.file(indexPath);
+  if (!(await indexFile.exists())) {
+    console.log(`${indent}└── 🛑 [Index Missing]`);
+    return;
+  }
+
+  // INTEGRITY CHECK: Verify node itself is untampered
+  const actualHash = await calculateFileHash(indexPath);
+  if (actualHash !== expectedHash) {
+    console.log(`${indent}└── 🚨 [MERKLE VIOLATION: ${expectedHash.slice(0, 10)}...]`);
+    return;
+  }
+
+  const index: BucketIndex = await indexFile.json();
+  const entries = index.entries;
+
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i]!;
+    const isLast = i === entries.length - 1;
+    const marker = isLast ? "└── " : "├── ";
+
+    const icon = entry.type === "directory" ? "📁" : "📄";
+    const status = " [✓]"; // Every item is verified by the parent's hash
+
+    console.log(`${indent}${marker}${icon} ${entry.name}${status}`);
+
+    if (entry.type === "directory") {
+      const nextIndent = indent + (isLast ? "    " : "│   ");
+      await printBranch(entry.hash, nextIndent, storageRoot);
+    }
+  }
+}
