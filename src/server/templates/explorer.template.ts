@@ -291,7 +291,7 @@ export function renderExplorer(
         </div>
         <footer>
             <span class="footer-info">Node ID: ${domain} &bull; Neusnet v1.0-Alpha</span> &bull;
-            <span class="miku-quote">"The world might be hers, but Neusnet makes it yours."</span>
+            <span class="miku-quote">"The world is hers, but she can give it to you."</span>
         </footer>
     </div>
 
