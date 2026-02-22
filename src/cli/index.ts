@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
 import { Command } from "commander";
+import { readFileSync } from "fs";
+import { join } from "path";
 import { expandTilde, loadProjectEnv } from "../core/config";
 
 // 1. Load the environment context (Project .env > Global Config)
@@ -7,10 +9,28 @@ loadProjectEnv();
 
 const program = new Command();
 
+/**
+ * Returns the Neusnet ASCII logo in teal.
+ */
+function getLogo() {
+  // Find the logo relative to this script's directory (up two levels from src/cli)
+  const logoPath = join(import.meta.dir, "assets/banner.txt");
+  try {
+    const logo = readFileSync(logoPath, "utf8");
+    const teal = "\x1b[38;5;30m"; // True Teal in 256-color palettes
+    const reset = "\x1b[0m";
+    return `${teal}${logo}${reset}\n`;
+  } catch (err) {
+    return "";
+  }
+}
+
+// 2. Configure Program
 program
   .name("neus")
   .description("Neusnet CLI")
-  .version("0.0.1-alpha");
+  .version("0.0.1-alpha")
+  .addHelpText('before', getLogo());
 
 program
   .command("init")

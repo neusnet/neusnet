@@ -1,0 +1,2 @@
+ASCII font: Isometric1
+Border char: ▒ (Medium Shade \u2592)
