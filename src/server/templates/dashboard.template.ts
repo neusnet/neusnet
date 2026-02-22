@@ -20,8 +20,8 @@ export function renderDashboard(context: ServerContext): string {
             --card: rgba(255, 255, 255, 0.03);
             --border: rgba(255, 255, 255, 0.08);
             --text: #e0e0e6;
-            --accent: #5d5dff;
-            --accent-glow: rgba(93, 93, 255, 0.3);
+            --accent: #00ffcc;
+            --accent-glow: rgba(0, 255, 204, 0.3);
         }
         body {
             margin: 0;
@@ -54,7 +54,7 @@ export function renderDashboard(context: ServerContext): string {
             font-size: 3rem;
             margin: 0 0 10px 0;
             letter-spacing: -0.04em;
-            background: linear-gradient(135deg, #fff 0%, #a0a0ff 100%);
+            background: linear-gradient(135deg, #fff 0%, var(--accent) 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
@@ -87,6 +87,8 @@ export function renderDashboard(context: ServerContext): string {
             font-size: 1.5rem;
             font-weight: 600;
             display: block;
+            color: var(--accent);
+            text-shadow: 0 0 10px rgba(0, 255, 204, 0.2);
         }
         .stat-label {
             font-size: 0.8rem;
@@ -95,19 +97,35 @@ export function renderDashboard(context: ServerContext): string {
         }
         .btn {
             display: block;
-            background: var(--accent);
-            color: white;
+            background: linear-gradient(135deg, #00ffcc 0%, #00ccff 100%);
+            color: #050505;
             text-decoration: none;
             padding: 18px 32px;
             border-radius: 16px;
-            font-weight: 600;
+            font-weight: 700;
             transition: all 0.3s ease;
-            box-shadow: 0 10px 20px var(--accent-glow);
+            box-shadow: 0 10px 25px rgba(0, 255, 204, 0.2);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
         }
         .btn:hover {
             transform: translateY(-2px);
-            box-shadow: 0 15px 30px var(--accent-glow);
+            box-shadow: 0 15px 35px rgba(0, 255, 204, 0.4);
             filter: brightness(1.1);
+        }
+        .miku-quote {
+            font-size: 0.85em;
+            font-style: italic;
+            color: rgba(0, 255, 204, 0.4);
+            display: block;
+            margin-top: 12px;
+            transition: all 0.4s ease;
+            text-shadow: 0 0 8px rgba(0, 255, 204, 0.25);
+            cursor: default;
+        }
+        .miku-quote:hover {
+            color: rgba(0, 255, 204, 0.8);
+            text-shadow: 0 0 12px rgba(0, 255, 204, 0.5);
         }
     </style>
 </head>
@@ -116,7 +134,10 @@ export function renderDashboard(context: ServerContext): string {
         <div class="card">
             <div class="status-badge">Node Status: Active</div>
             <h1>Neusnet</h1>
-            <p style="opacity: 0.6; margin-bottom: 40px;">Protocol Node v1.0-Alpha</p>
+            <p style="margin-bottom: 40px;">
+                <span style="opacity: 0.6;">Protocol Node v1.0-Alpha</span>
+                <span class="miku-quote">"The world might be hers, but Neusnet makes it yours."</span>
+            </p>
 
             <div class="stats-grid">
                 <div class="stat-item">
