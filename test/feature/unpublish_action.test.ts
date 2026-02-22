@@ -24,6 +24,7 @@ describe("CLI Unpublish Action", () => {
     await writeFile(join(imgDir, "miku.png"), "leek");
     await writeFile(join(imgDir, "rin.png"), "orange");
 
+    process.env.NEUS_DOMAIN = TEST_DOMAIN;
     await publishAction(SOURCE_DIR, {
       bucket: "root",
       path: "/",
@@ -38,8 +39,8 @@ describe("CLI Unpublish Action", () => {
   });
 
   it("should remove a single file from the manifest", async () => {
-    const uri = `neus://${TEST_DOMAIN}/index.html`;
-    const result = await unpublishAction(uri, TEST_STORAGE);
+    const path = `index.html`;
+    const result = await unpublishAction(path, TEST_STORAGE);
 
     expect(result).toBe(true);
 
@@ -59,8 +60,8 @@ describe("CLI Unpublish Action", () => {
   });
 
   it("should remove an entire directory recursiveley", async () => {
-    const uri = `neus://${TEST_DOMAIN}/images`;
-    const result = await unpublishAction(uri, TEST_STORAGE);
+    const path = `images`;
+    const result = await unpublishAction(path, TEST_STORAGE);
 
     expect(result).toBe(true);
 
@@ -77,8 +78,8 @@ describe("CLI Unpublish Action", () => {
   });
 
   it("should remove a file inside a nested directory", async () => {
-    const uri = `neus://${TEST_DOMAIN}/images/miku.png`;
-    const result = await unpublishAction(uri, TEST_STORAGE);
+    const path = `images/miku.png`;
+    const result = await unpublishAction(path, TEST_STORAGE);
 
     expect(result).toBe(true);
 
@@ -99,16 +100,16 @@ describe("CLI Unpublish Action", () => {
   });
 
   it("should return false if the resource does not exist", async () => {
-    const uri = `neus://${TEST_DOMAIN}/non-existent.txt`;
-    const result = await unpublishAction(uri, TEST_STORAGE);
+    const path = `non-existent.txt`;
+    const result = await unpublishAction(path, TEST_STORAGE);
     expect(result).toBe(false);
   });
 
   it("should persist the bucket as empty if all contents are unpublished", async () => {
     // 1. Remove images
-    await unpublishAction(`neus://${TEST_DOMAIN}/images`, TEST_STORAGE);
+    await unpublishAction(`images`, TEST_STORAGE);
     // 2. Remove index.html
-    await unpublishAction(`neus://${TEST_DOMAIN}/index.html`, TEST_STORAGE);
+    await unpublishAction(`index.html`, TEST_STORAGE);
 
     const manifest = JSON.parse(await readFile(join(TEST_STORAGE, "neusnet.manifest.json"), "utf-8"));
     expect(manifest.content.buckets.length).toBe(1);
@@ -116,8 +117,8 @@ describe("CLI Unpublish Action", () => {
   });
 
   it("should remove the entire bucket if root path is unpublished", async () => {
-    const uri = `neus://${TEST_DOMAIN}/`;
-    const result = await unpublishAction(uri, TEST_STORAGE);
+    const path = `/`;
+    const result = await unpublishAction(path, TEST_STORAGE);
 
     expect(result).toBe(true);
     const manifest = JSON.parse(await readFile(join(TEST_STORAGE, "neusnet.manifest.json"), "utf-8"));
