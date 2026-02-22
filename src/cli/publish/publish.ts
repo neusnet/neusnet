@@ -30,10 +30,11 @@ export async function publishAction(
   const publicKeyHex = Buffer.from(publicKey).toString('hex');
   const ignoreList = await getIgnoreList();
 
-  let mountPath = options.path.replace(/^\/+/, "");
-  if (options.bucket !== "root") {
-    // Prefix with bucket ID if it's not the root bucket
-    mountPath = join(options.bucket, mountPath);
+  // 1. Calculate the final virtual mount path
+  // Logic: We standardize to NO leading/trailing slashes for consistent lookups.
+  let mountPath = options.path.replace(/^\/+/, "").replace(/\/+$/, "");
+  if (options.bucket !== "root" && options.bucket !== "") {
+    mountPath = join(options.bucket, mountPath).replace(/\/+$/, "");
   }
 
   console.log(`📡 Identity: ${domain}`);
@@ -45,14 +46,14 @@ export async function publishAction(
 
   // 3. RECURSIVE INGESTION: Kicks off the Merkle-DAG build
   console.log(`📂 Ingesting folder: ${folder}...`);
-  const result = await ingestFolder(folder, options.bucket, options.storageRoot, options.path, ignoreList);
+  const result = await ingestFolder(folder, options.bucket, options.storageRoot, mountPath, ignoreList);
 
   // 4. Update Bucket List
   // Logic: A bucket is identified by both its ID AND its virtual path.
   // This allows multiple folders (e.g., /Indie and /Vocaloid) to coexist
   // under the same logical bucket ID (e.g., 'music') without overriding each other.
   const otherBuckets = oldManifest?.content.buckets.filter(bucket =>
-    !(bucket.id === options.bucket && bucket.path === options.path)
+    !(bucket.id === options.bucket && bucket.path === mountPath)
   ) || [];
 
   const newBucket: Bucket = {
