@@ -9,8 +9,10 @@
  */
 export function normalizePath(path: string): string {
   if (!path) return '';
-  // Convert backslashes to forward slashes first, then strip leading slashes
-  return path.replace(/\\/g, '/').replace(/^\/+/, '');
+  // Convert backslashes to forward slashes, strip leading and trailing slashes
+  return path.replace(/\\/g, '/')
+             .replace(/^\/+/, '')
+             .replace(/\/+$/, '');
 }
 
 /**
@@ -67,9 +69,13 @@ export function stripBucketPrefix(path: string, prefix: string): string {
 
   if (cleanPrefix === '') return cleanPath; // Root bucket case
 
-  if (cleanPath.startsWith(cleanPrefix)) {
-    // Remove prefix plus any remaining leading slashes
-    return normalizePath(cleanPath.slice(cleanPrefix.length));
+  if (cleanPath === cleanPrefix) {
+    return "";
+  }
+
+  const prefixWithSlash = cleanPrefix + "/";
+  if (cleanPath.startsWith(prefixWithSlash)) {
+    return normalizePath(cleanPath.slice(prefixWithSlash.length));
   }
 
   return cleanPath;
@@ -98,8 +104,13 @@ export function getCanonicalPath(virtualPath: string): string {
  * @returns The virtual path
  */
 export function getVirtualPathFromUri(url: URL): string {
-  let virtualPath = (url.pathname + url.hash).replace(/^\/neus/, "");
-  if (virtualPath === "") virtualPath = "/";
+  let virtualPath = (url.pathname + url.hash);
+  if (virtualPath === "/neus") {
+    virtualPath = "/";
+  } else if (virtualPath.startsWith("/neus/")) {
+    virtualPath = virtualPath.slice(5); 
+  }
 
-  return virtualPath;
+  const decoded = decodeURIComponent(virtualPath);
+  return (decoded === "" || decoded === "/") ? "/" : decoded;
 }

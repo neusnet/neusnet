@@ -2,7 +2,7 @@ import type { BucketIndex, FileMetadata, Manifest, ServerContext } from "../type
 import { calculateFileHash } from "./hash";
 import { getPoolPath } from "./storage";
 import { walkDir } from "./utils/files";
-import { ensureTrailingSlash, joinProtocolPaths, normalizePath, stripBucketPrefix } from "./utils/paths";
+import { ensureTrailingSlash, getVirtualPathFromUri, joinProtocolPaths, normalizePath, stripBucketPrefix } from "./utils/paths";
 
 /**
  * Resolves a protocol path (e.g., /music/song.mp3) to its file metadata
@@ -27,7 +27,7 @@ export async function resolveProtocolPath(
 
   const bucket = sortedBuckets.find(bucket => {
     const bucketPath = normalizePath(bucket.path);
-    return bucketPath === "" || normalizedPath.startsWith(bucketPath);
+    return bucketPath === "" || normalizedPath === bucketPath || normalizedPath.startsWith(bucketPath + "/");
   });
 
   if (!bucket) return null;
@@ -128,7 +128,7 @@ export async function resolveProtocolPrefix(
     }
     // Case B: Deep Search (e.g. searching "/docs/api" while bucket is at "/docs")
     // We first traverse to the specific sub-folder, then walk it.
-    else if(normalizedSearchPath.startsWith(normalizedBucketPath)) {
+    else if(normalizedSearchPath === normalizedBucketPath || normalizedSearchPath.startsWith(normalizedBucketPath + "/")) {
       const relativePath = stripBucketPrefix(normalizedSearchPath, normalizedBucketPath);
       const parts = relativePath.split("/").filter(part => part !== "");
 
@@ -200,7 +200,7 @@ export function parseProtocolUri(uri: string): { domain: string, virtualPath: st
 
   // 2. Combine pathname and hash to recapture anything after a '#'
   // In the Neusnet protocol, everything after the domain is part of the path.
-  const virtualPath = decodeURIComponent(url.pathname + url.hash);
+  const virtualPath = getVirtualPathFromUri(url);
 
   return { domain, virtualPath };
 }

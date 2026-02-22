@@ -27,10 +27,26 @@ export async function treeAction(uri: string, storageRoot: string) {
     const sortedBuckets = [...manifest.content.buckets].sort((a,b) => b.path.length - a.path.length);
     const bucket = sortedBuckets.find(bucket => {
       const bPath = normalizePath(bucket.path);
-      return bPath === "" || normalizedPath.startsWith(bPath);
+      return bPath === "" || normalizedPath === bPath || normalizedPath.startsWith(bPath + "/");
     });
 
     if (!bucket) {
+      // VIRTUAL PATH SUPPORT: If we are at a path ABOVE buckets (e.g. /music/ but buckets are /music/Indie)
+      // Check if any buckets are children of our current search path.
+      const children = manifest.content.buckets.filter(b => {
+        const bPath = normalizePath(b.path);
+        return bPath.startsWith(normalizedPath + "/");
+      });
+
+      if (children.length > 0) {
+        console.log(`🌲 Merkle-DAG Virtual Root: ${uri}`);
+        console.log(`📂 Path: ${virtualPath} (Stitched view from manifest)`);
+        for (const b of children) {
+          console.log(`└── 📦 Bucket: ${b.path || '/'} [ID: ${b.id}]`);
+        }
+        return;
+      }
+
       console.error(`❌ No bucket found for path ${virtualPath}`);
       return;
     }
