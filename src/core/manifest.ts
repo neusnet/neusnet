@@ -107,7 +107,7 @@ export function createBucketPointer(
     path: draft.path,
     description: draft.description,
     total_size: index.entries.reduce((acc, f) => acc + f.size, 0),
-    file_count: index.entries.length,
+    file_count: index.entries.reduce((acc, f) => acc + f.count, 0),
     index_hash: index_hash,
   }
 }

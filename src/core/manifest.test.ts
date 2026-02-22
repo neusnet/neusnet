@@ -20,6 +20,7 @@ describe("Manifest System", () => {
           hash: "sha256:abc", // The file content hash
           size: 100,
           mime_type: "text/markdown",
+          count: 1,
           modified: new Date().toISOString()
         }
       ]
@@ -34,6 +35,7 @@ describe("Manifest System", () => {
         type: "directory",
         hash: docsDirectoryHash, // Points to the docsIndex blob
         size: 100, // Recursive size of the folder
+        count: 1,
         modified: new Date().toISOString()
       },
       {
@@ -42,6 +44,7 @@ describe("Manifest System", () => {
         hash: "sha256:123",
         size: 200,
         mime_type: "text/markdown",
+        count: 1,
         modified: new Date().toISOString()
       }
     ];
