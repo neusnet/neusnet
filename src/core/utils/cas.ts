@@ -4,9 +4,10 @@
  * This module handles the storage of files in a content-addressable manner.
  */
 
-import { join, relative } from "path";
+import { relative } from "path";
 import type { FileMetadata, PublishOptions } from "../../types";
 import { storeContent } from "../storage";
+import { joinProtocolPaths } from "./paths";
 
 /**
  * Processes the content-addressable storage by hashing and storing the files.
@@ -28,7 +29,7 @@ export async function processCAS(
     // Construct the virtual protocol path (ensuring no leading /)
     // It uses options.path to prefix the files within the bucket
     let pathPrefix = (options.path || "");
-    const virtualPath = join(pathPrefix, relativePath).replace(/^\/+/, "");
+    const virtualPath = joinProtocolPaths(pathPrefix, relativePath);
 
     console.log(`  ▲ ${virtualPath}`);
 
