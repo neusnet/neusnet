@@ -1,13 +1,13 @@
+import { resolveTxt } from "dns/promises";
 import { existsSync } from "fs";
 import { mkdir } from "fs/promises";
 import { dirname, join, relative } from "path";
-import { resolveTxt } from "dns/promises";
 import { verifySignature } from "../../core/keys";
 import { canonicalStringify } from "../../core/manifest";
 import { parseProtocolUri, resolveProtocolPath, resolveProtocolPrefix } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
 import { normalizePath } from "../../core/utils/paths";
-import type { Manifest, FileMetadata } from "../../types";
+import type { FileMetadata, Manifest } from "../../types";
 
 /**
  * Transfers a resource from a remote Neusnet node to the local filesystem.
