@@ -1,7 +1,7 @@
-import { join } from "path";
 import type { BucketIndex, FileMetadata } from "../../types";
 import { calculateFileHash } from "../hash";
 import { getPoolPath } from "../storage";
+import { joinProtocolPaths } from "./paths";
 
 /**
  * Reads NEUSNET_IGNORE from env and returns a Set of normalized ignore patterns.
@@ -47,7 +47,7 @@ export async function walkDir(
   const index: BucketIndex = await indexFile.json();
 
   for (const entry of index.entries) {
-    const entryPath = join(currentVirtualPath, entry.name);
+    const entryPath = joinProtocolPaths(currentVirtualPath, entry.name);
     if (entry.type === "file") {
       results.push({
         meta: {
