@@ -23,12 +23,20 @@ export interface FileMetadata {
  * where every asset is just a blob identified by a hash.
  */
 export interface DirectoryEntry {
-  name: string; // the name of the file or directory
-  type: 'file' | 'directory'; // file or directory
-  hash: string; // sha256:...
+  /** Name of the entry (e.g., "vacation.jpg" or "photos") */
+  name: string;
+  /** Whether the entry is a file or another directory index */
+  type: 'file' | 'directory';
+  /** Content hash of the file or the DirectoryIndex blob for subdirectories */
+  hash: string;
+  /** Size in bytes (for directories, this is the recursive size) */
   size: number;
-  mime_type?: string; // only for files
-  modified: string; // ISO 8601 timestamp
+  /** Number of files contained within (1 for files, recursive sum for directories) */
+  count: number;
+  /** Standard MIME type (only for files) */
+  mime_type?: string;
+  /** ISO 8601 modification timestamp */
+  modified: string;
 }
 
 /**
