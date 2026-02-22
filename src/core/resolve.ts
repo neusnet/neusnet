@@ -1,8 +1,9 @@
 import { join } from "path";
 import type { BucketIndex, FileMetadata, Manifest, ServerContext } from "../types";
+import { calculateFileHash } from "./hash";
 import { getPoolPath } from "./storage";
 import { walkDir } from "./utils/files";
-import { compareProtocolStrings, ensureTrailingSlash, normalizePath, stripBucketPrefix } from "./utils/paths";
+import { ensureTrailingSlash, normalizePath, stripBucketPrefix } from "./utils/paths";
 
 /**
  * Resolves a protocol path (e.g., /music/song.mp3) to its file metadata
@@ -22,8 +23,14 @@ export async function resolveProtocolPath(
   if (normalizedPath === "") return null;
 
   // 1. Find the starting bucket (closest match)
-  const sortedBuckets = [...manifest.content.buckets].sort((a,b) => compareProtocolStrings(a.path, b.path));
-  const bucket = sortedBuckets.find(bucket => normalizedPath.startsWith(bucket.path));
+  // Logic: Sort by path length descending to find the longest (most specific) prefix match.
+  const sortedBuckets = [...manifest.content.buckets].sort((a,b) => b.path.length - a.path.length);
+
+  const bucket = sortedBuckets.find(bucket => {
+    const bucketPath = normalizePath(bucket.path);
+    return bucketPath === "" || normalizedPath.startsWith(bucketPath);
+  });
+
   if (!bucket) return null;
 
   // 2. Initial state: start at the bucket's root index
@@ -56,10 +63,17 @@ async function levelTraversal(
   for (let i = 0; i < pathParts.length; i++) {
     const part = pathParts[i];
     const isLastPart = (i === pathParts.length - 1);
-    const [_, hash] = currentHash.split(":");
-    const indexPath = getPoolPath(hash!, storageRoot);
+    const [_, expectedHash] = currentHash.split(":");
+    const indexPath = getPoolPath(expectedHash!, storageRoot);
     const indexFile = Bun.file(indexPath);
     if (!(await indexFile.exists())) return null;
+
+    // MERKLE INTEGRITY CHECK: Verify blob matches its content hash
+    const actualHash = await calculateFileHash(indexPath);
+    if (actualHash !== expectedHash) {
+      console.error(`🚨 Merkle Integrity Violation: Expected ${expectedHash}, got ${actualHash}`);
+      return null;
+    }
 
     const index: BucketIndex = await indexFile.json();
     const entry = index.entries.find(entry => entry.name === part);
@@ -208,9 +222,19 @@ export async function crawlMerkleDag(
   context: ServerContext,
   storageRoot: string
 ): Promise<void> {
-  const [_, hash] = currentHash.split(":");
-  const indexPath = getPoolPath(hash!, storageRoot);
-  const index: BucketIndex = await Bun.file(indexPath).json();
+  const [_, expectedHash] = currentHash.split(":");
+  const indexPath = getPoolPath(expectedHash!, storageRoot);
+  const indexFile = Bun.file(indexPath);
+  if (!(await indexFile.exists())) return;
+
+  // MERKLE INTEGRITY CHECK: Verify blob matches its content hash
+  const actualHash = await calculateFileHash(indexPath);
+  if (actualHash !== expectedHash) {
+    console.warn(`🚨 Merkle Integrity Violation in Context Build: Expected ${expectedHash}, got ${actualHash}`);
+    return;
+  }
+
+  const index: BucketIndex = await indexFile.json();
   // Root-level directory track
   if (!context.directories.has(virtualPath)) {
     context.directories.set(virtualPath, new Set());
