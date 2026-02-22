@@ -121,22 +121,6 @@ export async function handleGatewayRequest(
       return new Response(html, { headers: { "Content-Type": "text/html" } });
     }
 
-    // 4. Implement the Unpublish Route (New!)
-    if (url.pathname === "/neus/unpublish" && request.method === "DELETE") {
-      try {
-        const { uri } = (await request.json()) as { uri: string };
-        const { unpublishAction } = await import("../cli/unpublish/unpublish");
-
-        const success = await unpublishAction(uri, storageRoot);
-
-        return success
-          ? new Response("OK", { status: 200 })
-          : new Response("Resource not found", { status: 404 });
-      } catch (err) {
-        return new Response((err as Error).message, { status: 500 });
-      }
-    }
-
   }
 
   return null;
