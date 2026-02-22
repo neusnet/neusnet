@@ -1,6 +1,5 @@
 import { join } from "path";
 import { canonicalStringify, loadManifest } from "../../core/manifest";
-import { parseProtocolUri } from "../../core/resolve";
 import { getPoolPath, storeJsonAsBlob } from "../../core/storage";
 import { joinProtocolPaths, normalizePath, stripBucketPrefix } from "../../core/utils/paths";
 import type { BucketIndex, DirectoryEntry } from "../../types";
@@ -9,19 +8,18 @@ import type { BucketIndex, DirectoryEntry } from "../../types";
  * Unpublish a resource from the Neusnet node.
  * Supports files and entire directory trees.
  *
- * @param uri - The URI of the resource to unpublish (e.g., neus://my.domain/photos/cat.jpg).
+ * @param virtualPath - The virtual path of the resource to remove (e.g. root/docs/readme.md).
  * @param storageRoot - The root directory of the Neusnet storage.
  * @returns True if the resource was unpublished, false otherwise.
  */
 export async function unpublishAction(
-  uri: string,
+  virtualPath: string,
   storageRoot: string
 ): Promise<boolean> {
-  // 1. Parse URI
-  const { domain, virtualPath } = parseProtocolUri(uri);
+  const domain = process.env.NEUS_DOMAIN || "localhost";
   const normalizedPath = normalizePath(virtualPath);
 
-  console.log(`🗑️  Unpublishing ${uri}...`);
+  console.log(`🗑️  Unpublishing ${normalizedPath}...`);
 
   // 2. Load Manifest
   const manifestPath = join(storageRoot, "neusnet.manifest.json");
