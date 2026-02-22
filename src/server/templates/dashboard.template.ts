@@ -134,10 +134,10 @@ export function renderDashboard(context: ServerContext): string {
         <div class="card">
             <div class="status-badge">Node Status: Active</div>
             <h1>Neusnet</h1>
-            <p style="margin-bottom: 40px;">
-                <span style="opacity: 0.6;">Protocol Node v1.0-Alpha</span>
-                <span class="miku-quote">"The world is hers, but she can give it to you."</span>
-            </p>
+            <div style="margin-bottom: 40px;">
+                <span class="miku-quote" style="margin-top: 0;">"The world is hers, but she can give it to you."</span>
+                <span style="opacity: 0.6; font-size: 0.85rem; display: block; margin-top: 32px;">Protocol Node v1.0-Alpha</span>
+            </div>
 
             <div class="stats-grid">
                 <div class="stat-item">
