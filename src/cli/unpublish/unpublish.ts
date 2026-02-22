@@ -154,12 +154,7 @@ async function prunePathFromIndex(
     }
   }
 
-  // Final check: Did this index become empty?
-  if (index.entries.length === 0) {
-    return { hash: null, size: 0, count: 0, modified: true };
-  }
-
-  // Re-save updated Index BLOB
+  // Re-save updated Index BLOB (even if empty)
   const newHash = await storeJsonAsBlob(index, storageRoot);
   const { size, count } = sumEntries(index.entries);
   return { hash: newHash, size, count, modified: true };
