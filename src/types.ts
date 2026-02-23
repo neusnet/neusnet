@@ -54,6 +54,7 @@ export interface Bucket {
  * Format: "sha256:..."
  */
   index_hash: string;
+  updated?: string;
 }
 
 /**

@@ -1,0 +1,108 @@
+import { existsSync } from "fs";
+import type { BucketIndex, DirectoryEntry } from "../types";
+import { getPoolPath, storeJsonAsBlob } from "./storage";
+
+/**
+ * Injects a new content hash into an existing Merkle-DAG.
+ *
+ * @param rootHash The current root hash of the bucket/node
+ * @param subPath The relative path within the DAG where the new node should be placed
+ * @param newNodeHash The hash of the new content/directory to inject
+ * @param storageRoot The storage root
+ * @returns The new root hash of the updated DAG
+ */
+export async function updateMerkleDag(
+  rootHash: string,
+  subPath: string,
+  newNodeHash: string,
+  storageRoot: string,
+  metadata: Partial<DirectoryEntry> = {}
+): Promise<{ hash: string; size: number; count: number }> {
+  const cleanRootHash = rootHash.replace("sha256:", "");
+  const poolPath = getPoolPath(cleanRootHash, storageRoot);
+
+  if (!existsSync(poolPath)) {
+    throw new Error(`Missing Merkle Node: ${cleanRootHash}`);
+  }
+
+  const index: BucketIndex = await (Bun.file(poolPath).json());
+  const pathParts = subPath.split("/").filter(Boolean);
+
+  if (pathParts.length === 0) {
+    // Replacing the root itself (though usually handled by outer logic)
+    return { hash: newNodeHash, size: metadata.size || 0, count: metadata.count || 0 };
+  }
+
+  const currentPart = pathParts[0];
+  if (!currentPart) {
+    throw new Error(`Invalid subPath: ${subPath}`);
+  }
+  const remainingPath = pathParts.slice(1).join("/");
+
+  // Find the entry that matches the current path segment
+  let entryIndex = index.entries.findIndex(e => e.name === currentPart);
+  let targetEntry: DirectoryEntry;
+
+  if (remainingPath === "") {
+    // BASE CASE: the actual leaf folder to replace/add
+    const newNodeFile = Bun.file(getPoolPath(newNodeHash.replace("sha256:", ""), storageRoot));
+    const newNodeStats = await newNodeFile.json() as BucketIndex;
+
+    // Calculate stats from the new node (since we are injecting a directory)
+    // In a real system, we'd pass total_size/count from the ingestion result
+    targetEntry = {
+      name: currentPart,
+      type: "directory",
+      hash: newNodeHash,
+      size: metadata.size || 0,
+      count: metadata.count || 0,
+      modified: new Date().toISOString(),
+      mime_type: metadata.mime_type
+    };
+  } else {
+    // RECURSION: need to go deeper
+    const parentEntry = index.entries[entryIndex];
+    if (!parentEntry || parentEntry.type !== "directory") {
+      throw new Error(`Path segment mismatch: ${currentPart} not found or not a directory in DAG.`);
+    }
+
+    const childResult = await updateMerkleDag(
+      parentEntry.hash,
+      remainingPath,
+      newNodeHash,
+      storageRoot,
+      metadata
+    );
+
+    targetEntry = {
+      name: parentEntry.name,
+      type: parentEntry.type,
+      hash: childResult.hash,
+      size: childResult.size,
+      count: childResult.count,
+      modified: new Date().toISOString(),
+      mime_type: parentEntry.mime_type
+    };
+  }
+
+  // Update indices and recalculate totals
+  if (entryIndex === -1) {
+    index.entries.push(targetEntry);
+  } else {
+    index.entries[entryIndex] = targetEntry;
+  }
+
+  // Finalize the current level
+  index.entries.sort((a, b) => a.name < b.name ? -1 : 1);
+
+  // Re-calculate totals for this node based on children
+  let newTotalSize = 0;
+  let newTotalCount = 0;
+  for (const e of index.entries) {
+    newTotalSize += e.size;
+    newTotalCount += e.count;
+  }
+
+  const newHash = await storeJsonAsBlob(index, storageRoot);
+  return { hash: newHash, size: newTotalSize, count: newTotalCount };
+}
