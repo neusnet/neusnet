@@ -28,7 +28,7 @@ export async function resolvePrivateKey(options: any): Promise<Uint8Array> {
   }
 
   if (!privateKeyStr) {
-    throw new Error("Missing Private Key. No 'identity.key' found in storage, and no --key provided.");
+    throw new Error("Missing Identity Key. No 'identity.key' found in storage and no --key provided. Run 'neus init' to generate a new identity.");
   }
 
   const isHex = /^[0-9a-fA-F]{64}$/.test(privateKeyStr);

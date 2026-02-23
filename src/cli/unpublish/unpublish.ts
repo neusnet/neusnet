@@ -24,10 +24,10 @@ export async function unpublishAction(
   // 2. Load Manifest
   const manifestPath = join(storageRoot, "neusnet.manifest.json");
   const manifest = await loadManifest(manifestPath, domain);
-  if (!manifest) throw new Error("Manifest not found");
+  if (!manifest) throw new Error("Manifest not found. Ensure the storage root is correct and contains a valid neusnet.manifest.json.");
 
   // 3. Find specific bucket (Longest Prefix Match)
-  const sortedBuckets = [...manifest.content.buckets].sort((a,b) => b.path.length - a.path.length);
+  const sortedBuckets = [...manifest.content.buckets].sort((a, b) => b.path.length - a.path.length);
   const bucketIndexInManifest = sortedBuckets.findIndex(b => {
     const bPath = normalizePath(b.path);
     return bPath === "" || normalizedPath.startsWith(bPath);
@@ -104,8 +104,8 @@ async function prunePathFromIndex(
   const part = pathParts[0];
 
   if (!part) {
-     const { size, count } = sumEntries(index.entries);
-     return { hash: currentHash, size, count, modified: false };
+    const { size, count } = sumEntries(index.entries);
+    return { hash: currentHash, size, count, modified: false };
   }
 
   const isTarget = pathParts.length === 1;
@@ -124,9 +124,9 @@ async function prunePathFromIndex(
   } else {
     // RECURSE DEEPER
     if (entry.type !== "directory") {
-       // Target path points deeper, but we hit a file
-       const { size, count } = sumEntries(index.entries);
-       return { hash: currentHash, size, count, modified: false };
+      // Target path points deeper, but we hit a file
+      const { size, count } = sumEntries(index.entries);
+      return { hash: currentHash, size, count, modified: false };
     }
 
     const nextPath = joinProtocolPaths(virtualPath, part);

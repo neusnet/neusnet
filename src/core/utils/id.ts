@@ -11,7 +11,7 @@
 export async function resolveIdentity(options: any): Promise<string> {
   const domain = options.domain || process.env.NEUS_DOMAIN;
   if (!domain) {
-    throw new Error("Missing Domain. Use --domain or set NEUS_DOMAIN in .env");;
+    throw new Error("Missing Domain. Provide a domain via --domain or define NEUS_DOMAIN in your environment.");
   }
 
   return domain;
