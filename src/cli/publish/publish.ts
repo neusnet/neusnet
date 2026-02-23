@@ -38,13 +38,13 @@ export async function publishAction(
   const isRootMount = options.root || bucketId === "root";
 
   // The "Mount Point" stored in the manifest.
-  // For namespaced buckets, this is just the ID (e.g. "music").
+  // For namespaced buckets, this is just the ID (e.g. "public").
   const manifestPathBase = isRootMount ? "" : bucketId;
 
   // The relative sub-path provided by the user (relative to the bucket)
   const subPath = normalizePath(options.path);
 
-  // The full virtual path for the ingested items (e.g. "music/band-a")
+  // The full virtual path for the ingested items (e.g. "public/folder-a")
   const fullPath = joinProtocolPaths(manifestPathBase, subPath);
 
   console.log(`📡 Identity: ${domain}`);

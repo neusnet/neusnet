@@ -147,7 +147,8 @@ program
   .description("Publish a folder to a Neusnet bucket")
   .argument("<folder>", "Folder to publish")
   .option("-b, --bucket <bucket>", "Bucket name", "root")
-  .option("-p, --path <path>", "Path inside the bucket", "")
+  .option("-a, --at <path>", "The virtual path location (e.g. docs/reports)", "")
+  .option("-p, --path <path>", "Legacy alias for --at", "")
   .option("-s, --storage <storage>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .option("-r, --replace", "Replace the entire bucket content instead of merging", false)
   .option("-d, --domain <domain>", "Domain name", process.env.NEUS_DOMAIN)
@@ -156,18 +157,20 @@ program
   .action(async (folder, options) => {
     const { publishAction } = await import("./publish/publish");
     const storageRoot = expandTilde(options.storage);
-    await publishAction(folder, { ...options, storageRoot });
+    // Backward compatibility: use 'path' if 'at' is not provided
+    const targetPath = options.at || options.path || "";
+    await publishAction(folder, { ...options, storageRoot, path: targetPath });
   });
 
 program
   .command("unpublish")
   .description("Unpublishes a file or folder from a Neusnet bucket")
-  .argument("<path>", "The virtual path of the resource to remove (e.g. root/docs/readme.md)")
+  .argument("<at>", "The virtual location to remove (e.g. docs/outdated-report)")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
-  .action(async (path, options) => {
+  .action(async (at, options) => {
     const { unpublishAction } = await import("./unpublish/unpublish");
     const storageRoot = expandTilde(options.storage);
-    await unpublishAction(path, storageRoot);
+    await unpublishAction(at, storageRoot);
   });
 
 program
@@ -200,14 +203,14 @@ program
 program
   .command("export")
   .description("Extracts a file from the local Neusnet pool to the filesystem")
-  .argument("<path>", "The local virtual path (e.g. root/docs/readme.md)")
+  .argument("<at>", "The virtual location to extract (e.g. docs/manual.pdf)")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .option("-o, --output <path>", "Output path", "./")
-  .action(async (path, options) => {
+  .action(async (at, options) => {
     const { exportAction } = await import("./export/export");
     const { expandTilde } = await import("../core/config");
     const storageRoot = expandTilde(options.storage);
-    await exportAction(path, { ...options, storageRoot, output: options.output });
+    await exportAction(at, { ...options, storageRoot, output: options.output });
   });
 
 program
