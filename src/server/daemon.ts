@@ -136,7 +136,7 @@ export async function startDaemon(port: number, storageRoot: string) {
 export async function buildContext(manifestFile: string, storageRoot: string):
   Promise<ServerContext> {
   const context: ServerContext = {
-    domain: "unknown.local",
+    domain: process.env.NEUS_DOMAIN || "unknown.local",
     bucketCount: 0,
     totalSize: 0,
     hashes: new Map(),

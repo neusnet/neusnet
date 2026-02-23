@@ -156,7 +156,7 @@ export function renderDashboard(context: ServerContext): string {
             <a href="/neus/" class="btn">Launch Gateway Explorer</a>
         </div>
         <footer style="margin-top: 40px; font-size: 0.8rem; opacity: 0.3;">
-            PROTOCOL GATEWAY &bull; IDENTITY: example.local
+            PROTOCOL GATEWAY &bull; IDENTITY: ${context.domain}
         </footer>
     </div>
 </body>
