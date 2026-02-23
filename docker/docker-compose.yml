@@ -8,9 +8,9 @@ services:
       dockerfile: docker/Dockerfile
     container_name: alice.com
     hostname: alice.com
-    # Isolation: Alice has her own "disk" for storage
     volumes:
-      - alice_data:/app/storage
+      - ./volumes/alice.com/storage:/app/storage
+      - ./volumes/alice.com/source:/app/source
     environment:
       - NODE_ENV=development
       - NEUS_DOMAIN=alice.com
@@ -27,9 +27,9 @@ services:
       dockerfile: docker/Dockerfile
     container_name: bob.com
     hostname: bob.com
-    # Isolation: Bob has his own separate "disk"
+    # Isolation: Bob has his own separate local "disk"
     volumes:
-      - bob_data:/app/storage
+      - ./volumes/bob.com/storage:/app/storage
     environment:
       - NODE_ENV=development
       - NEUS_DOMAIN=bob.com
@@ -47,7 +47,3 @@ services:
 networks:
   neusnet:
     driver: bridge
-
-volumes:
-  alice_data:
-  bob_data:
