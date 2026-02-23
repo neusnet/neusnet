@@ -93,7 +93,7 @@ describe("CLI Publish Action", () => {
 
     // 3. Verify manifest
     const manifestContent = JSON.parse(await readFile(join(TEST_STORAGE, "neusnet.manifest.json"), "utf-8"));
-    expect(manifestContent.content.buckets[0].path).toBe("app/v1");
+    expect(manifestContent.content.buckets[0].path).toBe("app");
 
     // 4. Verify nested index
     const rootIndexHash = manifestContent.content.buckets[0].index_hash;
@@ -109,7 +109,23 @@ describe("CLI Publish Action", () => {
     );
     const rootIndex = JSON.parse(await readFile(rootIndexPath, "utf-8"));
 
-    const assetsEntry = rootIndex.entries.find((e: any) => e.name === "assets");
+    const v1Entry = rootIndex.entries.find((e: any) => e.name === "v1");
+    expect(v1Entry).toBeDefined();
+
+    // Now get v1's index to find assets
+    const v1Hash = v1Entry.hash.split(":")[1];
+    const v1IndexPath = join(
+      TEST_STORAGE,
+      "pool",
+      "sha256",
+      v1Hash.substring(0, 2),
+      v1Hash.substring(2, 4),
+      v1Hash.substring(4, 6),
+      v1Hash
+    );
+    const v1Index = JSON.parse(await readFile(v1IndexPath, "utf-8"));
+
+    const assetsEntry = v1Index.entries.find((e: any) => e.name === "assets");
     expect(assetsEntry).toBeDefined();
     expect(assetsEntry.type).toBe("directory");
     expect(assetsEntry.hash).toBeDefined();
