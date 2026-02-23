@@ -110,7 +110,7 @@ export async function startDaemon(port: number, storageRoot: string) {
     console.log("ℹ️  Waiting for manifest at:", manifestPath);
   }
   // Start servers...
-  const nodePort = 22123;
+  const nodePort = parseInt(process.env.NEUS_PORT || "22123");
   await startNode(nodePort, context, storageRoot);
   await startGateway(port, context, storageRoot);
 
