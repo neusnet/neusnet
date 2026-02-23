@@ -38,6 +38,9 @@ services:
     # Keep Bob active so we can exec into him
     stdin_open: true
     tty: true
+    ports:
+      - "22124:22123" # Protocol Port (mirrored)
+      - "3001:3000" # Gateway Interface (mirrored)
     networks:
       - neusnet
 
