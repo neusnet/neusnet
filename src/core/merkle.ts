@@ -3,13 +3,27 @@ import type { BucketIndex, DirectoryEntry } from "../types";
 import { getPoolPath, storeJsonAsBlob } from "./storage";
 
 /**
- * Injects a new content hash into an existing Merkle-DAG.
+ * THEORY OF OPERATION: Recursive Merkle-DAG Induction
+ * --------------------------------------------------
+ * This function implements the core "Merge" logic of the Neusnet protocol.
+ * Because all directory metadata (BucketIndex) is content-addressed, any change
+ * to a file or subdirectory invalidates the hash of its parent.
+ *
+ * The update process follows a "Drill then Bubble" pattern:
+ * 1. DRILL: Recurse down the 'subPath' until the target leaf segment is reached.
+ * 2. INDUCT: Insert or update the 'newNodeHash' at that leaf level.
+ * 3. BUBBLE: As the recursion unwinds, each parent level recalculates its
+ *    own 'entries' list, re-sorts them for determinism, and generates a new
+ *    content hash (index_hash).
+ *
+ * This ensures that a single small file change correctly ripples up to produce
+ * a new, valid Root Hash for the entire bucket.
  *
  * @param rootHash The current root hash of the bucket/node
  * @param subPath The relative path within the DAG where the new node should be placed
  * @param newNodeHash The hash of the new content/directory to inject
  * @param storageRoot The storage root
- * @returns The new root hash of the updated DAG
+ * @returns The new root hash, size, and file count of the updated DAG
  */
 export async function updateMerkleDag(
   rootHash: string,
