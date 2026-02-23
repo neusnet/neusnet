@@ -2,11 +2,11 @@ import { join } from "path";
 import { ingestFolder } from "../../core/ingest";
 import { getPublicKey } from "../../core/keys";
 import { canonicalStringify, createManifest, loadManifest } from "../../core/manifest";
+import { updateMerkleDag } from "../../core/merkle";
 import { getIgnoreList } from "../../core/utils/files";
 import { resolveIdentity } from "../../core/utils/id";
 import { resolvePrivateKey } from "../../core/utils/keys";
-import { joinProtocolPaths, normalizePath, stripBucketPrefix } from "../../core/utils/paths";
-import { updateMerkleDag } from "../../core/merkle";
+import { joinProtocolPaths, normalizePath } from "../../core/utils/paths";
 import type { Bucket } from "../../types";
 
 /**
@@ -54,9 +54,32 @@ export async function publishAction(
   const manifestPath = join(options.storageRoot, "neusnet.manifest.json");
   const oldManifest = await loadManifest(manifestPath, domain);
 
+  const teal = "\x1b[38;5;30m";
+  const reset = "\x1b[0m";
+  const green = "\x1b[32m";
+
   // 3. RECURSIVE INGESTION: Kicks off the Merkle-DAG build
-  console.log(`📂 Ingesting folder: ${folder}...`);
-  const result = await ingestFolder(folder, bucketId, options.storageRoot, fullPath, ignoreList);
+  console.log(`\n${teal}📂 Ingesting folder: ${folder}${reset}`);
+  
+  const result = await ingestFolder(folder, bucketId, options.storageRoot, fullPath, ignoreList, {
+    onProgress: (event) => {
+      const dim = "\x1b[2m";
+      const marker = event.isLast ? "└── " : "├── ";
+      const icon = event.type === "directory" ? "📁" : "📄";
+      const name = event.type === "directory" ? `${event.name}/` : event.name;
+      const color = event.type === "directory" ? teal : "";
+
+      if (event.status === "discovered") {
+        if (event.type === "directory") {
+          console.log(`${dim}${event.indent}${marker}${reset}${color}${icon} ${name}${reset}`);
+        } else {
+          process.stdout.write(`${dim}${event.indent}${marker}${reset}${icon} ${name}`);
+        }
+      } else if (event.status === "stored" && event.type === "file") {
+        process.stdout.write(` ${green}[✓]${reset}\n`);
+      }
+    }
+  });
 
   // 4. Update Bucket List (With Merkle-DAG Deep Merge)
   // Logic: A Bucket is the primary distribution unit. Its identity is its ID.
@@ -132,10 +155,9 @@ export async function publishAction(
   }
 
   const bucketPointers = [...otherBuckets, finalBucket];
-
   // 5. Generate and Sign new manifest
   const newManifest = createManifest(domain, bucketPointers, privateKey);
   await Bun.write(manifestPath, canonicalStringify(newManifest));
 
-  console.log(`\n ✅ Successfully published to ${manifestPath}`);
+  console.log(`\n ${green}✅ Successfully published to ${manifestPath}${reset}`);
 }
