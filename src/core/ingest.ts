@@ -1,6 +1,6 @@
 import { readdir } from "fs/promises";
 import { join } from "path";
-import type { DirectoryEntry } from "../types";
+import type { DirectoryEntry, IngestProgressEvent } from "../types";
 import { createBucketIndex } from "./manifest";
 import { storeContent, storeJsonAsBlob } from "./storage";
 import { joinProtocolPaths } from "./utils/paths";
@@ -26,6 +26,7 @@ import { joinProtocolPaths } from "./utils/paths";
  * @param storageRoot - The root directory of the Neusnet storage pool.
  * @param virtualPath - The virtual path this folder represents within the protocol.
  * @param ignoreList - A set of filenames to skip (e.g., .DS_Store, .git).
+ * @param options - Optional progress callback and indentation.
  * @returns An object containing the final Merkle root hash, total size and file count.
  */
 export async function ingestFolder(
@@ -36,13 +37,7 @@ export async function ingestFolder(
   ignoreList: Set<string>,
   options: {
     indent?: string;
-    onProgress?: (event: {
-      type: "directory" | "file";
-      name: string;
-      status: "discovered" | "stored";
-      indent: string;
-      isLast: boolean;
-    }) => void;
+    onProgress?: (event: IngestProgressEvent) => void;
   } = {}
 ): Promise<{ hash: string; size: number; count: number }> {
   const { indent = "", onProgress } = options;

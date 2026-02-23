@@ -212,3 +212,35 @@ export interface PublishOptions {
   key?: string;
   replace?: boolean;
 }
+
+/**
+ * The result of a successful folder publication.
+ */
+export interface PublishResult {
+  manifestPath: string;
+  hash: string;
+  size: number;
+  count: number;
+}
+
+/**
+ * Event data emitted during the recursive folder ingestion (discovery and hashing).
+ */
+export interface IngestProgressEvent {
+  type: "directory" | "file";
+  name: string;
+  status: "discovered" | "stored";
+  indent: string;
+  isLast: boolean;
+}
+
+/**
+ * Event data emitted during the recursive Merkle-DAG detachment.
+ */
+export interface UnpublishProgressEvent {
+  type: "directory" | "file";
+  name: string;
+  status: "removed";
+  indent: string;
+  isLast: boolean;
+}

@@ -1,20 +1,17 @@
 import { join } from "path";
-import type { Bucket } from "../types";
+import type { Bucket, IngestProgressEvent, PublishResult } from "../types";
 import { ingestFolder } from "./ingest";
 import { canonicalStringify, createManifest, loadManifest } from "./manifest";
 import { updateMerkleDag } from "./merkle";
 import { normalizePath } from "./utils/paths";
 
-export interface PublishResult {
-  manifestPath: string;
-  hash: string;
-  size: number;
-  count: number;
-}
-
 /**
  * Core Logic: Publishes a local folder to a Neusnet bucket.
  * Handles Merkle-DAG assembly, deep-merging, and manifest signing.
+ * 
+ * @param folderPath - The local path to the folder to publish.
+ * @param options - The options for publishing.
+ * @returns The result of the publish operation.
  */
 export async function publishFolder(
   folderPath: string,
@@ -25,7 +22,7 @@ export async function publishFolder(
     bucketId: string;
     virtualPath: string;
     ignoreList: Set<string>;
-    onProgress?: (event: any) => void;
+    onProgress?: (event: IngestProgressEvent) => void;
   }
 ): Promise<PublishResult> {
   const { domain, privateKey, storageRoot, bucketId, virtualPath, ignoreList, onProgress } = options;

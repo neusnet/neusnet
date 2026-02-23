@@ -1,14 +1,6 @@
-import type { BucketIndex, DirectoryEntry } from "../types";
+import type { BucketIndex, DirectoryEntry, UnpublishProgressEvent } from "../types";
 import { getPoolPath, storeJsonAsBlob } from "./storage";
 import { joinProtocolPaths } from "./utils/paths";
-
-export type UnpublishProgressEvent = {
-  type: "directory" | "file";
-  name: string;
-  status: "removed";
-  indent: string;
-  isLast: boolean;
-};
 
 /**
  * Recursively traverses the Merkle-DAG to remove a target entry.
