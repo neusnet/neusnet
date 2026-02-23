@@ -131,6 +131,8 @@ export async function buildContext(manifestFile: string, storageRoot: string):
   Promise<ServerContext> {
   const context: ServerContext = {
     domain: "unknown.local",
+    bucketCount: 0,
+    totalSize: 0,
     hashes: new Map(),
     paths: new Map(),
     directories: new Map(),
@@ -146,8 +148,10 @@ export async function buildContext(manifestFile: string, storageRoot: string):
     if (await file.exists()) {
       const manifest: Manifest = await file.json();
       context.domain = manifest.domain;
+      context.bucketCount = manifest.content.buckets.length;
 
       for (const bucket of manifest.content.buckets) {
+        context.totalSize += bucket.total_size;
         // 2. STITCHING: Link the entire bucket path from root
         const parts = bucket.path.replace(/^\/+/, "").split("/").filter(p => p !== "");
         let currentLevel = "/";
@@ -163,11 +167,6 @@ export async function buildContext(manifestFile: string, storageRoot: string):
             context.directories.set(nextLevel, new Set());
           }
           currentLevel = nextLevel;
-        }
-
-        // Special case for root bucket with no extra parts
-        if (parts.length === 0) {
-          context.directories.get("/")!.add(bucket.id + "/");
         }
 
         // 3. CRAWL: Process the content inside the bucket

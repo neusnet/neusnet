@@ -152,6 +152,7 @@ program
   .option("-r, --replace", "Replace the entire bucket content instead of merging", false)
   .option("-d, --domain <domain>", "Domain name", process.env.NEUS_DOMAIN)
   .option("-k, --key <key>", "Private key")
+  .option("--root", "Publish content to the literal domain root (bypasses bucket namespacing)", false)
   .action(async (folder, options) => {
     const { publishAction } = await import("./publish/publish");
     const storageRoot = expandTilde(options.storage);

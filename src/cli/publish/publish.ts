@@ -22,6 +22,7 @@ export async function publishAction(
     storageRoot: string,
     domain?: string;
     key?: string;
+    root?: boolean;
   }
 ): Promise<void> {
   // 1. Resolve Identity (Domain and Private Key)
@@ -34,7 +35,12 @@ export async function publishAction(
   // 1. Calculate the final virtual mount path
   // Logic: We standardize to NO leading/trailing slashes for consistent lookups.
   let mountPath = normalizePath(options.path).replace(/\/+$/, "");
-  if (options.bucket !== "") {
+
+  // Protocol Guardrail: Selective Namespacing
+  // 1. If --root is specified, we skip any bucket namespacing.
+  // 2. If the bucket ID is 'root', we treat it as the domain's primary content (literal root).
+  // 3. Otherwise, we namespace the data under the bucket ID (e.g. /media/).
+  if (!options.root && options.bucket !== "" && options.bucket !== "root") {
     mountPath = joinProtocolPaths(options.bucket, mountPath);
   }
 
