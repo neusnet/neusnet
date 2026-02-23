@@ -34,7 +34,7 @@ export async function publishAction(
   // 1. Calculate the final virtual mount path
   // Logic: We standardize to NO leading/trailing slashes for consistent lookups.
   let mountPath = normalizePath(options.path).replace(/\/+$/, "");
-  if (options.bucket !== "root" && options.bucket !== "") {
+  if (options.bucket !== "") {
     mountPath = joinProtocolPaths(options.bucket, mountPath);
   }
 
