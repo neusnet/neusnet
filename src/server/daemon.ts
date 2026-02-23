@@ -104,8 +104,6 @@ export async function startDaemon(port: number, storageRoot: string) {
   // B. Directory Watcher (Structural events)
   watch(storageDir, async (event, filename) => {
     const currentExists = existsSync(manifestPath);
-    const target = 'neusnet.manifest.json';
-    const isManifest = filename === target || (filename && basename(filename) === target);
 
     if (currentExists !== lastKnownExists || filename === null) {
       lastKnownExists = currentExists;
