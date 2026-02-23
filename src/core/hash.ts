@@ -44,8 +44,8 @@ export function calculateHash(data: Uint8Array): string {
 export function calculateMerkleRoot(hashes: string[]): string {
   const hashEngine = createHash('sha256');
 
-  const sortedHahes = [...hashes].sort();
-  for (const sig of sortedHahes) {
+  const sortedHashes = [...hashes].sort();
+  for (const sig of sortedHashes) {
     hashEngine.update(sig);
   }
 
