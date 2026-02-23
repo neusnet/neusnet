@@ -12,8 +12,8 @@ Neusnet survives global outages by decoupling **Integrity** from **Transport**.
 
 ### 1. Cryptographic Sovereignty
 In Neusnet, trust is moved from the **Connection** (SSL) to the **Content** (Ed25519).
-- **The Web**: Trust me because I have a certificate signed by a company in America.
-- **Neusnet**: Trust me because the bits I just gave you match the hash in the manifest, and the manifest was signed by the author's private key.
+- **The Web**: Trust is based on a certificate signed by a third-party authority.
+- **Neusnet**: Trust is established when the received bits match the hash in the manifest, and the manifest is verified against the author's public identity.
 - **Outcome**: A Neusnet node can verify data received via a LAN cable, a USB drive, or a localized mesh network with the same level of security as a global fiber connection.
 
 ### 2. Manifest Persistence

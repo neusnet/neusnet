@@ -306,13 +306,13 @@ If you publish **Encrypted Buckets**, remember:
 **A:** Syncthing is for personal sync between private devices. Neusnet is for **public distribution** to an unlimited federation of subscribers.
 
 ### Q: Why use HTTP Port 22123?
-**A:** We use HTTP as a universal carrier. A dedicated port (22123 by default, configurable via `NEUS_PORT`) ensures we don't conflict with your standard website while providing a clear signal for institutional firewalls.
+**A:** HTTP is utilized as a universal transport layer. A dedicated port (22123 by default, configurable via `NEUS_PORT`) ensures no conflict with standard website services while providing a clear signal for institutional firewalls.
 
 ---
 
 ## Getting Involved
 
-Neusnet is **open source** and community-driven. We welcome contributors, testers, and mirror operators.
+Neusnet is **open source** and community-driven. Project participation from contributors, testers, and mirror operators is encouraged.
 
 1. **Star this repo** - Help visibility.
 2. **Join discussions** - Share ideas in GitHub Discussions.

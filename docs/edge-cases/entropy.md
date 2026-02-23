@@ -28,4 +28,4 @@ To guide publishers toward efficient behavior, Neusnet implements warning thresh
 - **`WARN_TOTAL_FILES` (20,000)**: Warns against creating "Monster Manifests" that could crash mobile or low-power clients.
 
 ## Thesis Defense Argument: "Data vs. Metadata"
-> "Neusnet prioritizes the health of the metadata layer. By discouraging the listing of ephemeral or high-entropy small files, we ensure that the global manifest remains a lightweight index rather than a heavy database. Users wanting to distribute complex directory structures are encouraged to treat them as logical blobs (archives), preserving the protocol's performance for its primary use case: curated, sovereign content distribution."
+> "Neusnet prioritizes the health of the metadata layer. By discouraging the listing of ephemeral or high-entropy small files, the global manifest remains a lightweight index rather than a heavy database. Users distributing complex directory structures are encouraged to treat them as logical blobs (archives), preserving protocol performance for curated, sovereign content distribution."

@@ -15,7 +15,7 @@ Example for hash `1081b97f8183e0b9...`:
 ## Benefits
 1.  **Deduplication**: If two files have the same content, they share the same blob in the pool, saving disk space across multiple buckets or domains.
 2.  **Integrity**: The hash is the filename. If the content is tampered with, it no longer matches the path, and the node will detect the failure during a health check.
-3.  **Scalability**: By splitting hashes into subdirectories, we ensure that no single folder contains more than 256 entries, keeping directory lookups extremely fast on any OS (Linux, Windows, macOS).
+3.  **Scalability**: By splitting hashes into subdirectories, it is ensured that no single folder contains more than 256 entries, keeping directory lookups extremely fast on any OS (Linux, Windows, macOS).
 
 ## Handling Manifests
 The local node tracks its own identity and mirrors in the root of the storage directory as `neusnet.manifest.json`. This is the "Entry Point" for the local node's discovery.
