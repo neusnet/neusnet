@@ -88,18 +88,26 @@ export async function startDaemon(port: number, storageRoot: string) {
   // Cache the existence state for reliable change detection
   let lastKnownExists = existsSync(manifestPath);
 
-  // 2. Unified State-Driven Watcher
-  // Watching the directory is much more reliable for creation/deletion
+  // 2. Hybrid Resilience Watcher
+  // Standard inotify (watch()) often fails in Docker volumes.
+  // We use watchFile() as a polling fallback for content changes,
+  // while keeping watch() for structural events like creation/deletion.
+
+  // A. Polling Fallback (Docker-friendly)
+  const { watchFile } = await import("fs");
+  watchFile(manifestPath, { interval: 1000 }, async (curr, prev) => {
+    if (curr.mtimeMs !== prev.mtimeMs && curr.size > 0) {
+      await performContextSwap(false);
+    }
+  });
+
+  // B. Directory Watcher (Structural events)
   watch(storageDir, async (event, filename) => {
     const currentExists = existsSync(manifestPath);
     const target = 'neusnet.manifest.json';
     const isManifest = filename === target || (filename && basename(filename) === target);
 
-    // Trigger reload if:
-    // 1. Direct hit on the manifest filename
-    // 2. The manifest state changed (e.g., just deleted or created)
-    // 3. filename is null (OS fallback for some unlinking events)
-    if (isManifest || currentExists !== lastKnownExists || filename === null) {
+    if (currentExists !== lastKnownExists || filename === null) {
       lastKnownExists = currentExists;
       await performContextSwap(!currentExists);
     }
