@@ -1,5 +1,5 @@
 import { existsSync, watch } from "fs";
-import { basename, dirname } from "path";
+import { dirname } from "path";
 import { crawlMerkleDag } from "../core/resolve";
 import type { Manifest, ServerContext } from "../types";
 import { handleGatewayRequest } from "./gateway";
