@@ -132,14 +132,8 @@ program
     const port = parseInt(options.port);
     const storageRoot = expandTilde(options.storage);
 
-    try {
-      await initializeStorage(storageRoot);
-      await startNode(port, null, storageRoot);
-    }
-    catch (err) {
-      console.error("Failed to start node:", err);
-      process.exit(1);
-    }
+    await initializeStorage(storageRoot);
+    await startNode(port, null, storageRoot);
   });
 
 program
@@ -249,4 +243,11 @@ program
     await mirrorAction(domain, storageRoot, options);
   });
 
-program.parseAsync(process.argv);
+program.parseAsync(process.argv).catch((err) => {
+  if (err instanceof Error) {
+    console.error(`❌ Error: ${err.message}`);
+  } else {
+    console.error(`❌ Unexpected Error:`, err);
+  }
+  process.exit(1);
+});
