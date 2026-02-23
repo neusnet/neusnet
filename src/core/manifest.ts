@@ -13,7 +13,7 @@ const WARN_TOTAL_FILES = 500000; // 500k files per domain
  * @param obj The object to serialize
  * @returns The serialized object as a Uint8Array
  */
-export function canonicalStringify(obj: unknown): Uint8Array {
+export function canonicalStringify<T>(obj: T): Uint8Array {
   return new TextEncoder().encode(JSON.stringify(sortObject(obj)));
 }
 
@@ -136,21 +136,21 @@ export async function loadManifest(manifestPath: string, _domain: string): Promi
  * @param obj The object to sort
  * @returns The sorted object
  */
-function sortObject(obj: unknown): unknown {
+function sortObject<T>(obj: T): T {
   // 1. If it's not an object (primitive) or is null, return as is
   if (obj === null || typeof obj !== 'object') return obj;
 
   // 2. If it's an array, recursively sort its elements
   if (Array.isArray(obj)) {
-    return obj.map(sortObject);
+    return (obj as any[]).map(sortObject) as unknown as T;
   }
 
   // 3. Since it's a Record/Object, sort the keys
-  const entries = Object.entries(obj as Record<string, unknown>);
+  const entries = Object.entries(obj as Record<string, any>);
   return entries
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .reduce((acc: Record<string, unknown>, [key, value]) => {
+    .reduce((acc: any, [key, value]) => {
       acc[key] = sortObject(value);
       return acc;
-    }, {});
+    }, {}) as T;
 }
