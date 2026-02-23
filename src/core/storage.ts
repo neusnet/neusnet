@@ -30,25 +30,27 @@ import { canonicalStringify } from './manifest';
  * Path: <storageRoot>/pool/sha256/ab/cd/ef/abcdef123456...
  */
 export function getPoolPath(hash: string, storageRoot: string): string {
-  // 1. Validate the hash
-  if (hash.length < 6) {
-    throw new Error("Invalid hash: too short");
+  // 1. Sanitize: Strip protocol prefix if present
+  const hex = hash.startsWith("sha256:") ? hash.substring(7) : hash;
+
+  if (hex.length < 6) {
+    throw new Error(`Invalid hash: ${hex} (too short for sharding)`);
   }
 
-  // 2. Fragment the hash
-  const dir1 = hash.substring(0, 2);
-  const dir2 = hash.substring(2, 4);
-  const dir3 = hash.substring(4, 6);
+  // 2. Fragment the CLEAN hex
+  const dir1 = hex.substring(0, 2);
+  const dir2 = hex.substring(2, 4);
+  const dir3 = hex.substring(4, 6);
 
-  // 3. Construct the absolute path
+  // 3. Construct with clean hex as the filename
   return join(
-    storageRoot, // The base mount point (e.g. /var/spool/ or ~/.config)
-    "pool",      // The protocol-specific namespace
-    "sha256",    // The hashing algorithm bucket
-    dir1,        // Sharding level 1
-    dir2,        // Sharding level 2
-    dir3,        // Sharding level 3
-    hash         // The actual content blob/fingerprint
+    storageRoot,
+    "pool",
+    "sha256",
+    dir1,
+    dir2,
+    dir3,
+    hex
   );
 }
 

@@ -32,11 +32,10 @@ export async function updateMerkleDag(
   storageRoot: string,
   metadata: Partial<DirectoryEntry> = {}
 ): Promise<{ hash: string; size: number; count: number }> {
-  const cleanRootHash = rootHash.replace("sha256:", "");
-  const poolPath = getPoolPath(cleanRootHash, storageRoot);
+  const poolPath = getPoolPath(rootHash, storageRoot);
 
   if (!existsSync(poolPath)) {
-    throw new Error(`Missing Merkle Node: ${cleanRootHash}`);
+    throw new Error(`Missing Merkle Node: ${rootHash}`);
   }
 
   const index: BucketIndex = await (Bun.file(poolPath).json());
