@@ -4,7 +4,7 @@
 
 The internet began as a decentralized network where every computer could be both client and server. Universities, researchers, and communities exchanged information directly, peer-to-peer. No gatekeepers. No platforms. No permission required.
 
-Somewhere along the way, we lost that vision.
+Somewhere along the way, that vision was lost.
 
 Today, if you want to share files with the world, your options are:
 - **Pay cloud providers** monthly fees that scale with your success
@@ -31,7 +31,7 @@ The protocol scheme `neus://` carries a layered meaning:
 - **English "news"** — the sound evokes information sharing and spreading knowledge.
 - **The "New Usenet"** — when pronounced, the name creates a bridge to **Usenet**, the original decentralized content network.
 
-Neusnet is a modern reimagining of the Usenet philosophy: content that flows between nodes, resides on local disks, and belongs to the community rather than a central platform. It is 4 characters short, memorable, and captures our mission: distributing content as freely as news once spread, with the resilience of the classic distributed web.
+Neusnet is a modern reimagining of the Usenet philosophy: content that flows between nodes, resides on local disks, and belongs to the community rather than a central platform. It is 4 characters short, memorable, and focuses on the mission: distributing content as freely as news once spread, with the resilience of the classic distributed web.
 
 ### In Practice
 
@@ -54,7 +54,7 @@ Unlike many decentralized protocols that require specialized software or dedicat
 
 ---
 
-## The Problem We're Solving
+## Problem Analysis
 
 ### For Content Creators
 - Hosting costs scale with popularity (success punishes you)
@@ -106,7 +106,7 @@ No mining. No tokens. No ICO. No "web3" buzzwords. Just practical infrastructure
 This is open source infrastructure, not a product seeking Series A funding. Like HTTP itself, Neusnet is a **protocol** that everyone can use and nobody owns.
 
 ### ❌ Not a Replacement for Everything
-We're not trying to rebuild the web. We're solving one specific problem: **sustainable, distributed content sharing**. Websites, web apps, and interactive services remain what they are. Neusnet handles what HTTP handles poorly: **large files, archival content, and community distribution**.
+Neusnet focuses on solving one specific problem: **sustainable, distributed content sharing**. While websites, web apps, and interactive services serve their designated purposes, Neusnet addresses challenges where standard HTTP is less efficient: **large files, archival content, and community distribution**.
 
 ### ❌ Not Anonymous
 IPFS gives you `QmXa8f...` — anonymous but unaccountable. Neusnet gives you `neus://domain.com` — accountable but autonomous. Domain owners can be contacted, served legal notices, and held responsible. This is **decentralization with accountability**, not anonymity with chaos.
@@ -238,20 +238,20 @@ Content disappears. Accounts get banned. Terms change. People want ownership.
 
 Neusnet is **open source** from day one. This isn't a startup pitch; it's a call to collaborate.
 
-### We Need:
+### Required Roles:
 - **Developers** — Help build the reference implementation
 - **Sysadmins** — Run early relay nodes
 - **Writers** — Document use cases and tutorials
 - **Users** — Test, provide feedback, and spread the word
 - **Domain Owners** — Be among the first publishers
 
-### We Don't Need:
+### Out of Scope:
 - Venture capital
 - Corporate partnerships
 - Permission from platforms
 - A "go-to-market strategy"
 
-**We just need people who believe the internet should be shared infrastructure, not corporate property.**
+**Neusnet relies on participants who view the internet as shared infrastructure rather than corporate property.**
 
 ---
 
@@ -274,13 +274,13 @@ Neusnet doesn't require everyone to switch all at once. It works alongside the e
 
 The internet's original architects designed it to route around damage. To be resilient. To be shared.
 
-We don't need to burn it down and start over. We just need to remember what it was supposed to be.
+The goal is not to dismantle existing structures, but to restore the original intent of a decentralized network.
 
 **Neusnet is the internet working the way it should have all along: collaborative, resilient, and owned by everyone who uses it.**
 
 ---
 
-## Join Us
+## Collaboration
 
 - **Repository:** [Coming Soon - Q2 2026]
 - **Discussion:** [Coming Soon]

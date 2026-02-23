@@ -1,7 +1,7 @@
 # Protocol: Canonical Serialization
 
 ## Overview
-In the Neusnet protocol, signatures and hashes must be deterministic. Because JSON does not guarantee key order, we must use **Canonical Serialization** to ensure that two different machines processing the same data always produce the exact same byte-array.
+In the Neusnet protocol, signatures and hashes must be deterministic. Because JSON does not guarantee key order, **Canonical Serialization** is required to ensure that two different machines processing the same data always produce the exact same byte-array.
 
 ## The Rule: Key Sorting
 Before an object is stringified to JSON and signed, all keys in the object (including nested objects) must be sorted **alphabetically**.
@@ -23,11 +23,11 @@ Is valid, while:
 Is invalid for signing, even though it represents the same data.
 
 ## Implementation: `canonicalStringify`
-In `src/core/manifest.ts`, we implement a recursive sorter that:
+In `src/core/manifest.ts`, a recursive sorter is implemented that:
 1.  Recursively sorts all keys in an object.
 2.  Preserves array order (arrays are already ordered by the protocol logic).
 3.  Uses `JSON.stringify` on the sorted result.
 4.  Converts the string to a `Uint8Array` (UTF-8).
 
 ## Why this matters
-The `content` of a Manifest is signed using Ed25519. If a relay or a peer re-orders the keys in the JSON (which many libraries do automatically), the signature verification will fail, even if no data was changed. Determinism is the foundation of our trust model.
+The `content` of a Manifest is signed using Ed25519. If a relay or a peer re-orders the keys in the JSON (which many libraries do automatically), the signature verification will fail, even if no data was changed. Determinism is the foundation of the protocol's trust model.

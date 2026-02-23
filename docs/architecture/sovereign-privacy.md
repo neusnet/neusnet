@@ -1,4 +1,4 @@
-In traditional web architectures, private data is protected by **Authentication** (Gatekeeping). In Neusnet's federated architecture, we move toward **Native Encryption** (Capability).
+In traditional web architectures, private data is protected by **Authentication** (Gatekeeping). In Neusnet's federated architecture, the shift is toward **Native Encryption** (Capability).
 
 ## 1. The Problem with Traditional Authentication
 Standard authentication (Username/Password) requires a **Central Authority** to:
