@@ -7,62 +7,87 @@ import { getPoolPath } from "./storage";
 /**
  * Build the virtual filesystem bridge (symlinks)
  *
- * @param manifest
- * @param storageRoot
- * @param type
+ * @param manifest The manifest to build the virtual filesystem bridge for.
+ * @param storageRoot The root directory of the local storage.
+ * @param type The type of the virtual filesystem bridge to build.
+ * @returns A promise that resolves when the virtual filesystem bridge is built.
  */
 export async function buildVfsBridge(
   manifest: Manifest,
   storageRoot: string,
   type: 'pool' | 'mirror' = 'pool'
 ) {
-  const domainDir = join(storageRoot, "virtual", type, manifest.domain);
+  // ALIGNMENT:
+  // Mirrored -> ~/neus/mirror/alice.com/virtual/
+  // Local    -> ~/neus/virtual/
+  const domainDir = type === 'mirror'
+    ? join(storageRoot, "mirror", manifest.domain, "virtual")
+    : join(storageRoot, "virtual");
 
-  // Wipe and rebuild structures consistency (removes deleted files)
+  // 1. Wipe and rebuild for consistency
   if (existsSync(domainDir)) {
     await rm(domainDir, { recursive: true, force: true });
   }
   await mkdir(domainDir, { recursive: true });
 
+  // 2. Process each bucket
   for (const bucket of manifest.content.buckets) {
-    // 1. Load the Shard Index from the pool
-    const hash = bucket.index_hash.split(":")[1];
-    if (!hash) continue;
+    const bucketDir = join(domainDir, bucket.id);
+    await mkdir(bucketDir, { recursive: true });
 
-    const indexPath = getPoolPath(hash, storageRoot);
-    const indexFile = Bun.file(indexPath);
-    if (!(await indexFile.exists())) {
-      console.warn(`⚠️  Missing index shard for bucket ${bucket.id}: ${hash}`);
-      continue;
-    }
+    await buildVfsNode(bucket.index_hash, bucketDir, storageRoot);
+  }
+}
 
-    const index: BucketIndex = await indexFile.json();
+/**
+ * Recursively builds the symlink tree from a Shard Index.
+ *
+ * @param hash The hash of the index node to build.
+ * @param currentDir The current directory to build the symlink tree in.
+ * @param storageRoot The root directory of the local storage.
+ * @returns A promise that resolves when the symlink tree is built.
+ */
+async function buildVfsNode(
+  hash: string,
+  currentDir: string,
+  storageRoot: string
+): Promise<void> {
+  const [_, cleanHash] = hash.split(":");
+  if (!cleanHash) return;
 
-    // 2. Build symlinks for each file in the index
-    for (const file of index.files) {
-      const symlinkPath = join(domainDir, bucket.id, file.path);
+  const indexPath = getPoolPath(cleanHash, storageRoot);
+  const indexFile = Bun.file(indexPath);
 
-      const fileHash = file.hash.split(":")[1];
+  if (!(await indexFile.exists())) {
+    console.warn(`⚠️  Missing index shard: ${cleanHash}`);
+    return;
+  }
+
+  const index: BucketIndex = await indexFile.json();
+
+  for (const entry of index.entries) {
+    const entryPath = join(currentDir, entry.name);
+
+    if (entry.type === "directory") {
+      // Create sub-directory and recurse
+      await mkdir(entryPath, { recursive: true });
+      await buildVfsNode(entry.hash, entryPath, storageRoot);
+    } else {
+      // Create symlink for file
+      const [__, fileHash] = entry.hash.split(":");
       if (!fileHash) continue;
 
       const blobPath = getPoolPath(fileHash, storageRoot);
-
       if (!existsSync(blobPath)) {
-        console.warn(`⚠️  Missing blob in pool: ${fileHash} for ${file.path}`);
+        console.warn(`⚠️  Missing blob in pool: ${fileHash} for ${entry.name}`);
         continue;
       }
 
-      await mkdir(dirname(symlinkPath), { recursive: true } );
+      await mkdir(dirname(entryPath), { recursive: true });
 
-      // Make it relative for portability
-      const relBlob = join(
-        relative(dirname(symlinkPath), dirname(blobPath)),
-        fileHash
-      );
-
-      // Use original relative() logic but cleaner
-      const finalRelBlob = relative(dirname(symlinkPath), blobPath);
-      await symlink(finalRelBlob, symlinkPath);
+      // Use relative symlinks for portability
+      const relativeBlobPath = relative(dirname(entryPath), blobPath);
+      await symlink(relativeBlobPath, entryPath);
     }
   }
 }

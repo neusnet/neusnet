@@ -1,0 +1,73 @@
+import { resolveTxt } from "dns/promises";
+import { fetchAndVerifyManifest, saveMirroredManifest, syncBucket } from "../../core/mirror";
+import { updateSubscription } from "../../core/subscription";
+import { vfsAction } from "../vfs/vfs";
+
+export async function mirrorAction(
+  domain: string,
+  storageRoot: string,
+  options: { peer?: string, key?: string }
+) {
+  // 1. Resolve Remote Address (Default to domain if no peer specified)
+  const peer = options.peer || domain;
+  let remoteUrl = peer;
+  if (!peer.startsWith("http")) {
+    remoteUrl = peer.includes(":") ? `http://${peer}` : `http://${peer}:22123`;
+  }
+
+  console.log(`📡 Mirroring domain: ${domain} via ${remoteUrl}...`);
+
+  // 2. Resolve Public Key
+  let publicKey: Uint8Array;
+  if (options.key) {
+    console.log(`🛡️  Using manually provided identity key.`);
+    publicKey = new Uint8Array(Buffer.from(options.key, 'hex'));
+  } else {
+    // DNS-based resolution (for when we move beyond local simulation)
+    console.log(`🔍 Resolving identity via DNS...`);
+    try {
+      const records = await resolveTxt(`_neusnet.${domain}`);
+      const keyRecord = records.flat().find(r => r.startsWith("v=neus1; k="));
+      if (!keyRecord) throw new Error("No identity record found.");
+
+      const keyHex = keyRecord.split("k=")[1];
+      if (!keyHex) throw new Error("Invalid identity record format.");
+
+      publicKey = Buffer.from(keyHex, 'hex');
+    } catch (err) {
+      console.error(`❌ Could not resolve identity for ${domain}. Use --key <hex> for local testing.`);
+      process.exit(1);
+    }
+  }
+
+  try {
+    // 3. Fetch & Verify Manifest
+    const manifest = await fetchAndVerifyManifest(domain, remoteUrl, publicKey);
+    console.log(`✅ Manifest verified for ${domain}`);
+
+    // 4. Update Subscription Ledger (Intent)
+    await updateSubscription(storageRoot, domain, {
+      lastChecked: new Date().toISOString()
+    });
+
+    // 5. Save Manifest to Mirror Segment (State)
+    await saveMirroredManifest(storageRoot, manifest);
+
+    // 6. Sync Buckets (The "Bits")
+    for (const bucket of manifest.content.buckets) {
+      console.log(`🪣  Syncing bucket: ${bucket.id} (${bucket.path || "/"})`);
+      const stats = await syncBucket(bucket, remoteUrl, storageRoot);
+      console.log(`   ✨ Synced ${stats.synced} new blobs (${stats.total} total references explored).`);
+    }
+
+    // 7. Update VFS (Atomic State Update)
+    console.log(`🌉 Rebuilding virtual filesystem...`);
+    await vfsAction({ storageRoot, mirror: domain });
+
+    console.log(`\n🎉 Mirroring complete! Data available in: ${storageRoot}/mirror/${domain}/virtual/`);
+
+  } catch (err) {
+    console.error(`\n❌ Mirror failed:`, (err as Error).message);
+    process.exit(1);
+  }
+}

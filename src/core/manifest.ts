@@ -119,18 +119,13 @@ export function createBucketPointer(
  * @param domain The domain to validate the manifest against
  * @returns The manifest if it exists and is valid, null otherwise
  */
-export async function loadManifest(manifestPath: string, domain: string): Promise<Manifest | null> {
+export async function loadManifest(manifestPath: string, _domain: string): Promise<Manifest | null> {
   const file = Bun.file(manifestPath);
   if (!(await file.exists())) return null;
 
   try {
-    const manifest: Manifest = await file.json();
-    if (manifest.domain !== domain) {
-      console.warn(`⚠️ Manifest domain mismatch: ${manifest.domain} != ${domain}`);
-    }
-    return manifest;
+    return await file.json();
   } catch (err) {
-    console.warn("⚠️ Could not parse existing manifest. Starting fresh.");
     return null;
   }
 }

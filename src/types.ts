@@ -138,6 +138,15 @@ export interface Subscription {
 }
 
 /**
+ * The subscription ledger file (subscriptions.json).
+ */
+export interface SubscriptionLedger {
+  version: string;
+  updated: string;
+  subscriptions: Record<string, Subscription>;
+}
+
+/**
  * Represents an ephemeral peer in the swarm.
  */
 export interface PeerInfo {

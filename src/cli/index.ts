@@ -232,4 +232,17 @@ program
     await treeAction(uri, storageRoot);
   });
 
+program
+  .command("mirror")
+  .description("Mirror a remote Neusnet domain to the local pool and VFS")
+  .argument("<domain>", "The domain to mirror")
+  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
+  .option("-p, --peer <host>", "Directly connect to this peer (e.g. localhost:22123)")
+  .option("-k, --key <key>", "The remote public key hex (bypasses DNS)")
+  .action(async (domain, options) => {
+    const { mirrorAction } = await import("./mirror/mirror");
+    const storageRoot = expandTilde(options.storage);
+    await mirrorAction(domain, storageRoot, options);
+  });
+
 program.parseAsync(process.argv);
