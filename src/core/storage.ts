@@ -1,3 +1,21 @@
+/**
+ * THEORY OF OPERATION: Triple-Sharded Content-Addressable Storage (CAS)
+ * -------------------------------------------------------------------
+ * This module manages the physical persistence of all protocol data (Blobs and Indices).
+ * Neusnet uses a CAS model where the filename is the SHA-256 fingerprint of the content.
+ *
+ * To prevent directory performance degradation on large datasets, we implement
+ * a "Triple-Shard" strategy:
+ * 1. The first 6 characters of a hash are used to create a 3-level directory nest.
+ * 2. Example: `sha256:abcdef123...` -> `pool/sha256/ab/cd/ef/abcdef123...`
+ * 3. This distributes files across 16.7 million possible subdirectories (256^3),
+ *    ensuring that no single folder ever contains enough files to slow down
+ *    the OS filesystem's inode lookups.
+ *
+ * All functions in this module (storeContent, storeJsonAsBlob) automatically
+ * handle this sharding transparently.
+ */
+
 import { copyFile, mkdir } from 'fs/promises';
 import { dirname, join } from 'path';
 import type { FileMetadata } from '../types';
@@ -96,5 +114,5 @@ export async function initializeStorage(storageRoot: string) {
   // Ensures the root and sha256 pool exist
   const poolPath = join(storageRoot, "pool", "sha256");
 
-  await mkdir(poolPath, {recursive: true}); // doesn't throw error if dir exists
+  await mkdir(poolPath, { recursive: true }); // doesn't throw error if dir exists
 }

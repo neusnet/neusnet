@@ -6,14 +6,27 @@ import { storeContent, storeJsonAsBlob } from "./storage";
 import { joinProtocolPaths } from "./utils/paths";
 
 /**
- * Recurisvely ingests a directory, storing indices in the pool
- * and returning the hash of the current level's BucketIndex.
+ * THEORY OF OPERATION: Recursive Ingestion & DAG Assembly
+ * -----------------------------------------------------
+ * This function performs the initial "Discovery" phase of the Neusnet publishing lifecycle.
+ * It transforms a standard OS directory structure into a Content-Addressed Merkle-DAG.
  *
- * @param folderPath - The path to the folder to ingest.
- * @param bucketId - The ID of the bucket to ingest the folder into.
- * @param storageRoot - The root directory of the storage pool.
- * @param ignoreList - A set of file paths to ignore.
- * @returns An object containing the hash and size of the current level's BucketIndex.
+ * The process is Bottom-Up Recursive:
+ * 1. Files are hashed and stored in the blob pool immediately.
+ * 2. For nested directories, the function recurses to calculate their hashes first.
+ * 3. Once all children (files or subfolders) of the current directory are processed,
+ *    a `BucketIndex` object is created containing their names and hashes.
+ * 4. This `BucketIndex` is itself JSON-serialized, hashed, and stored in the pool.
+ *
+ * This recursive assembly ensures that the final hash returned by 'ingestFolder'
+ * represents the CRYPTOGRAPHIC STATE of the entire folder tree.
+ *
+ * @param folderPath - The local OS path to the folder to ingest.
+ * @param bucketId - The ID of the target bucket.
+ * @param storageRoot - The root directory of the Neusnet storage pool.
+ * @param virtualPath - The virtual path this folder represents within the protocol.
+ * @param ignoreList - A set of filenames to skip (e.g., .DS_Store, .git).
+ * @returns An object containing the final Merkle root hash, total size and file count.
  */
 export async function ingestFolder(
   folderPath: string,
@@ -21,7 +34,7 @@ export async function ingestFolder(
   storageRoot: string,
   virtualPath: string,
   ignoreList: Set<string>
-): Promise<{hash: string; size: number; count: number}> {
+): Promise<{ hash: string; size: number; count: number }> {
   const entries = await readdir(folderPath, { withFileTypes: true });
   const directoryEntries: DirectoryEntry[] = [];
   let totalSize = 0;
