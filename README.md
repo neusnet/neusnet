@@ -12,13 +12,13 @@
 
 ## What Is Neusnet?
 
-Neusnet is a **domain-anchored, federated content distribution protocol** that makes your domain name a distributed filesystem.
+Neusnet is a **domain-anchored, federated content distribution protocol** that enables a domain name to function as a distributed filesystem.
 
 It combines the **trust of DNS**, the **resilience of federation**, and the **simplicity of HTTP** into a protocol where:
-- Your domain is your identity (`neus://yourdomain.com`)
-- Popular content becomes faster (automatic Edge Mirroring)
-- You choose what to mirror (prosumer model)
-- Everything is verified cryptographically
+- Domain ownership serves as identity (`neus://domain.com`)
+- Popular content achieves priority distribution (automatic Edge Mirroring)
+- Participants determine mirroring selection (prosumer model)
+- All data is verified cryptographically
 
 **No blockchain. No tokens. No corporate control. Just the web, working right.**
 
@@ -33,16 +33,16 @@ The name carries a multilingual pun:
 
 It's pronounced like "news" in English, making it instantly memorable while nodding to its inspiration: rebuilding the web with the collaborative spirit of the original internet.
 
-The protocol scheme `neus://` is short, meaningful, and works universally — no matter what language you speak.
+The protocol scheme `neus://` is short, meaningful, and operates universally across any regional language.
 
 ---
 
 ## The Problem
 
 **For Content Creators:**
-- Hosting costs scale with popularity (success punishes you)
-- Platforms can delete your content or ban your account
-- You don't own your distribution channel
+- Hosting costs scale with popularity (success creates financial burden)
+- Platforms exercise control to remove content or ban accounts
+- Creators lack a sovereign distribution channel
 
 **For Content Consumers:**
 - Content disappears when servers go offline
@@ -100,7 +100,7 @@ neus --version
 ### Publishing Content
 
 ```bash
-# 1. Initialize a node for your domain
+# 1. Initialize a node for a domain
 neus init --domain yourdomain.com
 
 # 2. Add the DNS Identity Record (from output)
@@ -109,16 +109,16 @@ neus init --domain yourdomain.com
 # 3. Publish a folder to a bucket
 neus publish ./docs --bucket public --at collection
 
-# Your content is now live at: neus://yourdomain.com/public/collection/
+# The content is now live at: neus://domain.com/public/collection/
 ```
 
 ### Subscribing & Mirroring
 
 ```bash
-# Transfer a specific resource to your local disk
+# Transfer a specific resource to the local disk
 neus transfer neus://example.com/docs/report.pdf -o ./downloads/
 
-# Mirror an entire domain to your local node
+# Mirror an entire domain to a local node
 neus mirror example.com
 
 # Build the virtual filesystem view
@@ -161,8 +161,8 @@ Clients verify:
 
 ### 4. Federated Fetching
 
-When you mirror content:
-- Your local node downloads the manifest and sharded bucket indexes.
+When mirroring content:
+- The local node downloads the manifest and sharded bucket indexes.
 - All file data is requested via stateless HTTP GET requests.
 - Port-forwarding is only required for Edge Servers acting as mirror sources.
 
@@ -222,7 +222,7 @@ Community archives publish collections. Volunteers mirror what they care about. 
 Developers publish releases directly. Contributors mirror binaries to edge nodes. Downloads get faster as projects become popular, with no reliance on centralized CDNs.
 
 ### 🗂️ Personal Publishing
-Anyone with a domain can publish. No paywalls, no algorithms. Just your content, your rules, your domain.
+Any domain owner can publish content. No paywalls or algorithms are required. Distribution follows the domain's own rules and sovereign identity.
 
 ---
 
@@ -276,31 +276,31 @@ Anyone with a domain can publish. No paywalls, no algorithms. Just your content,
 
 ### What Neusnet Does NOT Protect Against
 
-- ❌ **Domain Hijacking** - Support DNSSEC and monitor your registrar
-- ❌ **Compromised Keys** - Your private key is your sovereignty; protect it
+- ❌ **Domain Hijacking** — DNSSEC support and registrar monitoring are recommended
+- ❌ **Compromised Keys** — Private key protection is equivalent to sovereignty
 - ❌ **Mirror DoS** - Always fallback to the origin server
 
 ---
 
 ## 🔐 Autonomous Privacy & The "HNDL" Warning
 
-Neusnet empowers you to distribute content without middlemen, but it also carries the responsibilities of a Federated system.
+Neusnet enables direct content distribution without intermediaries, but requires the assumption of responsibilities inherent in a Federated system.
 
 ### ⚠️ The "Harvest Now, Decrypt Later" Reality
-If you publish **Encrypted Buckets**, remember:
-- **Ciphertext is Permanent**: Once a mirror node has your encrypted blobs, they have them forever.
+When publishing **Encrypted Buckets**, note:
+- **Ciphertext is Permanent**: Once a mirror node acquires encrypted blobs, they are retained indefinitely.
 - **Quantum Threat**: Data that is uncrackable today might become vulnerable to future compute capabilities.
 
 ### 🛡️ Local-First Best Practices
 - **Public by Default**: Use Neusnet primarily for content that *should* be preserved by the world.
-- **Master your Data**: Independence means you are the captain of your data—and the captain of its risks.
+- **Data Governance**: Independence requires active stewardship of data and associated risks.
 
 ---
 
 ## FAQ
 
 ### Q: Do I need to port forward?
-**A:** Not to pull content. End-users (Subscribers) only use outbound HTTP. You only need an open port if you are hosting an **Edge Server** that others will mirror from.
+**A:** Not to pull content. End-users (Subscribers) utilize outbound HTTP. Open ports are only required when hosting an **Edge Server** for others to mirror from.
 
 ### Q: How is this different from Syncthing?
 **A:** Syncthing is for personal sync between private devices. Neusnet is for **public distribution** to an unlimited federation of subscribers.
