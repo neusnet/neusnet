@@ -6,9 +6,9 @@ The internet began as a decentralized network where every computer could be both
 
 Somewhere along the way, that vision was lost.
 
-Today, if you want to share files with the world, your options are:
-- **Pay cloud providers** monthly fees that scale with your success
-- **Surrender to platforms** that can delete your content, ban your account, or change their terms overnight
+Today, sharing files with the world involves limited options:
+- **Subscription to cloud providers**: Monthly fees that scale with distribution volume.
+- **Dependency on platforms**: Sovereignty is surrendered to third parties with the power to delete content, ban accounts, or alter terms unilaterally.
 - **Accept centralization** where a handful of companies control what billions of people can see and share
 
 **Neusnet exists to restore the original promise of the internet.**
@@ -35,10 +35,10 @@ Neusnet is a modern reimagining of the Usenet philosophy: content that flows bet
 
 ### In Practice
 
-- You own `example.com`
-- You add one DNS record and one manifest file
-- Suddenly, `neus://example.com/` becomes a browseable filesystem
-- People subscribe to your content
+- A domain owner manages a specific namespace (e.g., `example.com`).
+- A DNS record and a signed manifest file are published.
+- Suddenly, `neus://example.com/` becomes a browseable filesystem.
+- Individuals subscribe to the published content.
 - Their computers automatically become mirrors
 - Popular content becomes **faster and more resilient** as more people access it
 
@@ -50,23 +50,23 @@ Unlike many decentralized protocols that require specialized software or dedicat
 
 - **Zero-Install Browsing**: Anyone with a standard web browser like Chrome or Firefox can visit a Neusnet domain, browse the file list, and download content immediately via standard HTTP.
 - **The "Prosumer" Path**: Users start as casual readers. Only when they want to proactively preserve content, ensure offline access, or support the community do they "upgrade" to the CLI to mirror the domain.
-- **Selective Consumption**: You don't have to mirror a whole 100GB archive to enjoy a single 10MB file. You remain a consumer until you choose to become a co-operator.
+- **Selective Consumption**: Mirroring an entire 100GB archive is not required to access a single 10MB file. Participants remain consumers until they choose to become co-operators.
 
 ---
 
 ## Problem Analysis
 
 ### For Content Creators
-- Hosting costs scale with popularity (success punishes you)
-- Platforms can demonetize, shadowban, or delete your work
-- Moving between services means losing your audience
-- You don't own your distribution channel
+- Hosting costs scale with popularity (success creates financial burden).
+- Platforms exercise control to demonetize, shadowban, or remove work.
+- Migration between services results in audience loss.
+- Content owners lack a sovereign distribution channel.
 
 ### For Content Consumers
 - Content disappears when servers go offline
 - Popular downloads are slow (everyone hits the same server)
 - No offline access without manual downloads
-- Privacy concerns (platforms track everything you view)
+- Privacy concerns (platform tracking of viewer metrics).
 
 ### For Communities
 - Archiving requires expensive infrastructure
@@ -81,16 +81,16 @@ Unlike many decentralized protocols that require specialized software or dedicat
 ## Core Principles
 
 ### 1. **Identity Through DNS**
-Your domain is your identity. No anonymous hashes. No wallet addresses. Just `neus://yourname.com` — human-readable, verifiable, and yours.
+A domain serves as a permanent identity. No anonymous hashes or complex wallet addresses are required. Resources are identified via `neus://domain.com` — human-readable, verifiable, and sovereign.
 
 ### 2. **Ownership Through Cryptography**
-Every manifest is signed with your private key. Every client verifies the signature against your DNS record. Nobody can impersonate you. Nobody can tamper with your content.
+Every manifest is signed with a private key. Every client verifies the signature against the domain's DNS record. Impersonation and tampering are cryptographically prevented.
 
 ### 3. **Distribution Through Cooperation**
-When you subscribe to content, you automatically help distribute it. Popular content becomes a swarm. Obscure content remains accessible from the origin. It just works.
+Subscription to content results in automatic distribution assistance. Popular content forms a resilient swarm, while obscure content remains accessible from the origin server.
 
 ### 4. **Privacy Through Choice**
-You choose what to mirror. You choose what to share. Your computer never hosts content you don't consent to. No "accidental" hosting. No legal gray areas.
+Participants determine the extent of mirroring and sharing. Hardware never hosts content without explicit individual consent, preventing accidental hosting and legal ambiguity.
 
 ### 5. **Resilience Through Decentralization**
 Origins can go offline. Mirrors keep content alive. The network routes around damage. Information wants to be accessible, not trapped.
@@ -109,7 +109,7 @@ This is open source infrastructure, not a product seeking Series A funding. Like
 Neusnet focuses on solving one specific problem: **sustainable, distributed content sharing**. While websites, web apps, and interactive services serve their designated purposes, Neusnet addresses challenges where standard HTTP is less efficient: **large files, archival content, and community distribution**.
 
 ### ❌ Not Anonymous
-IPFS gives you `QmXa8f...` — anonymous but unaccountable. Neusnet gives you `neus://domain.com` — accountable but autonomous. Domain owners can be contacted, served legal notices, and held responsible. This is **decentralization with accountability**, not anonymity with chaos.
+IPFS provides anonymous but unaccountable hashes. Neusnet provides `neus://domain.com` — an accountable but autonomous identity. Domain owners remain reachable for legal or administrative notices, ensuring decentralization with accountability rather than anonymity with chaos.
 
 ---
 
@@ -128,7 +128,7 @@ Community archives publish at `archive.org` (already possible!). Volunteers mirr
 Developers publish releases at `project.org/releases/`. Contributors mirror binaries. Downloads get faster as projects become popular. No GitHub bandwidth limits. No CDN costs.
 
 ### 🗂️ Personal Publishing
-Bloggers, photographers, documentarians — anyone with a domain can publish directly. No Medium paywall. No Instagram algorithm. Just your content, your rules, your domain.
+Independent creators (authors, photographers, researchers) publish directly via any owned domain. This removes dependency on algorithms or institutional paywalls. Content is governed by the domain's own rules and sovereign identity.
 
 ---
 
@@ -137,21 +137,21 @@ Bloggers, photographers, documentarians — anyone with a domain can publish dir
 ### For Publishers:
 1. Install the Neusnet daemon
 2. Add a DNS TXT record: `_neusnet.yourdomain.com`
-3. Drop files in `~/my-content/yourdomain.com/`
-4. The daemon generates a signed manifest
-5. You're now publishing to the distributed web
+3. Place files in `~/content-pool/domain.local/`
+4. The daemon generates a signed manifest.
+5. Content is now published to the distributed network.
 
 ### For Subscribers:
 1. Install the Neusnet client
 2. Subscribe: `neus follow neus://domain.com`
 3. Choose what to mirror (all, some folders, or on-demand only)
-4. Content appears in your filesystem
-5. You're now part of the distribution network
+4. Content is populated in the local filesystem.
+5. The node is now part of the global distribution network.
 
 ### For Everyone:
 - Popular content gets faster (more mirrors)
 - Obscure content stays accessible (origin fallback)
-- Your domain remains your identity
+- The domain remains the primary identity.
 - The network grows organically
 
 ---
@@ -178,7 +178,7 @@ Neusnet doesn't reinvent the wheel. It combines battle-tested technologies:
 | **Discovery** | DNS lookup | DHT or gateways | Tracker/magnet links | Search/recommendations |
 | **Updates** | Automatic (manifest polling) | Manual pinning | New torrent file | Automatic |
 | **Verification** | DNS + signatures | Content hashing | Info hash | Trust the provider |
-| **Censorship Resistance** | Domain-level (you own DNS) | High (anonymous) | High (anonymous) | Low (provider controls) |
+| **Censorship Resistance** | Domain-level (DNS Ownership) | High (anonymous) | High (anonymous) | Low (provider controls) |
 | **Barrier to Entry** | Own a domain | Install IPFS node | Find torrent file | Credit card |
 | **Legal Accountability** | Clear (domain owner) | Unclear (anonymous) | Unclear (anonymous) | Clear (provider) |
 
@@ -189,7 +189,7 @@ Neusnet doesn't reinvent the wheel. It combines battle-tested technologies:
 Several trends make this possible today that weren't feasible 10 years ago:
 
 ### 1. **Home Internet Is Fast**
-Fiber and 5G home internet give households 100+ Mbps upload. Your home connection can be a CDN.
+Modern high-speed home connections (Fiber/5G) provide significant upload bandwidth, enabling any household to function as a high-fidelity CDN node.
 
 ### 2. **Hardware Is Cheap**
 Raspberry Pi, old laptops, NAS devices — everyone has spare hardware that can run 24/7.
