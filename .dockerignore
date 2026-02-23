@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+# bun.lock (Required for frozen-lockfile build)
+
+# Version Control
+.git/
+.gitignore
+
+# Project Documentation & Dev Scripts
+docs/
+.dev/
+docker/
+
+# Build Artifacts
+dist/
+*.log
+
+# Local Storage (We want the container to have its own isolated storage)
+storage/
+mirror/
+virtual/
+
+# macOS / System garbage
+.DS_Store
+Thumbs.db
