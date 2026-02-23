@@ -18,19 +18,26 @@ export async function startNode(
 
   const safeContext = context;
 
-  return Bun.serve({
-    port: port,
-    idleTimeout: 255,
-    async fetch(request: Request) {
-      const url = new URL(request.url);
+  try {
+    return Bun.serve({
+      port: port,
+      idleTimeout: 255,
+      async fetch(request: Request) {
+        const url = new URL(request.url);
 
-      // Protocol requests
-      const protocolResponse = await handleProtocolRequest(url, safeContext, storageRoot);
-      if (protocolResponse) return protocolResponse;
+        // Protocol requests
+        const protocolResponse = await handleProtocolRequest(url, safeContext, storageRoot);
+        if (protocolResponse) return protocolResponse;
 
-      return new Response("Not found", { status: 404 })
+        return new Response("Not found", { status: 404 })
+      }
+    });
+  } catch (err: any) {
+    if (err.code === "EADDRINUSE") {
+      throw new Error(`Port ${port} is already in use by another process. Ensure no other Neusnet node is running.`);
     }
-  });
+    throw err;
+  }
 }
 
 export async function startGateway(
@@ -47,17 +54,24 @@ export async function startGateway(
   // Capture the narrowed type in a const
   const safeContext = context;
 
-  return Bun.serve({
-    port: port,
-    idleTimeout: 255,
-    async fetch(request: Request) {
-      // Gateway requests
-      const gatewayResponse = await handleGatewayRequest(request, safeContext, storageRoot);
-      if (gatewayResponse) return gatewayResponse;
+  try {
+    return Bun.serve({
+      port: port,
+      idleTimeout: 255,
+      async fetch(request: Request) {
+        // Gateway requests
+        const gatewayResponse = await handleGatewayRequest(request, safeContext, storageRoot);
+        if (gatewayResponse) return gatewayResponse;
 
-      return new Response("Not found", { status: 404 })
+        return new Response("Not found", { status: 404 })
+      }
+    });
+  } catch (err: any) {
+    if (err.code === "EADDRINUSE") {
+      throw new Error(`Port ${port} (Gateway) is already in use. Try a different port using the --port flag.`);
     }
-  });
+    throw err;
+  }
 }
 
 /**
