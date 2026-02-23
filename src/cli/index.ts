@@ -123,7 +123,7 @@ program
 program
   .command("node")
   .description("Start the Neusnet node")
-  .option("-p, --port <port>", "Port to listen on", "22123")
+  .option("-p, --port <port>", "Port to listen on", process.env.NEUS_PORT || "22123")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .action(async (options) => {
     const { initializeStorage } = await import("../core/storage");
