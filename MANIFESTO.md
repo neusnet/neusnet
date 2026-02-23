@@ -286,9 +286,9 @@ The goal is not to dismantle existing structures, but to restore the original in
 - **Discussion:** [Coming Soon]
 - **Specification:** [See Technical Documentation]
 
-**The future of the internet isn't built by platforms. It's built by people like you.**
+**The future of the internet is defined not by platforms, but by independent participants.**
 
-Let's build it together.
+**Standardization and resilient distribution are achieved through community collaboration.**
 
 ---
 
