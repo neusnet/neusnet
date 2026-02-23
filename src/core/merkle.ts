@@ -45,11 +45,6 @@ export async function updateMerkleDag(
 
   if (remainingPath === "") {
     // BASE CASE: the actual leaf folder to replace/add
-    const newNodeFile = Bun.file(getPoolPath(newNodeHash.replace("sha256:", ""), storageRoot));
-    const newNodeStats = await newNodeFile.json() as BucketIndex;
-
-    // Calculate stats from the new node (since we are injecting a directory)
-    // In a real system, we'd pass total_size/count from the ingestion result
     targetEntry = {
       name: currentPart,
       type: "directory",
@@ -61,9 +56,27 @@ export async function updateMerkleDag(
     };
   } else {
     // RECURSION: need to go deeper
-    const parentEntry = index.entries[entryIndex];
-    if (!parentEntry || parentEntry.type !== "directory") {
-      throw new Error(`Path segment mismatch: ${currentPart} not found or not a directory in DAG.`);
+    let parentEntry = index.entries[entryIndex];
+
+    if (!parentEntry) {
+      // AUTO-CREATE MISSING DIRECTORY NODE
+      const { createBucketIndex } = await import("./manifest");
+      const { joinProtocolPaths } = await import("./utils/paths");
+
+      const childPath = joinProtocolPaths(index.path, currentPart);
+      const childSeed = createBucketIndex({ id: index.bucket_id, path: childPath, entries: [] });
+      const childHash = await storeJsonAsBlob(childSeed, storageRoot);
+
+      parentEntry = {
+        name: currentPart,
+        type: "directory",
+        hash: childHash,
+        size: 0,
+        count: 0,
+        modified: new Date().toISOString()
+      };
+    } else if (parentEntry.type !== "directory") {
+      throw new Error(`Path collision: ${currentPart} exists but is not a directory in DAG.`);
     }
 
     const childResult = await updateMerkleDag(
