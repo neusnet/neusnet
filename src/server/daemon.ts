@@ -79,11 +79,13 @@ export async function startDaemon(port: number, storageRoot: string) {
     // If deleted, context is built from a non-existent path to get an empty context
     const newContext = await buildContext(isDeletion ? "" : manifestPath, storageRoot);
     context.domain = newContext.domain;
+    context.bucketCount = newContext.bucketCount;
+    context.totalSize = newContext.totalSize;
     context.hashes = newContext.hashes;
     context.paths = newContext.paths;
     context.directories = newContext.directories;
 
-    console.log(isDeletion ? "✅ Context cleared." : "✅ Context updated.");
+    console.log(isDeletion ? "✅ Context cleared." : `✅ Context updated: ${context.bucketCount} buckets, ${context.paths.size} files, ${(context.totalSize / (1024 * 1024)).toFixed(2)} MB`);
   };
   // Cache the existence state for reliable change detection
   let lastKnownExists = existsSync(manifestPath);
