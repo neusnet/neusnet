@@ -7,7 +7,7 @@ In a content-addressed system like Neusnet, "Identity" is derived from the bits 
 ## 1. Hash Collisions (The Mathematical Impossibility)
 Neusnet uses **SHA-256**. The probability of two different files resulting in the same hash is approximately $10^{77}$—comparable to the number of atoms in the observable universe.
 
-- **Outcome**: For the scope of this protocol, we treat a hash collision as **impossible**. If two files have different content, they will have different addresses in the `~/neus/pool`.
+- **Outcome**: For the scope of this protocol, a hash collision is treated as **impossible**. If two files have different content, they will have different addresses in the `~/neus/pool`.
 
 ---
 

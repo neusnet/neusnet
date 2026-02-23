@@ -40,11 +40,11 @@ Neusnet empowers the **Independent Curator**. A university, a library, or a priv
 ---
 
 ## 4. The Moral "Swap"
-We accept a loss of "Absolute Deletion Control" in exchange for "Absolute Preservation Capability."
+The loss of "Absolute Deletion Control" is accepted in exchange for "Absolute Preservation Capability."
 
 By acknowledging the **Hydra Architecture**, Neusnet creators accept that their data is a gift to the network. Once a hash is signed and mirrored, it becomes a permanent part of the human record, held by the sovereign storage of the Edge Servers and curators who care to keep it alive.
 
 ---
 
 ## Summary for Contributors
-When building features like Federated Mirroring and manifest diffing, we must always prioritize the **Ease of Adoption**. The protocol should make it effortless for one Edge Server to "Vouch for" and "Mirror" another domain's content, creating a web of trust that ensures knowledge survives even the death of its original host.
+When building features like Federated Mirroring and manifest diffing, **Ease of Adoption** must always be prioritized. The protocol should make it effortless for one Edge Server to "Vouch for" and "Mirror" another domain's content, creating a web of trust that ensures knowledge survives even the death of its original host.

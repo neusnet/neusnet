@@ -1,7 +1,7 @@
 # Handling Malicious Mirrors
 
 ## 1. The Threat Model
-In a decentralized protocol like Neusnet, we assume that any node serving content (a "mirror") might be indifferent, incompetent, or explicitly malicious.
+In a decentralized protocol like Neusnet, the assumption is that any node serving content (a "mirror") might be indifferent, incompetent, or explicitly malicious.
 
 ### Attack Vectors:
 - **Corrupt Payload**: Serving bits that don't match the hash.
