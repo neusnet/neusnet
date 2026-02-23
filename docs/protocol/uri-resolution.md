@@ -15,7 +15,7 @@ Format: `neus://<domain>/<path>`
 ## Special Characters: The '#' Hack
 Standard URL parsers treat the `#` character as a client-side fragment. In the Neusnet protocol, `#` is a valid character for file and folder names (e.g., `Ticket #123.pdf`).
 
-Our `parseProtocolUri` logic in `src/core/resolve.ts` explicitly "re-glues" the fragment back to the path to ensure that protocol resources are resolved with full fidelity.
+The `parseProtocolUri` logic in `src/core/resolve.ts` explicitly "re-glues" the fragment back to the path to ensure that protocol resources are resolved with full fidelity.
 
 ## Decoding
 All virtual paths are stored as plain text but must be handled as **Percent-Encoded** when traversing through standard Web Gateways to maintain compatibility with modern browser security.

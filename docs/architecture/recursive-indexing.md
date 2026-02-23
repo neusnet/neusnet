@@ -1,7 +1,7 @@
 # Architecture: Recursive Manifest Indexing (Merkle-JSON)
 
 ## The Philosophy: Metadata is Data
-In Neusnet, we reject the notion that a "Protocol" should be a separate database layer on top of files. Instead, we embrace the principle that **Metadata is also a Blob**. By treating manifests and bucket indices as immutable, content-addressed files, we transform Neusnet into a recursive Merkle-Tree structure.
+In Neusnet, the notion that a "Protocol" should be a separate database layer on top of files is rejected. Instead, the principle that **Metadata is also a Blob** is embraced. By treating manifests and bucket indices as immutable, content-addressed files, Neusnet is transformed into a recursive Merkle-Tree structure.
 
 ---
 
@@ -54,4 +54,4 @@ Since the Root Manifest signs the Bucket Hashes, and the Bucket Hashes represent
 | **Auditability** | High (One File) | **High (JSON Blobs)** | Low (Binary Blobs) |
 
 ## Thesis Summary
-> "By sharding our metadata into the pool, we ensure that the Neusnet protocol is as durable as the storage it manages. We trade a single point of failure (the monolithic JSON) for a recursive web of trust that stays fast even when managing petabytes of content."
+> "By sharding metadata into the pool, the Neusnet protocol is as durable as the storage it manages. A single point of failure (the monolithic JSON) is traded for a recursive web of trust that remains high-performance even when managing petabytes of content."

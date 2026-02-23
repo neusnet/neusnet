@@ -2,7 +2,7 @@
 
 In a traditional web model (like HTTP/FTP), when a publisher deletes a file, it vanishes from the network. The user has no say in the matter.
 
-In Neusnet, because of **Content Addressing**, we distinguish between **Unpublishing** (the publisher's decision) and **Deletion** (the user's decision).
+In Neusnet, because of **Content Addressing**, a distinction exists between **Unpublishing** (the publisher's decision) and **Deletion** (the user's decision).
 
 ---
 
