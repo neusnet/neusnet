@@ -41,30 +41,31 @@ export async function treeAction(uri: string, storageRoot: string) {
     const normalizedPath = normalizePath(virtualPath);
 
     // 1. Find the target Bucket
-    const sortedBuckets = [...manifest.content.buckets].sort((a,b) => b.path.length - a.path.length);
+    const sortedBuckets = [...manifest.content.buckets].sort((a, b) => b.path.length - a.path.length);
     const bucket = sortedBuckets.find(bucket => {
       const bPath = normalizePath(bucket.path);
       return bPath === "" || normalizedPath === bPath || normalizedPath.startsWith(bPath + "/");
     });
 
     if (!bucket) {
-      // VIRTUAL PATH SUPPORT: If we are at a path ABOVE buckets (e.g. /music/ but buckets are /music/Indie)
-      // Check if any buckets are children of our current search path.
+      // VIRTUAL PATH SUPPORT: If we are at a path ABOVE buckets (e.g. / while buckets are /docs and /media)
       const children = manifest.content.buckets.filter(b => {
         const bPath = normalizePath(b.path);
-        return bPath.startsWith(normalizedPath + "/");
+        const searchPrefix = normalizedPath === "" ? "" : normalizedPath + "/";
+        return bPath.startsWith(searchPrefix) && bPath !== normalizedPath;
       });
 
       if (children.length > 0) {
         console.log(`🌲 Merkle-DAG Virtual Root: ${uri}`);
         console.log(`📂 Path: ${virtualPath} (Stitched view from manifest)`);
         for (const b of children) {
-          console.log(`└── 📦 Bucket: ${b.path || '/'} [ID: ${b.id}]`);
+          const displayPath = b.path || "/";
+          console.log(`└── 📦 Bucket: ${displayPath} [ID: ${b.id}]`);
         }
         return;
       }
 
-      console.error(`❌ No bucket found for path ${virtualPath}`);
+      console.error(`❌ No resource or bucket found at path: ${virtualPath}`);
       return;
     }
 
@@ -77,30 +78,30 @@ export async function treeAction(uri: string, storageRoot: string) {
     let currentDisplayPath = bucket.path || "/";
 
     for (const part of relativeParts) {
-       const [_, expectedHash] = currentHash.split(":");
-       const indexPath = getPoolPath(expectedHash!, storageRoot);
+      const [_, expectedHash] = currentHash.split(":");
+      const indexPath = getPoolPath(expectedHash!, storageRoot);
 
-       if (!await Bun.file(indexPath).exists()) {
-          console.error(`❌ Index missing for ${currentDisplayPath}`);
-          return;
-       }
+      if (!await Bun.file(indexPath).exists()) {
+        console.error(`❌ Index missing for ${currentDisplayPath}`);
+        return;
+      }
 
-       const index: BucketIndex = await Bun.file(indexPath).json();
-       const entry = index.entries.find(e => e.name === part);
+      const index: BucketIndex = await Bun.file(indexPath).json();
+      const entry = index.entries.find(e => e.name === part);
 
-       if (!entry) {
-         console.error(`❌ Path not found: ${virtualPath}`);
-         return;
-       }
+      if (!entry) {
+        console.error(`❌ Path not found: ${virtualPath}`);
+        return;
+      }
 
-       if (entry.type === 'file') {
-         console.log(`🌲 Merkle-DAG Leaf: ${uri}`);
-         console.log(`📄 ${entry.name} [Verified Hash: ${entry.hash}]`);
-         return;
-       }
+      if (entry.type === 'file') {
+        console.log(`🌲 Merkle-DAG Leaf: ${uri}`);
+        console.log(`📄 ${entry.name} [Verified Hash: ${entry.hash}]`);
+        return;
+      }
 
-       currentHash = entry.hash;
-       currentDisplayPath = joinProtocolPaths(currentDisplayPath, part);
+      currentHash = entry.hash;
+      currentDisplayPath = joinProtocolPaths(currentDisplayPath, part);
     }
 
     console.log(`🌲 Merkle-DAG Tree: ${uri}`);
