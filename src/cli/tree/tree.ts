@@ -13,11 +13,28 @@ import type { BucketIndex } from "../../types";
 export async function treeAction(uri: string, storageRoot: string) {
   try {
     const { domain, virtualPath } = parseProtocolUri(uri);
-    const manifestPath = join(storageRoot, "neusnet.manifest.json");
-    const manifest = await loadManifest(manifestPath, domain);
+
+    // 1. Try local manifest first
+    let manifestPath = join(storageRoot, "neusnet.manifest.json");
+    let manifest = await loadManifest(manifestPath, domain);
+
+    // Validate domain match for local manifest
+    if (manifest && manifest.domain !== domain) {
+      manifest = null;
+    }
 
     if (!manifest) {
-      console.error(`❌ Manifest not found for ${domain}`);
+      // 2. Search in Mirrors
+      manifestPath = join(storageRoot, "mirror", domain, "neusnet.manifest.json");
+      manifest = await loadManifest(manifestPath, domain);
+    }
+
+    // Still no match or file
+    if (!manifest || manifest.domain !== domain) {
+      console.error(`❌ Manifest not found for domain: ${domain}`);
+      if (!manifest && domain !== "localhost") {
+        console.log(`Hint: Try mirroring the domain first: neus mirror ${domain}`);
+      }
       return;
     }
 
