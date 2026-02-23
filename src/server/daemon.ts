@@ -88,18 +88,24 @@ export async function startDaemon(port: number, storageRoot: string) {
   // Cache the existence state for reliable change detection
   let lastKnownExists = existsSync(manifestPath);
 
-  // 2. Unified State-Driven Watcher
-  // Watching the directory is much more reliable for creation/deletion
+  // 2. Hybrid Resilience Watcher
+  // Standard inotify (watch()) often fails in Docker volumes.
+  // We use watchFile() as a polling fallback for content changes,
+  // while keeping watch() for structural events like creation/deletion.
+
+  // A. Polling Fallback (Docker-friendly)
+  const { watchFile } = await import("fs");
+  watchFile(manifestPath, { interval: 1000 }, async (curr, prev) => {
+    if (curr.mtimeMs !== prev.mtimeMs && curr.size > 0) {
+      await performContextSwap(false);
+    }
+  });
+
+  // B. Directory Watcher (Structural events)
   watch(storageDir, async (event, filename) => {
     const currentExists = existsSync(manifestPath);
-    const target = 'neusnet.manifest.json';
-    const isManifest = filename === target || (filename && basename(filename) === target);
 
-    // Trigger reload if:
-    // 1. Direct hit on the manifest filename
-    // 2. The manifest state changed (e.g., just deleted or created)
-    // 3. filename is null (OS fallback for some unlinking events)
-    if (isManifest || currentExists !== lastKnownExists || filename === null) {
+    if (currentExists !== lastKnownExists || filename === null) {
       lastKnownExists = currentExists;
       await performContextSwap(!currentExists);
     }
@@ -110,7 +116,7 @@ export async function startDaemon(port: number, storageRoot: string) {
     console.log("ℹ️  Waiting for manifest at:", manifestPath);
   }
   // Start servers...
-  const nodePort = 22123;
+  const nodePort = parseInt(process.env.NEUS_PORT || "22123");
   await startNode(nodePort, context, storageRoot);
   await startGateway(port, context, storageRoot);
 
@@ -130,7 +136,9 @@ export async function startDaemon(port: number, storageRoot: string) {
 export async function buildContext(manifestFile: string, storageRoot: string):
   Promise<ServerContext> {
   const context: ServerContext = {
-    domain: "unknown.local",
+    domain: process.env.NEUS_DOMAIN || "unknown.local",
+    bucketCount: 0,
+    totalSize: 0,
     hashes: new Map(),
     paths: new Map(),
     directories: new Map(),
@@ -146,8 +154,10 @@ export async function buildContext(manifestFile: string, storageRoot: string):
     if (await file.exists()) {
       const manifest: Manifest = await file.json();
       context.domain = manifest.domain;
+      context.bucketCount = manifest.content.buckets.length;
 
       for (const bucket of manifest.content.buckets) {
+        context.totalSize += bucket.total_size;
         // 2. STITCHING: Link the entire bucket path from root
         const parts = bucket.path.replace(/^\/+/, "").split("/").filter(p => p !== "");
         let currentLevel = "/";
@@ -163,11 +173,6 @@ export async function buildContext(manifestFile: string, storageRoot: string):
             context.directories.set(nextLevel, new Set());
           }
           currentLevel = nextLevel;
-        }
-
-        // Special case for root bucket with no extra parts
-        if (parts.length === 0) {
-          context.directories.get("/")!.add(bucket.id + "/");
         }
 
         // 3. CRAWL: Process the content inside the bucket

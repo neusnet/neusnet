@@ -1,10 +1,9 @@
 import type { ServerContext } from "../../types";
 
 export function renderDashboard(context: ServerContext): string {
-    const bucketCount = context.directories.get("/")?.size || 0;
-    const fileCount = context.paths.size;
+  const fileCount = context.paths.size;
 
-    return `
+  return `
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -141,19 +140,23 @@ export function renderDashboard(context: ServerContext): string {
 
             <div class="stats-grid">
                 <div class="stat-item">
-                    <span class="stat-value">${bucketCount}</span>
+                    <span class="stat-value">${context.bucketCount}</span>
                     <span class="stat-label">Active Buckets</span>
                 </div>
                 <div class="stat-item">
-                    <span class="stat-value">${fileCount}</span>
-                    <span class="stat-label">Total Files</span>
+                    <span class="stat-value">${(context.totalSize / (1024 * 1024)).toFixed(2)} MB</span>
+                    <span class="stat-label">Total Data</span>
+                </div>
+                <div class="stat-item" style="grid-column: span 2;">
+                    <span class="stat-value" style="font-size: 1.2rem;">${fileCount}</span>
+                    <span class="stat-label">Total Files Across All Buckets</span>
                 </div>
             </div>
 
             <a href="/neus/" class="btn">Launch Gateway Explorer</a>
         </div>
         <footer style="margin-top: 40px; font-size: 0.8rem; opacity: 0.3;">
-            PROTOCOL GATEWAY &bull; IDENTITY: example.local
+            PROTOCOL GATEWAY &bull; IDENTITY: ${context.domain}
         </footer>
     </div>
 </body>
