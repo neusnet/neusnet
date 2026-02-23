@@ -66,14 +66,8 @@ program
     const port = parseInt(options.port);
     const storageRoot = expandTilde(options.storage);
 
-    try {
-      await initializeStorage(storageRoot);
-      await startDaemon(port, storageRoot);
-    }
-    catch (err) {
-      console.error("Failed to start server:", err);
-      process.exit(1);
-    }
+    await initializeStorage(storageRoot);
+    await startDaemon(port, storageRoot);
   });
 
 program
