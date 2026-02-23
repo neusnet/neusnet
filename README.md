@@ -261,7 +261,7 @@ Anyone with a domain can publish. No paywalls, no algorithms. Just your content,
 - **Runtime**: Bun (Optimized for protocol performance)
 - **Language**: TypeScript
 - **Cryptography**: Ed25519 (via `@noble/ed25519`)
-- **Transport**: Stateless HTTP/1.1 (Port 22123)
+- **Transport**: Stateless HTTP/1.1 (Default Port 22123, configurable via NEUS_PORT)
 - **VFS**: Symbolic link bridge (Zero-copy)
 
 ---
@@ -306,7 +306,7 @@ If you publish **Encrypted Buckets**, remember:
 **A:** Syncthing is for personal sync between private devices. Neusnet is for **public distribution** to an unlimited federation of subscribers.
 
 ### Q: Why use HTTP Port 22123?
-**A:** We use HTTP as a universal carrier. A dedicated port ensures we don't conflict with your standard website while providing a clear signal for institutional firewalls.
+**A:** We use HTTP as a universal carrier. A dedicated port (22123 by default, configurable via `NEUS_PORT`) ensures we don't conflict with your standard website while providing a clear signal for institutional firewalls.
 
 ---
 

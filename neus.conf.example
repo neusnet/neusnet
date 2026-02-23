@@ -1,7 +1,10 @@
 # Neusnet Node Configuration
 
-# The port the daemon will listen on
+# The port the gateway (web interface) will listen on
 NEUS_GATEWAY_PORT=3000
+
+# The port the protocol node (p2p/mirroring) will listen on
+NEUS_PORT=22123
 
 # The root directory for Neusnet storage (pool and manifest)
 # NOTE: Avoid using hidden folders (e.g., ~/.neus) if you plan to use the

@@ -123,7 +123,7 @@ program
 program
   .command("node")
   .description("Start the Neusnet node")
-  .option("-p, --port <port>", "Port to listen on", "22123")
+  .option("-p, --port <port>", "Port to listen on", process.env.NEUS_PORT || "22123")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .action(async (options) => {
     const { initializeStorage } = await import("../core/storage");
@@ -152,6 +152,7 @@ program
   .option("-r, --replace", "Replace the entire bucket content instead of merging", false)
   .option("-d, --domain <domain>", "Domain name", process.env.NEUS_DOMAIN)
   .option("-k, --key <key>", "Private key")
+  .option("--root", "Publish content to the literal domain root (bypasses bucket namespacing)", false)
   .action(async (folder, options) => {
     const { publishAction } = await import("./publish/publish");
     const storageRoot = expandTilde(options.storage);
@@ -230,6 +231,19 @@ program
     const { expandTilde } = await import("../core/config");
     const storageRoot = expandTilde(options.storage);
     await treeAction(uri, storageRoot);
+  });
+
+program
+  .command("mirror")
+  .description("Mirror a remote Neusnet domain to the local pool and VFS")
+  .argument("<domain>", "The domain to mirror")
+  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
+  .option("-p, --peer <host>", "Directly connect to this peer (e.g. localhost:22123)")
+  .option("-k, --key <key>", "The remote public key hex (bypasses DNS)")
+  .action(async (domain, options) => {
+    const { mirrorAction } = await import("./mirror/mirror");
+    const storageRoot = expandTilde(options.storage);
+    await mirrorAction(domain, storageRoot, options);
   });
 
 program.parseAsync(process.argv);

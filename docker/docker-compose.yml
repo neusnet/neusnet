@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # Machine 1: The Source (Alice)
+  alice:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: alice.com
+    hostname: alice.com
+    # Isolation: Alice has her own "disk" for storage
+    volumes:
+      - alice_data:/app/storage
+    environment:
+      - NODE_ENV=development
+      - NEUS_DOMAIN=alice.com
+    ports:
+      - "22123:22123" # Protocol Port
+      - "3000:3000" # Gateway Interface
+    networks:
+      - neusnet
+
+  # Machine 2: The Mirror (Bob)
+  bob:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: bob.com
+    hostname: bob.com
+    # Isolation: Bob has his own separate "disk"
+    volumes:
+      - bob_data:/app/storage
+    environment:
+      - NODE_ENV=development
+      - NEUS_DOMAIN=bob.com
+    depends_on:
+      - alice
+    # Keep Bob active so we can exec into him
+    stdin_open: true
+    tty: true
+    ports:
+      - "22124:22123" # Protocol Port (mirrored)
+      - "3001:3000" # Gateway Interface (mirrored)
+    networks:
+      - neusnet
+
+networks:
+  neusnet:
+    driver: bridge
+
+volumes:
+  alice_data:
+  bob_data:
