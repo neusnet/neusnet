@@ -107,16 +107,16 @@ neus init --domain yourdomain.com
 # _neusnet.yourdomain.com TXT "v=neus1; k=YOUR_PUBLIC_KEY"
 
 # 3. Publish a folder to a bucket
-neus publish ./my-music --bucket music
+neus publish ./docs --bucket public --at collection
 
-# Your content is now live at: neus://yourdomain.com/music/
+# Your content is now live at: neus://yourdomain.com/public/collection/
 ```
 
 ### Subscribing & Mirroring
 
 ```bash
 # Transfer a specific resource to your local disk
-neus transfer neus://example.com/music/track.mp3 -o ./downloads/
+neus transfer neus://example.com/docs/report.pdf -o ./downloads/
 
 # Mirror an entire domain to your local node
 neus mirror example.com
@@ -212,8 +212,8 @@ The protocol separates **Global Settings** (identity, private keys) from **Local
 ### 🎓 Academic Research
 Universities publish datasets. Other institutions mirror them to provide local high-speed access for researchers. Knowledge flows freely without cloud egress bills.
 
-### 🎵 Independent Artists
-Musicians release albums at `artist.com/music/`. Fans and relays mirror the content. The artist's home server handles thousands of listeners with near-zero overhead.
+### 🧪 Independent Researchers
+Researchers release datasets at `uni.edu/archive/`. Fans and relays mirror the content. The institution's home server handles thousands of requests with near-zero overhead.
 
 ### 📚 Digital Archives
 Community archives publish collections. Volunteers mirror what they care about. Content survives even if the original archive faces pressure or technical failure.

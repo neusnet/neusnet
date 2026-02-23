@@ -5,7 +5,8 @@ import { canonicalStringify, createManifest, loadManifest } from "../../core/man
 import { getIgnoreList } from "../../core/utils/files";
 import { resolveIdentity } from "../../core/utils/id";
 import { resolvePrivateKey } from "../../core/utils/keys";
-import { joinProtocolPaths, normalizePath } from "../../core/utils/paths";
+import { joinProtocolPaths, normalizePath, stripBucketPrefix } from "../../core/utils/paths";
+import { updateMerkleDag } from "../../core/merkle";
 import type { Bucket } from "../../types";
 
 /**
@@ -32,17 +33,19 @@ export async function publishAction(
   const publicKeyHex = Buffer.from(publicKey).toString('hex');
   const ignoreList = await getIgnoreList();
 
-  // 1. Calculate the final virtual mount path
-  // Logic: We standardize to NO leading/trailing slashes for consistent lookups.
-  let mountPath = normalizePath(options.path).replace(/\/+$/, "");
+  // 1. Resolve Namespace Logic
+  const bucketId = options.bucket || "root";
+  const isRootMount = options.root || bucketId === "root";
 
-  // Protocol Guardrail: Selective Namespacing
-  // 1. If --root is specified, we skip any bucket namespacing.
-  // 2. If the bucket ID is 'root', we treat it as the domain's primary content (literal root).
-  // 3. Otherwise, we namespace the data under the bucket ID (e.g. /media/).
-  if (!options.root && options.bucket !== "" && options.bucket !== "root") {
-    mountPath = joinProtocolPaths(options.bucket, mountPath);
-  }
+  // The "Mount Point" stored in the manifest.
+  // For namespaced buckets, this is just the ID (e.g. "public").
+  const manifestPathBase = isRootMount ? "" : bucketId;
+
+  // The relative sub-path provided by the user (relative to the bucket)
+  const subPath = normalizePath(options.path);
+
+  // The full virtual path for the ingested items (e.g. "public/folder-a")
+  const fullPath = joinProtocolPaths(manifestPathBase, subPath);
 
   console.log(`📡 Identity: ${domain}`);
   console.log(`🔑 Signing with Key: ${publicKeyHex}`);
@@ -53,26 +56,82 @@ export async function publishAction(
 
   // 3. RECURSIVE INGESTION: Kicks off the Merkle-DAG build
   console.log(`📂 Ingesting folder: ${folder}...`);
-  const result = await ingestFolder(folder, options.bucket, options.storageRoot, mountPath, ignoreList);
+  const result = await ingestFolder(folder, bucketId, options.storageRoot, fullPath, ignoreList);
 
-  // 4. Update Bucket List
-  // Logic: A bucket is identified by both its ID AND its virtual path.
-  // This allows multiple folders (e.g., /Indie and /Vocaloid) to coexist
-  // under the same logical bucket ID (e.g., 'music') without overriding each other.
-  const otherBuckets = oldManifest?.content.buckets.filter(bucket =>
-    !(bucket.id === options.bucket && bucket.path === mountPath)
-  ) || [];
+  // 4. Update Bucket List (With Merkle-DAG Deep Merge)
+  // Logic: A Bucket is the primary distribution unit. Its identity is its ID.
+  // All folders published to that ID are merged into a single Merkle-DAG,
+  // ensuring the neusnet.manifest.json only has ONE entry per bucket.
+  const existingBucket = oldManifest?.content.buckets.find(b => b.id === bucketId);
+  const otherBuckets = oldManifest?.content.buckets.filter(b => b.id !== bucketId) || [];
 
-  const newBucket: Bucket = {
-    id: options.bucket,
-    path: mountPath,
-    description: "Published via Neusnet CLI",
-    total_size: result.size,
-    file_count: result.count,
-    index_hash: result.hash,
+  let finalBucket: Bucket;
+
+  if (existingBucket) {
+    console.log(`🪢  Merging into existing bucket: ${bucketId}...`);
+    // subPath is already relative to the bucket root (from step 1)
+    if (subPath === "" || subPath === "/") {
+      finalBucket = {
+        ...existingBucket,
+        total_size: result.size,
+        file_count: result.count,
+        index_hash: result.hash,
+        updated: new Date().toISOString()
+      };
+    } else {
+      const merged = await updateMerkleDag(existingBucket.index_hash, subPath, result.hash, options.storageRoot, { size: result.size, count: result.count });
+      finalBucket = {
+        ...existingBucket,
+        total_size: merged.size,
+        file_count: merged.count,
+        index_hash: merged.hash,
+        updated: new Date().toISOString()
+      };
+    }
+  } else {
+    // NEW BUCKET: Handling the "Auto-Wrap" for clean manifests
+    if (subPath === "" || subPath === "/") {
+      finalBucket = {
+        id: bucketId,
+        path: manifestPathBase,
+        description: "Published via Neusnet CLI",
+        total_size: result.size,
+        file_count: result.count,
+        index_hash: result.hash,
+      };
+    } else {
+      // If user provides a sub-path, we create a seed index for the bucket root
+      // and inject the content into it so the manifest path remains short.
+      const { createBucketIndex } = await import("../../core/manifest");
+      const { storeJsonAsBlob } = await import("../../core/storage");
+
+      const seedRoot = createBucketIndex({ id: bucketId, path: manifestPathBase, entries: [] });
+      const seedHash = await storeJsonAsBlob(seedRoot, options.storageRoot);
+
+      console.log(`🌱 Initializing bucket namespace: ${manifestPathBase}/`);
+      const merged = await updateMerkleDag(
+        seedHash,
+        subPath,
+        result.hash,
+        options.storageRoot,
+        {
+          size: result.size,
+          count: result.count
+        }
+      );
+
+      finalBucket = {
+        id: bucketId,
+        path: manifestPathBase,
+        description: "Published via Neusnet CLI",
+        total_size: merged.size,
+        file_count: merged.count,
+        index_hash: merged.hash,
+      };
+    }
   }
 
-  const bucketPointers = [...otherBuckets, newBucket];
+  const bucketPointers = [...otherBuckets, finalBucket];
 
   // 5. Generate and Sign new manifest
   const newManifest = createManifest(domain, bucketPointers, privateKey);
