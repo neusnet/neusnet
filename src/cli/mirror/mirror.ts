@@ -1,6 +1,7 @@
 import { resolveTxt } from "dns/promises";
 import { fetchAndVerifyManifest, saveMirroredManifest, syncBucket } from "../../core/mirror";
 import { updateSubscription } from "../../core/subscription";
+import { ParticipationMode } from "../../types";
 import { vfsAction } from "../vfs/vfs";
 
 export async function mirrorAction(
@@ -53,8 +54,14 @@ export async function mirrorAction(
     }
 
     // 4. Update Subscription Ledger (Intent)
-    await updateSubscription(storageRoot, domain, {
-      lastChecked: new Date().toISOString()
+    const subscriptionBuckets: Record<string, { participation: ParticipationMode }> = {};
+    for (const bucket of manifest.content.buckets) {
+      subscriptionBuckets[bucket.id] = { participation: ParticipationMode.LOCAL };
+    }
+
+    await updateSubscription(storageRoot, manifest.domain, {
+      last_checked: new Date().toISOString(),
+      buckets: subscriptionBuckets
     });
 
     // 5. Save Manifest to Mirror Segment (State)
