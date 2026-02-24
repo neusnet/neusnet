@@ -17,7 +17,8 @@ import { getPoolPath } from "./storage";
 export async function fetchAndVerifyManifest(
   domain: string,
   remoteUrl: string,
-  publicKey: Uint8Array
+  publicKey?: Uint8Array,
+  options: { skipVerify?: boolean } = {}
 ): Promise<Manifest> {
   const url = `${remoteUrl}/.well-known/neusnet.manifest.json`;
   const response = await fetch(url);
@@ -27,6 +28,14 @@ export async function fetchAndVerifyManifest(
   }
 
   const manifest = (await response.json()) as Manifest;
+
+  if (options.skipVerify) {
+    return manifest;
+  }
+
+  if (!publicKey) {
+    throw new Error(`Verification Required: No public key provided for ${domain}`);
+  }
 
   // Protocol Guardrail: Identity Integrity
   const contentBytes = canonicalStringify(manifest.content);
