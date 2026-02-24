@@ -6,6 +6,14 @@ import { handleGatewayRequest } from "./gateway";
 import { handleProtocolRequest } from "./protocol";
 import type { Server } from "bun";
 
+/**
+ * Starts the Neusnet protocol node.
+ *
+ * @param port
+ * @param context
+ * @param storageRoot
+ * @returns
+ */
 export async function startNode(
   port: number,
   context: ServerContext | null,
@@ -41,6 +49,14 @@ export async function startNode(
   }
 }
 
+/**
+ * Starts the Neusnet web gateway.
+ *
+ * @param port
+ * @param context
+ * @param storageRoot
+ * @returns
+ */
 export async function startGateway(
   port: number,
   context: ServerContext | null,
@@ -76,7 +92,12 @@ export async function startGateway(
 }
 
 /**
- * Server daemon
+ * Starts the Neusnet daemon.
+ *
+ * @param port
+ * @param storageRoot
+ * @param withDiscovery
+ * @returns
  */
 export async function startDaemon(
   port: number,
