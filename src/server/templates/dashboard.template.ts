@@ -22,9 +22,12 @@ export function renderDashboard(context: ServerContext): string {
             --accent: #00ffcc;
             --accent-glow: rgba(0, 255, 204, 0.3);
         }
+        * {
+            box-sizing: border-box;
+        }
         body {
             margin: 0;
-            padding: 40px 20px;
+            padding: 0;
             background-color: var(--bg);
             background-image:
                 radial-gradient(circle at 20% 20%, rgba(93, 93, 255, 0.05) 0%, transparent 40%),
@@ -35,96 +38,119 @@ export function renderDashboard(context: ServerContext): string {
             display: flex;
             align-items: center;
             justify-content: center;
+            overflow-x: hidden;
         }
         .container {
-            max-width: 600px;
+            max-width: 640px;
             width: 100%;
+            padding: 40px 20px;
             text-align: center;
         }
         .card {
             background: var(--card);
-            backdrop-filter: blur(20px);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
             border: 1px solid var(--border);
-            border-radius: 32px;
-            padding: 60px 40px;
-            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5);
+            border-radius: 40px;
+            padding: 50px 40px;
+            box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            border-color: rgba(0, 255, 204, 0.2);
+            box-shadow: 0 40px 120px rgba(0, 0, 0, 0.7), 0 0 30px rgba(0, 255, 204, 0.05);
         }
         h1 {
-            font-size: 3rem;
+            font-size: 3.5rem;
             margin: 0 0 10px 0;
-            letter-spacing: -0.04em;
-            background: linear-gradient(135deg, #fff 0%, var(--accent) 100%);
+            font-weight: 600;
+            letter-spacing: -0.05em;
+            background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 15px rgba(255,255,255,0.1));
         }
         .status-badge {
             display: inline-flex;
             align-items: center;
-            padding: 6px 16px;
+            padding: 6px 18px;
             background: rgba(0, 255, 136, 0.1);
             color: #00ff88;
+            border: 1px solid rgba(0, 255, 136, 0.2);
             border-radius: 100px;
-            font-size: 0.8rem;
-            font-weight: 600;
+            font-size: 0.75rem;
+            font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.1em;
-            margin-bottom: 30px;
+            letter-spacing: 0.15em;
+            margin-bottom: 24px;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.05);
         }
         .stats-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 20px;
-            margin: 40px 0;
+            gap: 16px;
+            margin: 32px 0;
         }
         .stat-item {
-            background: rgba(255, 255, 255, 0.02);
+            background: rgba(255, 255, 255, 0.015);
             border: 1px solid var(--border);
-            border-radius: 20px;
-            padding: 20px;
+            border-radius: 24px;
+            padding: 24px 20px;
+            transition: all 0.3s ease;
+        }
+        .stat-item:hover {
+            background: rgba(255, 255, 255, 0.03);
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
         }
         .stat-value {
-            font-size: 1.5rem;
+            font-size: 1.6rem;
             font-weight: 600;
             display: block;
             color: var(--accent);
-            text-shadow: 0 0 10px rgba(0, 255, 204, 0.2);
+            text-shadow: 0 0 15px rgba(0, 255, 204, 0.3);
+            margin-bottom: 4px;
         }
         .stat-label {
-            font-size: 0.8rem;
-            opacity: 0.5;
+            font-size: 0.7rem;
+            opacity: 0.4;
+            font-weight: 600;
             text-transform: uppercase;
+            letter-spacing: 0.1em;
         }
         .btn {
-            display: block;
+            display: inline-block;
+            width: 100%;
             background: linear-gradient(135deg, #00ffcc 0%, #00ccff 100%);
             color: #050505;
             text-decoration: none;
-            padding: 18px 32px;
-            border-radius: 16px;
-            font-weight: 700;
-            transition: all 0.3s ease;
-            box-shadow: 0 10px 25px rgba(0, 255, 204, 0.2);
+            padding: 20px 32px;
+            border-radius: 20px;
+            font-weight: 800;
+            transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+            box-shadow: 0 10px 30px rgba(0, 255, 204, 0.2);
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.1em;
+            font-size: 0.9rem;
         }
         .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 15px 35px rgba(0, 255, 204, 0.4);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 255, 204, 0.4);
             filter: brightness(1.1);
         }
         .miku-quote {
-            font-size: 0.85em;
+            font-size: 0.9rem;
             font-style: italic;
-            color: rgba(0, 255, 204, 0.4);
+            color: rgba(0, 255, 204, 0.5);
             display: block;
-            margin-top: 12px;
+            margin-top: 10px;
             transition: all 0.4s ease;
-            text-shadow: 0 0 8px rgba(0, 255, 204, 0.25);
+            text-shadow: 0 0 10px rgba(0, 255, 204, 0.2);
             cursor: default;
         }
         .miku-quote:hover {
-            color: rgba(0, 255, 204, 0.8);
-            text-shadow: 0 0 12px rgba(0, 255, 204, 0.5);
+            color: rgba(0, 255, 204, 0.9);
+            text-shadow: 0 0 15px rgba(0, 255, 204, 0.6);
         }
     </style>
 </head>
@@ -133,9 +159,9 @@ export function renderDashboard(context: ServerContext): string {
         <div class="card">
             <div class="status-badge">Node Status: Active</div>
             <h1>Neusnet</h1>
-            <div style="margin-bottom: 40px;">
+            <div style="margin-bottom: 32px;">
                 <span class="miku-quote" style="margin-top: 0;">"The world is hers, but she can give it to you."</span>
-                <span style="opacity: 0.6; font-size: 0.85rem; display: block; margin-top: 32px;">Protocol Node v1.0-Alpha</span>
+                <span style="opacity: 0.6; font-size: 0.85rem; display: block; margin-top: 20px;">Protocol Node v1.0-Alpha</span>
             </div>
 
             <div class="stats-grid">
