@@ -2,7 +2,7 @@
 import { Command } from "commander";
 import { readFileSync } from "fs";
 import { join } from "path";
-import { expandTilde, loadProjectEnv } from "../core/config";
+import { expandTilde, isConfigAvailable, loadProjectEnv } from "../core/config";
 
 // 1. Load the environment context (Project .env > Global Config)
 loadProjectEnv();
@@ -22,6 +22,18 @@ function getLogo() {
     return `${teal}${logo}${reset}\n`;
   } catch (err) {
     return "";
+  }
+}
+
+/**
+ * Ensures that a configuration file exists.
+ */
+function verifyConfig() {
+  if (!isConfigAvailable()) {
+    console.error(`\x1b[31m❌ Error:\x1b[0m Configuration file 'neus.conf' not found.`);
+    console.error(`The protocol requires a configuration file to identify your node and storage pool.`);
+    console.error(`Run 'neus init' to set up your identity or create a 'neus.conf' file.`);
+    process.exit(1);
   }
 }
 
@@ -61,6 +73,7 @@ program
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .option("--with-discovery", "Enable LAN discovery via mDNS", false)
   .action(async (options) => {
+    verifyConfig();
     const { initializeStorage } = await import("../core/storage");
     const { startDaemon } = await import("../server/daemon");
 
@@ -78,6 +91,7 @@ program
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .option("--with-discovery", "Enable LAN discovery via mDNS", false)
   .action(async (options) => {
+    verifyConfig();
     const { spawn } = await import("child_process");
     console.log("🔥 Starting Neusnet Daemon in hot-reload mode...");
 
@@ -101,6 +115,7 @@ program
   .option("-p, --port <port>", "Port to listen on", process.env.NEUS_GATEWAY_PORT || "3000")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .action(async (options) => {
+    verifyConfig();
     const { initializeStorage } = await import("../core/storage");
     const { startGateway } = await import("../server/daemon");
 
@@ -123,6 +138,7 @@ program
   .option("-p, --port <port>", "Port to listen on", process.env.NEUS_PORT || "22123")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .action(async (options) => {
+    verifyConfig();
     const { initializeStorage } = await import("../core/storage");
     const { startNode } = await import("../server/daemon");
 
