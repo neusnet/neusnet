@@ -69,9 +69,9 @@ export async function mirrorAction(
 
     // 7. Update VFS (Atomic State Update)
     console.log(`🌉 Rebuilding virtual filesystem...`);
-    await vfsAction({ storageRoot, mirror: domain });
+    await vfsAction({ storageRoot, mirror: manifest.domain });
 
-    console.log(`\n🎉 Mirroring complete! Data available in: ${storageRoot}/mirror/${domain}/virtual/`);
+    console.log(`\n🎉 Mirroring complete! Data available in: ${storageRoot}/mirror/${manifest.domain}/virtual/`);
 
   } catch (err) {
     console.error(`\n❌ Mirror failed:`, (err as Error).message);
