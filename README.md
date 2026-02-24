@@ -1,12 +1,12 @@
 # Neusnet
 
-**The Domain-Sovereign Content Protocol**
+**The Domain-Anchored Content Distribution Protocol**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Status: In Development](https://img.shields.io/badge/Status-In%20Development-orange.svg)]()
 [![Version: 1.0.0-alpha](https://img.shields.io/badge/Version-1.0.0--alpha-blue.svg)]()
 
-> *Pronounced "neus" (like "news") — because information should be sovereign, not gatekept.*
+> *Officially pronounced "neus" (like "news") — because information is meant to be shared, not gatekept.*
 
 ---
 
@@ -28,10 +28,11 @@ It combines the **trust of DNS**, the **resilience of federation**, and the **si
 
 The name carries a multilingual pun:
 
-- **German "neu"** = "new" — This is the new way the internet should work
-- **English "news"** — Information spreading freely across a sovereign network
+- **German "neu"** = "new" — Suggesting a new way for the web to work
+- **English "news"** — Information spreading freely across the network
+- **German reading "noise"** — Phonetically, "neus" (noys) sounds like "noise." This represents the "digital noise" of content-addressed blob transfers — thousands of data chunks resounding across server nodes, appearing as noise to observers but becoming a clear signal once reassembled by a subscriber.
 
-It's pronounced like "news" in English, making it instantly memorable while nodding to its inspiration: rebuilding the web with the collaborative spirit of the original internet.
+While it is officially pronounced like "news" in English, the "noise" reading highlights the protocol's reality: a decentralized background hum of data distribution where trust turns noise into information.
 
 The protocol scheme `neus://` is short, meaningful, and operates universally across any regional language.
 
