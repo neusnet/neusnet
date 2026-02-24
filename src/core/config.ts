@@ -15,6 +15,7 @@ export function findProjectRoot(startDir: string = process.cwd()): string | null
     const markers = [
       join(curr, ".neus"),
       join(curr, "neusnet.manifest.json"),
+      join(curr, "neus.conf"),
       join(curr, "neus.config")
     ];
 
@@ -79,7 +80,10 @@ export function loadProjectEnv() {
   const root = findProjectRoot();
 
   if (root) {
-    const envPath = join(root, "neus.config");
+    let envPath = join(root, "neus.conf");
+    if (!existsSync(envPath)) {
+      envPath = join(root, "neus.config");
+    }
     if (existsSync(envPath)) {
       const env = parseEnv(readFileSync(envPath, "utf-8"));
       for (const [key, value] of Object.entries(env)) {
@@ -101,6 +105,21 @@ export function loadProjectEnv() {
       }
     }
   }
+}
+
+/**
+ * Checks if a configuration file exists (either local or global)
+ */
+export function isConfigAvailable(): boolean {
+  const root = findProjectRoot();
+  if (root) {
+    if (existsSync(join(root, "neus.conf")) || existsSync(join(root, "neus.config"))) {
+      return true;
+    }
+  }
+
+  const globalConfig = join(homedir(), ".neus", "neus.conf");
+  return existsSync(globalConfig);
 }
 
 /**
