@@ -77,7 +77,11 @@ export async function startGateway(
 /**
  * Server daemon
  */
-export async function startDaemon(port: number, storageRoot: string) {
+export async function startDaemon(
+  port: number,
+  storageRoot: string,
+  withDiscovery: boolean = false
+): Promise<void> {
   const manifestPath = `${storageRoot}/neusnet.manifest.json`;
   const storageDir = dirname(manifestPath);
 
@@ -137,9 +141,11 @@ export async function startDaemon(port: number, storageRoot: string) {
   await startGateway(port, context, storageRoot);
 
   // 3. LAN Discovery (mDNS)
-  if (context.domain) {
+  if (withDiscovery && context.domain) {
     const { advertiseNode } = await import("../core/network");
     advertiseNode(context.domain, nodePort);
+  } else if (!withDiscovery) {
+    console.log("🔒 LAN Discovery: Disabled (Use --with-discovery to enable)");
   }
 
   console.log(`🌌 Starting Neusnet Lifecycle...`);

@@ -59,6 +59,7 @@ program
   .description("Start the Neusnet daemon")
   .option("-p, --port <port>", "Port to listen on", process.env.NEUS_GATEWAY_PORT || "3000")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
+  .option("--with-discovery", "Enable LAN discovery via mDNS", false)
   .action(async (options) => {
     const { initializeStorage } = await import("../core/storage");
     const { startDaemon } = await import("../server/daemon");
@@ -67,7 +68,7 @@ program
     const storageRoot = expandTilde(options.storage);
 
     await initializeStorage(storageRoot);
-    await startDaemon(port, storageRoot);
+    await startDaemon(port, storageRoot, options.withDiscovery);
   });
 
 program
@@ -75,12 +76,14 @@ program
   .description("Start the Neusnet daemon in hot-reload mode")
   .option("-p, --port <port>", "Port to listen on", process.env.NEUS_GATEWAY_PORT || "3000")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
+  .option("--with-discovery", "Enable LAN discovery via mDNS", false)
   .action(async (options) => {
     const { spawn } = await import("child_process");
     console.log("🔥 Starting Neusnet Daemon in hot-reload mode...");
 
     // Spawn the same CLI but with 'serve' command and --hot flag for bun
     const args = ["--hot", process.argv[1], "serve", "--port", options.port, "--storage", options.storage];
+    if (options.withDiscovery) args.push("--with-discovery");
 
     const child = spawn("bun", args, {
       stdio: "inherit",
