@@ -4,12 +4,13 @@ import { crawlMerkleDag } from "../core/resolve";
 import type { Manifest, ServerContext } from "../types";
 import { handleGatewayRequest } from "./gateway";
 import { handleProtocolRequest } from "./protocol";
+import type { Server } from "bun";
 
 export async function startNode(
   port: number,
   context: ServerContext | null,
   storageRoot: string
-) {
+): Promise<Server<undefined>> {
   if (!context) {
     context = await buildContext(`${storageRoot}/neusnet.manifest.json`, storageRoot);
     console.log(`🛡️  Neusnet Node: Protocol Engine active [Port ${port}]`);
@@ -44,7 +45,7 @@ export async function startGateway(
   port: number,
   context: ServerContext | null,
   storageRoot: string
-) {
+): Promise<Server<undefined>> {
   if (!context) {
     context = await buildContext(`${storageRoot}/neusnet.manifest.json`, storageRoot);
     console.log(`🌐 Neusnet Gateway: Web Interface active [Port ${port}]`);
@@ -161,8 +162,10 @@ export async function startDaemon(
  * @param manifestFile
  * @returns A server context
  */
-export async function buildContext(manifestFile: string, storageRoot: string):
-  Promise<ServerContext> {
+export async function buildContext(
+  manifestFile: string,
+  storageRoot: string
+): Promise<ServerContext> {
   const context: ServerContext = {
     domain: process.env.NEUS_DOMAIN || "unknown.local",
     bucketCount: 0,
