@@ -1,7 +1,9 @@
+import { formatBytes } from "../../core/utils/format";
 import type { ServerContext } from "../../types";
 
 export function renderDashboard(context: ServerContext): string {
   const fileCount = context.paths.size;
+  const formattedSize = formatBytes(context.totalSize);
 
   return `
 <!DOCTYPE html>
@@ -170,7 +172,7 @@ export function renderDashboard(context: ServerContext): string {
                     <span class="stat-label">Active Buckets</span>
                 </div>
                 <div class="stat-item">
-                    <span class="stat-value">${(context.totalSize / (1024 * 1024)).toFixed(2)} MB</span>
+                    <span class="stat-value">${formattedSize}</span>
                     <span class="stat-label">Total Data</span>
                 </div>
                 <div class="stat-item" style="grid-column: span 2;">
