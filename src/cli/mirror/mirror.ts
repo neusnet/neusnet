@@ -46,7 +46,11 @@ export async function mirrorAction(
   try {
     // 3. Fetch & Verify Manifest
     const manifest = await fetchAndVerifyManifest(domain, remoteUrl, publicKey, { skipVerify: options.skipVerify });
-    console.log(`✅ Manifest verified for ${domain}`);
+    if (options.skipVerify) {
+      console.log(`⏩ Manifest loaded for ${domain} (verification skipped)`);
+    } else {
+      console.log(`✅ Manifest verified for ${domain}`);
+    }
 
     // 4. Update Subscription Ledger (Intent)
     await updateSubscription(storageRoot, domain, {
