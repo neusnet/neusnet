@@ -61,7 +61,7 @@ export async function updateSubscription(
 
   const existing = ledger.subscriptions[domain] || {
     domain,
-    lastChecked: new Date().toISOString(),
+    last_checked: new Date().toISOString(),
     buckets: {}
   }
 

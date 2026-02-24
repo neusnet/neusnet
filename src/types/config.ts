@@ -15,7 +15,7 @@ export enum ParticipationMode {
  */
 export interface Subscription {
   domain: string;
-  lastChecked: string;
+  last_checked: string;
   buckets: {
     [bucketId: string]: {
       participation: ParticipationMode;
