@@ -233,6 +233,7 @@ program
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .option("-p, --peer <host>", "Directly connect to this peer (e.g. localhost:22123)")
   .option("-k, --key <key>", "The remote public key hex (bypasses DNS)")
+  .option("--skip-verify", "Bypass cryptographic signature verification (dangerous!)")
   .action(async (domain, options) => {
     const { mirrorAction } = await import("./mirror/mirror");
     const storageRoot = expandTilde(options.storage);

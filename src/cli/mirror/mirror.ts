@@ -6,7 +6,7 @@ import { vfsAction } from "../vfs/vfs";
 export async function mirrorAction(
   domain: string,
   storageRoot: string,
-  options: { peer?: string, key?: string }
+  options: { peer?: string, key?: string, skipVerify?: boolean }
 ) {
   // 1. Resolve Remote Address (Default to domain if no peer specified)
   const peer = options.peer || domain;
@@ -18,8 +18,11 @@ export async function mirrorAction(
   console.log(`📡 Mirroring domain: ${domain} via ${remoteUrl}...`);
 
   // 2. Resolve Public Key
-  let publicKey: Uint8Array;
-  if (options.key) {
+  let publicKey: Uint8Array | undefined;
+
+  if (options.skipVerify) {
+    console.log(`⚠️  WARNING: Skipping signature verification. Identity for ${domain} is UNVERIFIED.`);
+  } else if (options.key) {
     console.log(`🛡️  Using manually provided identity key.`);
     publicKey = new Uint8Array(Buffer.from(options.key, 'hex'));
   } else {
@@ -35,14 +38,14 @@ export async function mirrorAction(
 
       publicKey = Buffer.from(keyHex, 'hex');
     } catch (err) {
-      console.error(`❌ Could not resolve identity for ${domain}. Use --key <hex> for local testing.`);
+      console.error(`❌ Could not resolve identity for ${domain}. Use --key <hex> for local testing or --skip-verify to bypass.`);
       process.exit(1);
     }
   }
 
   try {
     // 3. Fetch & Verify Manifest
-    const manifest = await fetchAndVerifyManifest(domain, remoteUrl, publicKey);
+    const manifest = await fetchAndVerifyManifest(domain, remoteUrl, publicKey, { skipVerify: options.skipVerify });
     console.log(`✅ Manifest verified for ${domain}`);
 
     // 4. Update Subscription Ledger (Intent)
