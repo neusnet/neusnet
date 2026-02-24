@@ -34,7 +34,8 @@ export async function handleProtocolRequest(
     return new Response(file, {
       headers: {
         "Content-Type": contentType,
-        "Content-Disposition": `inline; filename="${file_name}"`
+        // RFC 5987: support non-ASCII filenames in the protocol response
+        "Content-Disposition": `inline; filename="${encodeURIComponent(file_name)}"; filename*=UTF-8''${encodeURIComponent(file_name)}`
       },
       status: 200
     });
