@@ -3,7 +3,6 @@ import type { Bucket, IngestProgressEvent, PublishResult } from "../types";
 import { ingestFolder } from "./ingest";
 import { canonicalStringify, createManifest, loadManifest } from "./manifest";
 import { updateMerkleDag } from "./merkle";
-import { normalizePath } from "./utils/paths";
 
 /**
  * Core Logic: Publishes a local folder to a Neusnet bucket.
@@ -23,9 +22,11 @@ export async function publishFolder(
     virtualPath: string;
     ignoreList: Set<string>;
     onProgress?: (event: IngestProgressEvent) => void;
+    bucketPath?: string;
+    relativeSubPath?: string;
   }
 ): Promise<PublishResult> {
-  const { domain, privateKey, storageRoot, bucketId, virtualPath, ignoreList, onProgress } = options;
+  const { domain, privateKey, storageRoot, bucketId, virtualPath, ignoreList, onProgress, bucketPath = "", relativeSubPath = "" } = options;
 
   // 1. INGESTION: Discovery and storage phase
   const result = await ingestFolder(folderPath, bucketId, storageRoot, virtualPath, ignoreList, { onProgress });
@@ -35,15 +36,13 @@ export async function publishFolder(
   const oldManifest = await loadManifest(manifestPath, domain);
 
   // 3. MERGE LOGIC: Determine how this content fits into the bucket
-  const subPath = normalizePath(virtualPath);
   const existingBucket = oldManifest?.content.buckets.find(b => b.id === bucketId);
   const otherBuckets = oldManifest?.content.buckets.filter(b => b.id !== bucketId) || [];
 
   let finalBucket: Bucket;
 
   if (existingBucket) {
-    // subPath is already relative to the bucket root (calculated in CLI caller)
-    if (subPath === "" || subPath === "/") {
+    if (relativeSubPath === "" || relativeSubPath === "/") {
       finalBucket = {
         ...existingBucket,
         total_size: result.size,
@@ -52,7 +51,7 @@ export async function publishFolder(
         updated: new Date().toISOString()
       };
     } else {
-      const merged = await updateMerkleDag(existingBucket.index_hash, subPath, result.hash, storageRoot, { size: result.size, count: result.count });
+      const merged = await updateMerkleDag(existingBucket.index_hash, relativeSubPath, result.hash, storageRoot, { size: result.size, count: result.count });
       finalBucket = {
         ...existingBucket,
         total_size: merged.size,
@@ -63,28 +62,28 @@ export async function publishFolder(
     }
   } else {
     // NEW BUCKET logic
-    if (subPath === "" || subPath === "/") {
+    if (relativeSubPath === "" || relativeSubPath === "/") {
       finalBucket = {
         id: bucketId,
-        path: subPath, // In this case, subPath is the bucket root
+        path: bucketPath,
         description: "Published via Neusnet",
         total_size: result.size,
         file_count: result.count,
         index_hash: result.hash,
       };
     } else {
-      // Auto-Wrap: Sub-path publish to a non-existent bucket requires a seed root
+      // Auto-Wrap
       const { createBucketIndex } = await import("./manifest");
       const { storeJsonAsBlob } = await import("./storage");
 
-      const seedRoot = createBucketIndex({ id: bucketId, path: "", entries: [] });
+      const seedRoot = createBucketIndex({ id: bucketId, path: bucketPath, entries: [] });
       const seedHash = await storeJsonAsBlob(seedRoot, storageRoot);
 
-      const merged = await updateMerkleDag(seedHash, subPath, result.hash, storageRoot, { size: result.size, count: result.count });
+      const merged = await updateMerkleDag(seedHash, relativeSubPath, result.hash, storageRoot, { size: result.size, count: result.count });
 
       finalBucket = {
         id: bucketId,
-        path: "", // Root of namespaced bucket
+        path: bucketPath,
         description: "Published via Neusnet",
         total_size: merged.size,
         file_count: merged.count,
@@ -106,3 +105,4 @@ export async function publishFolder(
     count: result.count
   };
 }
+
