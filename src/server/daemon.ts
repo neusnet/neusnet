@@ -136,6 +136,12 @@ export async function startDaemon(port: number, storageRoot: string) {
   await startNode(nodePort, context, storageRoot);
   await startGateway(port, context, storageRoot);
 
+  // 3. LAN Discovery (mDNS)
+  if (context.domain) {
+    const { advertiseNode } = await import("../core/network");
+    advertiseNode(context.domain, nodePort);
+  }
+
   console.log(`🌌 Starting Neusnet Lifecycle...`);
   console.log(`   🛡️  Protocol Node active on port ${nodePort}`);
   console.log(`   📂 Storage initialized at: ${storageRoot}`);
