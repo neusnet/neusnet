@@ -92,11 +92,6 @@ export async function unpublishPath(
   }
 
   const { size, count } = sumEntries(index.entries);
-
-  if (index.entries.length === 0) {
-    return { hash: null, size: 0, count: 0, modified: true };
-  }
-
   const newHash = await storeJsonAsBlob(index, storageRoot);
   return { hash: newHash, size, count, modified: true };
 }
