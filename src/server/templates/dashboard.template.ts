@@ -162,7 +162,7 @@ export function renderDashboard(context: ServerContext): string {
             <div class="status-badge">Node Status: Active</div>
             <h1>Neusnet</h1>
             <div style="margin-bottom: 32px;">
-                <span class="miku-quote" style="margin-top: 0;">"The world is hers, but she can give it to you."</span>
+                <span class="miku-quote" style="margin-top: 0;">"The world is hers, but she can share it with you."</span>
                 <span style="opacity: 0.6; font-size: 0.85rem; display: block; margin-top: 20px;">Protocol Node v1.0-Alpha</span>
             </div>
 
