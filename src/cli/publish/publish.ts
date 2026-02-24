@@ -49,6 +49,8 @@ export async function publishAction(
     storageRoot: options.storageRoot,
     bucketId,
     virtualPath: fullPath,
+    bucketPath: manifestPathBase,
+    relativeSubPath: subPath,
     ignoreList,
     onProgress: (event) => {
       const dim = "\x1b[2m";

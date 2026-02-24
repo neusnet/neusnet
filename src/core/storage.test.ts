@@ -51,6 +51,6 @@ describe("Storage System", () => {
     const poolPath = getPoolPath(hash, "/var/neus");
 
     // Verify the Sharding pattern (ab/cd/ef)
-    expect(poolPath).toBe("/var/neus/pool/sha256/ab/cd/ef/abcdef1234567890");
+    expect(poolPath).toBe(join("/var/neus", "pool", "sha256", "ab", "cd", "ef", "abcdef1234567890"));
   });
 });

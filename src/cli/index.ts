@@ -155,10 +155,12 @@ program
   .description("Unpublishes a file or folder from a Neusnet bucket")
   .argument("<at>", "The virtual location to remove (e.g. docs/outdated-report)")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
+  .option("-d, --domain <domain>", "Domain name", process.env.NEUS_DOMAIN)
+  .option("-k, --key <key>", "Private key")
   .action(async (at, options) => {
     const { unpublishAction } = await import("./unpublish/unpublish");
     const storageRoot = expandTilde(options.storage);
-    await unpublishAction(at, storageRoot);
+    await unpublishAction(at, storageRoot, options);
   });
 
 program

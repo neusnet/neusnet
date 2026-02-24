@@ -14,11 +14,15 @@ import { normalizePath, stripBucketPrefix } from "../../core/utils/paths";
  */
 export async function unpublishAction(
   virtualLocation: string,
-  storageRoot: string
+  storageRoot: string,
+  options: {
+    domain?: string;
+    key?: string;
+  } = {}
 ): Promise<boolean> {
-  const options = { storageRoot };
-  const domain = await resolveIdentity(options);
-  const privateKey = await resolvePrivateKey(options);
+  const resolveOptions = { ...options, storageRoot };
+  const domain = await resolveIdentity(resolveOptions);
+  const privateKey = await resolvePrivateKey(resolveOptions);
   const normalizedPath = normalizePath(virtualLocation);
 
   const teal = "\x1b[38;5;30m";
