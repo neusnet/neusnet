@@ -1,5 +1,5 @@
 export function getStyles(): string {
-    return `
+  return `
         :root {
             --bg: #0a0a0c;
             --card: rgba(255, 255, 255, 0.03);
@@ -40,6 +40,17 @@ export function getStyles(): string {
                 radial-gradient(circle at 80% 80%, rgba(0, 204, 255, 0.05) 0%, transparent 40%);
         }
 
+        /* Error Page Specific Body */
+        body.error-page {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            background-image:
+                radial-gradient(circle at 20% 20%, rgba(255, 93, 93, 0.03) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(255, 50, 200, 0.03) 0%, transparent 40%);
+        }
+
         .container {
             width: 100%;
             margin: 0 auto;
@@ -53,6 +64,12 @@ export function getStyles(): string {
 
         .explorer-page .container {
             max-width: 900px;
+        }
+
+        .error-page .container {
+            max-width: 600px;
+            padding: 40px 20px;
+            text-align: center;
         }
 
         /* Typography */
@@ -73,6 +90,41 @@ export function getStyles(): string {
         .explorer-page h1 {
             font-size: 2.5rem;
             letter-spacing: -0.02em;
+        }
+
+        .error-page h1 {
+            font-size: 8rem;
+            margin: 0;
+            line-height: 1;
+            background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 20px rgba(0, 255, 204, 0.2));
+        }
+
+        .error-page h2 {
+            font-size: 1.5rem;
+            font-weight: 400;
+            margin: 20px 0;
+            opacity: 0.8;
+        }
+
+        .error-page p {
+            color: rgba(255, 255, 255, 0.5);
+            margin-bottom: 30px;
+        }
+
+        .error-page code {
+            display: block;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-family: monospace;
+            margin: 24px 0;
+            font-size: 0.9rem;
+            overflow-x: auto;
+            color: var(--accent);
         }
 
         /* Dashboard Components */
@@ -105,6 +157,11 @@ export function getStyles(): string {
             letter-spacing: 0.15em;
             margin-bottom: 24px;
             box-shadow: 0 0 20px rgba(0, 255, 136, 0.05);
+        }
+        .status-badge.error {
+            background: rgba(255, 93, 136, 0.1);
+            color: #ff5d88;
+            border-color: rgba(255, 93, 136, 0.2);
         }
 
         .stats-grid {
