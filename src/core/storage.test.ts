@@ -47,10 +47,25 @@ describe("Storage System", () => {
   });
 
   test("should generate correct sharded path", () => {
-    const hash = "abcdef1234567890";
+    const hash = "abcdef1234567890".padEnd(64, '0');
     const poolPath = getPoolPath(hash, "/var/neus");
 
     // Verify the Sharding pattern (ab/cd/ef)
-    expect(poolPath).toBe(join("/var/neus", "pool", "sha256", "ab", "cd", "ef", "abcdef1234567890"));
+    expect(poolPath).toBe(join("/var/neus", "pool", "sha256", "ab", "cd", "ef", hash));
+  });
+
+  test("SECURITY: should block path traversal and invalid hash formats", () => {
+    const invalidHashes = [
+      "../etc/passwd",                 // Classic traversal
+      "abcdef/../../etc/passwd",        // Nested traversal
+      "abc",                            // Too short
+      "g".repeat(64),                   // Valid length, invalid hex (g)
+      "1234".repeat(16) + "EXTRA",      // Too long
+      "; rm -rf /",                     // Injection attempt
+    ];
+
+    for (const hash of invalidHashes) {
+      expect(() => getPoolPath(hash, "/var/neus")).toThrow(/Security Violation|Invalid hash format/);
+    }
   });
 });

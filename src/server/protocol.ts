@@ -20,8 +20,12 @@ export async function handleProtocolRequest(
 
   // 2. Endpoint: /neus/sha256/:hash
   if (url.pathname.startsWith("/neus/sha256")) {
-    const hash = url.pathname.split("/").pop();
-    if (!hash) return new Response("Hash missing", { status: 400 });
+    // SECURITY: Strictly permit only 64-character SHA-256 hex strings.
+    const parts = url.pathname.split("/");
+    const hash = parts.pop();
+    if (!hash || !/^[a-f0-9]{64}$/i.test(hash)) {
+      return new Response("Invalid or missing hash format. Expected 64-character hex.", { status: 400 });
+    }
 
     const poolPath = getPoolPath(hash, storageRoot);
     const file = Bun.file(poolPath);
@@ -34,8 +38,12 @@ export async function handleProtocolRequest(
     return new Response(file, {
       headers: {
         "Content-Type": contentType,
-        // RFC 5987: support non-ASCII filenames in the protocol response
-        "Content-Disposition": `inline; filename="${encodeURIComponent(file_name)}"; filename*=UTF-8''${encodeURIComponent(file_name)}`
+        // SECURITY: Prevents browsers from sniffing MIME types and executing blobs as JS
+        "X-Content-Type-Options": "nosniff",
+        // SECURITY: Strictly no execution of JS/CSS within the context of the blob
+        "Content-Security-Policy": "default-src 'none'; style-src 'none'; script-src 'none';",
+        // SECURITY: Force download ("attachment") rather than "inline" to prevent XSS execution if served as HTML
+        "Content-Disposition": `attachment; filename="${encodeURIComponent(file_name)}"; filename*=UTF-8''${encodeURIComponent(file_name)}`
       },
       status: 200
     });
