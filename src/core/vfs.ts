@@ -1,5 +1,5 @@
 import { existsSync } from "fs";
-import { mkdir, rm, symlink } from "fs/promises";
+import { mkdir, rm } from "fs/promises";
 import { dirname, join, relative } from "path";
 import type { BucketIndex, Manifest } from "../types";
 import { getPoolPath } from "./storage";
@@ -88,9 +88,39 @@ async function buildVfsNode(
 
       await mkdir(dirname(entryPath), { recursive: true });
 
-      // Use relative symlinks for portability
-      const relativeBlobPath = relative(dirname(entryPath), blobPath);
-      await symlink(relativeBlobPath, entryPath);
+      const isWin = process.platform === "win32";
+      const { win32 } = await import("path");
+
+      // Windows Path Normalization
+      const targetPath = isWin ? win32.resolve(blobPath) : blobPath;
+      const finalEntryPath = isWin ? win32.resolve(entryPath) : entryPath;
+
+      if (isWin) {
+        // PREMIUM WINDOWS STRATEGY:
+        // We use Hard Links for files by default. Unlike Symlinks, Hard Links are
+        // indistinguishable from real files to the Windows Shell. This ensures
+        // that icons, extensions, and double-click associations work perfectly.
+        const { link, symlink: winSymlink } = await import("fs/promises");
+        try {
+          await link(targetPath, finalEntryPath);
+        } catch (err: any) {
+          // Fallback 1: Cross-drive or permission error
+          // If the pool and VFS are on different drives (EXDEV), hard links fail.
+          // In that case, we fall back to a standard Absolute Symlink.
+          try {
+            await winSymlink(targetPath, finalEntryPath, "file");
+          } catch (symErr: any) {
+            console.error(`❌ Windows VFS Error: Could not create link for '${entry.name}'.`);
+            console.error(`   Tip: Enable Developer Mode or run as Admin for better VFS support.`);
+          }
+        }
+      } else {
+        // STANDARD LINUX/UNIX STRATEGY:
+        // Relative symlinks are perfect for Unix-style portability and zero-copy mirroring.
+        const { symlink: nixSymlink } = await import("fs/promises");
+        const relPath = relative(dirname(entryPath), blobPath);
+        await nixSymlink(relPath, entryPath);
+      }
     }
   }
 }
