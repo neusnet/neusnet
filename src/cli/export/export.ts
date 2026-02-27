@@ -1,7 +1,7 @@
 import { existsSync } from "fs";
 import { mkdir } from "fs/promises";
 import { dirname, join, relative } from "path";
-import { parseProtocolUri, resolveProtocolPath, resolveProtocolPrefix } from "../../core/resolve";
+import { parseProtocolUri, resolveProtocolPath, resolveAllByPrefix } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
 import { normalizePath } from "../../core/utils/paths";
 import type { Manifest } from "../../types";
@@ -68,7 +68,7 @@ export async function exportAction(
       console.log(`✨ Success!`);
     } else {
       // --- Prefix/Directory Mode ---
-      const files = await resolveProtocolPrefix(manifest, pathResolve, options.storageRoot);
+      const files = await resolveAllByPrefix(manifest, pathResolve, options.storageRoot);
 
       if (files.length === 0) {
         console.error(`❌ Resolution failed: Path '${pathResolve}' not found in local manifest.`);
