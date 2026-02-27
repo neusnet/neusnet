@@ -5,6 +5,7 @@ import { crawlMerkleDag } from "../core/resolve";
 import type { Manifest, ServerContext } from "../types";
 import { handleGatewayRequest } from "./gateway";
 import { handleProtocolRequest } from "./protocol";
+import { render404 } from "./templates/404.template";
 
 /**
  * Starts the Neusnet protocol node.
@@ -40,7 +41,7 @@ export async function startNode(
         const protocolResponse = await handleProtocolRequest(url, safeContext, storageRoot);
         if (protocolResponse) return protocolResponse;
 
-        return new Response("Not found", { status: 404 })
+        return new Response("Not found", { status: 404 });
       }
     });
   } catch (err: any) {
@@ -84,7 +85,12 @@ export async function startGateway(
         const gatewayResponse = await handleGatewayRequest(request, safeContext, storageRoot);
         if (gatewayResponse) return gatewayResponse;
 
-        return new Response("Not found", { status: 404 })
+        const url = new URL(request.url);
+        const html = render404(url.pathname, safeContext.domain);
+        return new Response(html, {
+          status: 404,
+          headers: { "Content-Type": "text/html" }
+        });
       }
     });
   } catch (err: any) {

@@ -5,15 +5,15 @@ export async function handleProtocolRequest(
   url: URL,
   context: ServerContext,
   storageRoot: string
-): Promise<Response | null>  {
+): Promise<Response | null> {
 
   // 1. Endpoint: /.well-known/neusnet.manifest.json
   if (url.pathname === "/.well-known/neusnet.manifest.json") {
     const file = Bun.file(`${storageRoot}/neusnet.manifest.json`);
-    if (!(await file.exists())) return new Response("File not found", {status: 404});
+    if (!(await file.exists())) return null;
 
     return new Response(file, {
-      headers: {"Content-Type": "application/json"},
+      headers: { "Content-Type": "application/json" },
       status: 200
     });
   }
@@ -21,11 +21,11 @@ export async function handleProtocolRequest(
   // 2. Endpoint: /neus/sha256/:hash
   if (url.pathname.startsWith("/neus/sha256")) {
     const hash = url.pathname.split("/").pop();
-    if (!hash) return new Response("Hash missing", {status: 400});
+    if (!hash) return new Response("Hash missing", { status: 400 });
 
     const poolPath = getPoolPath(hash, storageRoot);
     const file = Bun.file(poolPath);
-    if (!(await file.exists())) return new Response("File not found", {status: 404});
+    if (!(await file.exists())) return null;
 
     const meta = context.hashes.get(hash);
     const contentType = meta?.mime_type || "application/octet-stream";
