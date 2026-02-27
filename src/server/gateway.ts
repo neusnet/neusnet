@@ -49,13 +49,13 @@ export async function handleGatewayRequest(
 
       // --- Folder Download Feature ---
       if (url.searchParams.get("download") === "1") {
-        const { resolveProtocolPrefix } = await import("../core/resolve");
+        const { resolveAllByPrefix } = await import("../core/resolve");
         const { loadManifest } = await import("../core/manifest");
         const manifestPath = `${storageRoot}/neusnet.manifest.json`;
         const manifest = await loadManifest(manifestPath, context.domain);
 
         if (manifest) {
-          const files = await resolveProtocolPrefix(manifest, canonicalPath, storageRoot);
+          const files = await resolveAllByPrefix(manifest, canonicalPath, storageRoot);
           if (files.length > 0) {
             const folderName = canonicalPath.split("/").pop()! || "root";
 
