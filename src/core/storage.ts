@@ -33,11 +33,13 @@ export function getPoolPath(hash: string, storageRoot: string): string {
   // 1. Sanitize: Strip protocol prefix if present
   const hex = hash.startsWith("sha256:") ? hash.substring(7) : hash;
 
-  if (hex.length < 6) {
-    throw new Error(`Invalid hash: ${hex} (too short for sharding)`);
+  // 2. Strict Validation: Ensure we only handle valid 64-character SHA-256 hex strings.
+  // This prevents path traversal attacks (e.g. "../../../") from reaching the filesystem.
+  if (!/^[a-f0-9]{64}$/i.test(hex)) {
+    throw new Error(`Security Violation: Invalid hash format. Expected 64-character hex, got: ${hex}`);
   }
 
-  // 2. Fragment the CLEAN hex
+  // 3. Fragment the CLEAN hex
   const dir1 = hex.substring(0, 2);
   const dir2 = hex.substring(2, 4);
   const dir3 = hex.substring(4, 6);
