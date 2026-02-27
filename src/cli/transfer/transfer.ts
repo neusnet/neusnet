@@ -4,7 +4,7 @@ import { mkdir } from "fs/promises";
 import { dirname, join, relative } from "path";
 import { verifySignature } from "../../core/keys";
 import { canonicalStringify } from "../../core/manifest";
-import { parseProtocolUri, resolveProtocolPath, resolveProtocolPrefix } from "../../core/resolve";
+import { parseProtocolUri, resolveProtocolPath, resolveAllByPrefix } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
 import { normalizePath } from "../../core/utils/paths";
 import type { FileMetadata, Manifest } from "../../types";
@@ -99,7 +99,7 @@ export async function transferAction(
   if (singleFile) {
     filesToTransfer.push({ meta: singleFile, virtualPath });
   } else {
-    const prefixFiles = await resolveProtocolPrefix(manifest, virtualPath, storageRoot);
+    const prefixFiles = await resolveAllByPrefix(manifest, virtualPath, storageRoot);
     filesToTransfer.push(...prefixFiles);
   }
 
