@@ -31,6 +31,8 @@ export async function handleGatewayRequest(
         return new Response(file, {
           headers: {
             "Content-Type": pathMeta.mime_type,
+            // SECURITY: Prevent browsers from trying to sniff content types
+            "X-Content-Type-Options": "nosniff",
             // Encode filename using RFC 5987 to support non-ASCII characters (e.g. Japanese)
             // without crashing the HTTP header parser.
             "Content-Disposition": `inline; filename="${encodeURIComponent(pathMeta.file_name)}"; filename*=UTF-8''${encodeURIComponent(pathMeta.file_name)}`
