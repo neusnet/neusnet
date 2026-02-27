@@ -17,11 +17,11 @@ Today, sharing files with the world involves limited options:
 
 ## What Is Neusnet?
 
-Neusnet is a **domain-anchored, peer-to-peer content distribution protocol** built on technologies that already work: DNS, HTTP, and cryptographic signatures.
+Neusnet is a **domain-anchored, Edge-to-Edge federated content distribution protocol** built on technologies that already work: DNS, HTTP, and cryptographic signatures.
 
 It's designed to answer one simple question:
 
-> **"What if your domain name could become a distributed filesystem that anyone can access, and everyone can help host?"**
+> **"What if your domain name could become a distributed filesystem that anyone can access, and authorized partner edges can help host?"**
 
 ### Why "Neus"?
 
@@ -38,9 +38,10 @@ Neusnet is a modern reimagining of the Usenet philosophy: content that flows bet
 - A domain owner manages a specific namespace (e.g., `example.com`).
 - A DNS record and a signed manifest file are published.
 - Suddenly, `neus://example.com/` becomes a browseable filesystem.
-- Individuals subscribe to the published content.
-- Their computers automatically become mirrors
-- Popular content becomes **faster and more resilient** as more people access it
+- Institutions and partners subscribe to the published content.
+- Authorized servers become **Edge Mirrors**, providing public distribution.
+- Individual LAN nodes can mirror from these Edges for local speed and archiving, though they remain invisible to the global network.
+- Popular content becomes **faster and more resilient** through collaborative hosting.
 
 **No blockchain. No tokens. No corporate control. Just the web, working the way it should have from the beginning.**
 
@@ -87,7 +88,7 @@ A domain serves as a permanent identity. No anonymous hashes or complex wallet a
 Every manifest is signed with a private key. Every client verifies the signature against the domain's DNS record. Impersonation and tampering are cryptographically prevented.
 
 ### 3. **Distribution Through Cooperation**
-Subscription to content results in automatic distribution assistance. Popular content forms a resilient swarm, while obscure content remains accessible from the origin server.
+Distribution is cooperative and hierarchical. While anyone can mirror content to a local node for personal use, professional Edge servers (with public visibility) act as the backbone for global distribution. This ensures that while LAN nodes can "pull" from the grid, the network remains stable and discoverable via authorized "push" endpoints.
 
 ### 4. **Privacy Through Choice**
 Participants determine the extent of mirroring and sharing. Hardware never hosts content without explicit individual consent, preventing accidental hosting and legal ambiguity.
@@ -137,16 +138,16 @@ Independent creators (authors, photographers, researchers) publish directly via 
 ### For Publishers:
 1. Install the Neusnet daemon
 2. Add a DNS TXT record: `_neusnet.yourdomain.com`
-3. Place files in `~/content-pool/domain.local/`
-4. The daemon generates a signed manifest.
-5. Content is now published to the distributed network.
+3. Identify content in the local filesystem storage root (`~/neus/`).
+4. Execute `neus publish <folder>` to generate a signed Merkle-DAG manifest.
+5. Content is now discoverable via the federation.
 
-### For Subscribers:
+### For Subscribers (Edge Nodes):
 1. Install the Neusnet client
-2. Subscribe: `neus follow neus://domain.com`
-3. Choose what to mirror (all, some folders, or on-demand only)
-4. Content is populated in the local filesystem.
-5. The node is now part of the global distribution network.
+2. Mirror the domain: `neus mirror domain.com`
+3. The node automatically reconciles missing blobs into its local pool.
+4. Build the virtual view: `neus vfs --mirror domain.com`
+5. The node is now an active Edge Mirror in the distribution grid.
 
 ### For Everyone:
 - Popular content gets faster (more mirrors)
@@ -163,7 +164,7 @@ Neusnet doesn't reinvent the wheel. It combines battle-tested technologies:
 - **DNS (RFC 1035, 1987)** — 40 years of proven identity infrastructure
 - **HTTP/HTTPS (RFC 2616, 1999)** — Universal, cached, understood by every device
 - **Ed25519 Signatures (2011)** — Fast, secure, standard cryptography
-- **Content Addressing (BitTorrent, 2001)** — Proven at internet scale
+- **Content-Addressable Storage** — Sharded, global deduplication at the edge
 - **Merkle Trees (1979)** — Efficient verification of large datasets
 
 **If these technologies can run the internet, they can run Neusnet.**
@@ -172,14 +173,6 @@ Neusnet doesn't reinvent the wheel. It combines battle-tested technologies:
 
 ## Comparison to Existing Solutions
 
-| | **Neusnet** | **IPFS** | **BitTorrent** | **Cloud Storage** |
-|---|---|---|---|---|
-| **Identity** | Human-readable domains | Anonymous hashes | Anonymous hashes | Corporate accounts |
-| **Discovery** | DNS lookup | DHT or gateways | Tracker/magnet links | Search/recommendations |
-| **Updates** | Automatic (manifest polling) | Manual pinning | New torrent file | Automatic |
-| **Verification** | DNS + signatures | Content hashing | Info hash | Trust the provider |
-| **Censorship Resistance** | Domain-level (DNS Ownership) | High (anonymous) | High (anonymous) | Low (provider controls) |
-| **Barrier to Entry** | Own a domain | Install IPFS node | Find torrent file | Credit card |
 | **Legal Accountability** | Clear (domain owner) | Unclear (anonymous) | Unclear (anonymous) | Clear (provider) |
 
 ---
@@ -209,28 +202,25 @@ Content disappears. Accounts get banned. Terms change. People want ownership.
 
 ## Roadmap
 
-### Phase 1: Proof of Concept (Q2 2026)
-- Basic daemon (file watching, manifest generation)
-- DNS verification
-- HTTP serving with content addressing
-- Simple CLI (`neus publish`, `neus follow`)
+### Phase 1: The Core (COMPLETE)
+- Deterministic sharded pool storage.
+- Ed25519 signing and DNS verification.
+- Virtual Filesystem (VFS) Bridge.
 
-### Phase 2: Network Effects (Q3 2026)
-- Peer discovery (mDNS for LAN, relay for WAN)
-- Selective mirroring
-- Basic web dashboard
+### Phase 2: Edge Federation (CURRENT)
+- Edge-to-Edge recursive mirroring.
+- Zero-copy mirrored views.
+- Subscription ledger for node intent.
 
 ### Phase 3: Polish & Scale (Q4 2026)
-- WebSocket updates
-- Chunk optimization
-- Comprehensive documentation
-- First major adopters (target: academic institutions)
+- Gateway lazy loading (50k+ file support).
+- Background sync & automated polling.
+- Garbage Collection (GC) for orphaned blobs.
 
-### Phase 4: Ecosystem (2027+)
-- Browser extensions
-- Mobile clients
-- Integration with existing tools (rsync, git-lfs)
-- Private/encrypted buckets
+### Phase 4: Privacy & Mesh (2027+)
+- Client-side AES-256 encryption.
+- Blind Mirroring (hosting ciphertext).
+- Global Edge Relays.
 
 ---
 
