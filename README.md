@@ -16,8 +16,8 @@ Neusnet is a **domain-anchored, federated content distribution protocol** that e
 
 It combines the **trust of DNS**, the **resilience of federation**, and the **simplicity of HTTP** into a protocol where:
 - Domain ownership serves as identity (`neus://domain.com`)
-- Popular content achieves priority distribution (automatic Edge Mirroring)
-- Participants determine mirroring selection (prosumer model)
+- Popular content achieves priority distribution (Edge-to-Edge Federation)
+- Cooperative Mirroring: LAN nodes mirror from Public Edges for local speed
 - All data is verified cryptographically
 
 **No blockchain. No tokens. No corporate control. Just the web, working right.**
@@ -67,15 +67,16 @@ Neusnet turns content distribution into a **collaborative grid**:
 4. **Popular content** becomes faster and more resilient as more servers join the federation
 
 ```
-Traditional Web:          Neusnet:
+Traditional Centralized Web:     Neusnet Cooperative Federation:
 
-    [Origin]                [Origin]
-       ↓                       ↓
-    Everyone              [Edge Mirror 1] ←───→ [Edge Mirror 2]
-    downloads                  ↓                   ↓
-    from here            [Subscriber 1]      [Subscriber 2]
+    [Origin]                     [Origin Domain]
+       ↓                                ↓
+    Everyone                  [Authorized Edge 1] ←───→ [Authorized Edge 2]
+    downloads                  ↓ (WAN Pull)              ↓ (WAN Pull)
+    from here            [LAN Node / Mirror]       [LAN Node / Mirror]
+                               (Private)                 (Private)
 
-(Slow, fragile)          (Fast, resilient)
+(Slow, fragile)               (Fast, resilient, and collaborative)
 ```
 
 ---
@@ -107,7 +108,7 @@ neus init --domain yourdomain.com
 # 2. Add the DNS Identity Record (from output)
 # _neusnet.yourdomain.com TXT "v=neus1; k=YOUR_PUBLIC_KEY"
 
-# 3. Publish a folder to a bucket
+# 3. Publish a folder to a bucket (Merkle-DAG assembly)
 neus publish ./docs --bucket public --at collection
 
 # The content is now live at: neus://domain.com/public/collection/
@@ -229,24 +230,25 @@ Any domain owner can publish content. No paywalls or algorithms are required. Di
 
 ## Project Status
 
-**Current Phase:** Development (v1.0.0-alpha-vfs)
+**Current Phase:** Edge Federation (v1.0.0-alpha-vfs)
 
 **Working:**
 - ✅ Content-addressed pool storage with 3-level sharding
 - ✅ Manifest generation with deterministic signing
 - ✅ DNS-anchored identity verification
-- ✅ Remote resource transfer over HTTP
+- ✅ Remote resource transfer & `mirror` sync
 - ✅ Zero-copy VFS Bridge (Symlink-based)
+- ✅ LAN Discovery (mDNS)
 
 **In Progress:**
-- 🚧 Recursive domain mirroring
-- 🚧 Selective syncing by bucket
-- 🚧 Manifest polling for automatic updates
+- 🚧 Background sync & automated polling
+- 🚧 Garbage Collection (GC) for orphaned blobs
+- 🚧 Selective syncing by bucket/folder
 
 **Planned:**
-- 📋 mDNS for local network discovery
 - 📋 Web Dashboard/Explorer
 - 📋 On-the-fly lazy hydration for VFS
+- 📋 HTTP Range Request support
 
 ---
 
