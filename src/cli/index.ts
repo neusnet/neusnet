@@ -70,6 +70,7 @@ program
   .command("serve")
   .description("Start the Neusnet daemon")
   .option("-p, --port <port>", "Port to listen on", process.env.NEUS_GATEWAY_PORT || "3000")
+  .option("-H, --host <host>", "Host to bind to", process.env.NEUS_HOST || "127.0.0.1")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .option("--with-discovery", "Enable LAN discovery via mDNS", false)
   .action(async (options) => {
@@ -81,13 +82,14 @@ program
     const storageRoot = expandTilde(options.storage);
 
     await initializeStorage(storageRoot);
-    await startDaemon(port, storageRoot, options.withDiscovery);
+    await startDaemon(port, storageRoot, options.withDiscovery, options.host);
   });
 
 program
   .command("dev")
   .description("Start the Neusnet daemon in hot-reload mode")
   .option("-p, --port <port>", "Port to listen on", process.env.NEUS_GATEWAY_PORT || "3000")
+  .option("-H, --host <host>", "Host to bind to", process.env.NEUS_HOST || "127.0.0.1")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .option("--with-discovery", "Enable LAN discovery via mDNS", false)
   .action(async (options) => {
@@ -96,7 +98,7 @@ program
     console.log("🔥 Starting Neusnet Daemon in hot-reload mode...");
 
     // Spawn the same CLI but with 'serve' command and --hot flag for bun
-    const args = ["--hot", process.argv[1], "serve", "--port", options.port, "--storage", options.storage];
+    const args = ["--hot", process.argv[1], "serve", "--port", options.port, "--host", options.host, "--storage", options.storage];
     if (options.withDiscovery) args.push("--with-discovery");
 
     const child = spawn("bun", args, {
@@ -113,6 +115,7 @@ program
   .command("gateway")
   .description("Start the Neusnet gateway")
   .option("-p, --port <port>", "Port to listen on", process.env.NEUS_GATEWAY_PORT || "3000")
+  .option("-H, --host <host>", "Host to bind to", process.env.NEUS_HOST || "127.0.0.1")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .action(async (options) => {
     verifyConfig();
@@ -124,7 +127,7 @@ program
 
     try {
       await initializeStorage(storageRoot);
-      await startGateway(port, null, storageRoot);
+      await startGateway(port, null, storageRoot, options.host);
     }
     catch (err) {
       console.error("Failed to start gateway:", err);
@@ -136,6 +139,7 @@ program
   .command("node")
   .description("Start the Neusnet node")
   .option("-p, --port <port>", "Port to listen on", process.env.NEUS_PORT || "22123")
+  .option("-H, --host <host>", "Host to bind to", process.env.NEUS_HOST || "127.0.0.1")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .action(async (options) => {
     verifyConfig();
@@ -146,7 +150,7 @@ program
     const storageRoot = expandTilde(options.storage);
 
     await initializeStorage(storageRoot);
-    await startNode(port, null, storageRoot);
+    await startNode(port, null, storageRoot, options.host);
   });
 
 program

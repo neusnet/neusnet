@@ -1,10 +1,10 @@
+import type { Server } from "bun";
 import { existsSync, watch } from "fs";
 import { dirname } from "path";
 import { crawlMerkleDag } from "../core/resolve";
 import type { Manifest, ServerContext } from "../types";
 import { handleGatewayRequest } from "./gateway";
 import { handleProtocolRequest } from "./protocol";
-import type { Server } from "bun";
 
 /**
  * Starts the Neusnet protocol node.
@@ -17,7 +17,8 @@ import type { Server } from "bun";
 export async function startNode(
   port: number,
   context: ServerContext | null,
-  storageRoot: string
+  storageRoot: string,
+  hostname: string = "127.0.0.1"
 ): Promise<Server<undefined>> {
   if (!context) {
     context = await buildContext(`${storageRoot}/neusnet.manifest.json`, storageRoot);
@@ -30,6 +31,7 @@ export async function startNode(
   try {
     return Bun.serve({
       port: port,
+      hostname: hostname,
       idleTimeout: 255,
       async fetch(request: Request) {
         const url = new URL(request.url);
@@ -60,7 +62,8 @@ export async function startNode(
 export async function startGateway(
   port: number,
   context: ServerContext | null,
-  storageRoot: string
+  storageRoot: string,
+  hostname: string = "127.0.0.1"
 ): Promise<Server<undefined>> {
   if (!context) {
     context = await buildContext(`${storageRoot}/neusnet.manifest.json`, storageRoot);
@@ -74,6 +77,7 @@ export async function startGateway(
   try {
     return Bun.serve({
       port: port,
+      hostname: hostname,
       idleTimeout: 255,
       async fetch(request: Request) {
         // Gateway requests
@@ -102,7 +106,8 @@ export async function startGateway(
 export async function startDaemon(
   port: number,
   storageRoot: string,
-  withDiscovery: boolean = false
+  withDiscovery: boolean = false,
+  hostname: string = process.env.NEUS_HOST || "127.0.0.1"
 ): Promise<void> {
   const manifestPath = `${storageRoot}/neusnet.manifest.json`;
   const storageDir = dirname(manifestPath);
@@ -159,8 +164,8 @@ export async function startDaemon(
   }
   // Start servers...
   const nodePort = parseInt(process.env.NEUS_PORT || "22123");
-  await startNode(nodePort, context, storageRoot);
-  await startGateway(port, context, storageRoot);
+  await startNode(nodePort, context, storageRoot, hostname);
+  await startGateway(port, context, storageRoot, hostname);
 
   // 3. LAN Discovery (mDNS)
   if (withDiscovery && context.domain) {
