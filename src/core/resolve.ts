@@ -23,7 +23,7 @@ export async function resolveProtocolPath(
 
   // 1. Find the starting bucket (closest match)
   // Logic: Sort by path length descending to find the longest (most specific) prefix match.
-  const sortedBuckets = [...manifest.content.buckets].sort((a,b) => b.path.length - a.path.length);
+  const sortedBuckets = [...manifest.content.buckets].sort((a, b) => b.path.length - a.path.length);
 
   const bucket = sortedBuckets.find(bucket => {
     const bucketPath = normalizePath(bucket.path);
@@ -107,7 +107,7 @@ async function levelTraversal(
  * @param storageRoot - The root directory of the storage pool.
  * @returns An array of objects containing the file metadata and virtual path.
  */
-export async function resolveProtocolPrefix(
+export async function resolveAllByPrefix(
   manifest: Manifest,
   path: string,
   storageRoot: string,
@@ -124,11 +124,11 @@ export async function resolveProtocolPrefix(
     if (
       isRootSearch ||
       ensureTrailingSlash(normalizedBucketPath).startsWith(ensureTrailingSlash(normalizedSearchPath))) {
-        await walkDir(bucket.index_hash, "/" + normalizedBucketPath, storageRoot, results);
+      await walkDir(bucket.index_hash, "/" + normalizedBucketPath, storageRoot, results);
     }
     // Case B: Deep Search (e.g. searching "/docs/api" while bucket is at "/docs")
     // We first traverse to the specific sub-folder, then walk it.
-    else if(normalizedSearchPath === normalizedBucketPath || normalizedSearchPath.startsWith(normalizedBucketPath + "/")) {
+    else if (normalizedSearchPath === normalizedBucketPath || normalizedSearchPath.startsWith(normalizedBucketPath + "/")) {
       const relativePath = stripBucketPrefix(normalizedSearchPath, normalizedBucketPath);
       const parts = relativePath.split("/").filter(part => part !== "");
 
@@ -144,7 +144,7 @@ export async function resolveProtocolPrefix(
         const entry = index.entries.find(entry => entry.name === part);
         if (entry && entry.type === "directory") {
           currentHash = entry.hash;
-        } else if (entry && entry.type === "file" && parts.indexOf(part) === parts.length -1) {
+        } else if (entry && entry.type === "file" && parts.indexOf(part) === parts.length - 1) {
           // Exact file match at the end of the prefix
           results.push({
             meta: {
