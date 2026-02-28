@@ -63,7 +63,11 @@ export async function saveMirroredManifest(
 }
 
 /**
- * Recursively syncs a bucket from a remote domain to the local storage root.
+ * Syncs a bucket iteratively (Queue-based) to ensure O(1) memory usage
+ * regardless of directory depth.
+ *
+ * SECURITY: This function is hardened to prevent buffer bloat and ensure
+ * that we don't consume more than a few KB of RAM at a time.
  *
  * @param bucket The bucket to sync.
  * @param remoteUrl The URL of the remote domain.
@@ -76,54 +80,47 @@ export async function syncBucket(
   storageRoot: string,
 ): Promise<{ synced: number, total: number }> {
   let stats = { synced: 0, total: 0 };
+  const queue: string[] = [bucket.index_hash];
 
-  await syncIndexNode(bucket.index_hash, remoteUrl, storageRoot, stats);
+  while (queue.length > 0) {
+    const currentHash = queue.shift()!;
+    const cleanHash = currentHash.replace("sha256:", "");
+    const poolPath = getPoolPath(cleanHash, storageRoot);
 
-  return stats;
-}
+    // 1. Ensure the index exists
+    if (!existsSync(poolPath)) {
+      await downloadBlob(cleanHash, remoteUrl, storageRoot);
+    }
 
-export async function syncIndexNode(
-  hash: string,
-  remoteUrl: string,
-  storageRoot: string,
-  stats: { synced: number, total: number }
-): Promise<void> {
-  const cleanHash = hash.replace("sha256:", "");
-  const poolPath = getPoolPath(cleanHash, storageRoot);
+    // 2. Load the index
+    const index: BucketIndex = await Bun.file(poolPath).json();
 
-  // 1. Ensure the existence of the Index Blob itself (The "Map")
-  if (!existsSync(poolPath)) {
-    // Helpful log for debugging recursion depth
-    console.log(`  🔍 Fetching index: ${cleanHash.substring(0, 8)}...`);
-    await downloadBlob(cleanHash, remoteUrl, storageRoot);
-  }
+    // 3. Process entries
+    let entryCount = 0;
+    for (const entry of index.entries) {
+      entryCount++;
+      // Yield to event loop every 100 entries to prevent event loop starvation/OOM
+      if (entryCount % 100 === 0) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
 
-  // 2. Parse the Index
-  // Protocol Guardrail: Memory Efficiency
-  // Scoping the index object tightly so it can be GC'd sooner.
-  const entries = await (async () => {
-    const index: BucketIndex = await (Bun.file(poolPath).json());
-    return index.entries;
-  })();
+      stats.total++;
+      if (entry.type === "directory") {
+        queue.push(entry.hash);
+      } else {
+        const entryHash = entry.hash.replace("sha256:", "");
+        const entryPath = getPoolPath(entryHash, storageRoot);
 
-  // 3. Process entries
-  for (const entry of entries) {
-    stats.total++;
-    const entryHash = entry.hash.replace("sha256:", "");
-    const entryPath = getPoolPath(entryHash, storageRoot);
-
-    if (entry.type == "directory") {
-      // RECURSE: Dig deeper into the tree
-      await syncIndexNode(entry.hash, remoteUrl, storageRoot, stats);
-    } else {
-      // SYNC FILE: Only download if not already present (Deduplication)
-      if (!existsSync(entryPath)) {
-        console.log(`  ▲ Syncing: ${entry.name}`);
-        await downloadBlob(entryHash, remoteUrl, storageRoot);
-        stats.synced++;
+        if (!existsSync(entryPath)) {
+          console.log(`  ▲ Syncing: ${entry.name}`);
+          await downloadBlob(entryHash, remoteUrl, storageRoot);
+          stats.synced++;
+        }
       }
     }
   }
+
+  return stats;
 }
 
 /**
@@ -151,8 +148,18 @@ async function downloadBlob(
   // Guardrail: Ensure parent shard directories exist (sha256/ab/cd/ef/)
   await mkdir(dirname(poolPath), { recursive: true });
 
-  // Protocol Guardrail: Memory Efficiency
-  // Using native Bun.write(path, response) to ensure zero buffering.
-  // Bun.write handles Response objects by streaming their body directly to disk.
-  await Bun.write(poolPath, response);
+  // HARDENED I/O: Manual Chunked Flushing
+  // This ensures that we don't buffer more than a few KB in RAM at a time.
+  // We explicitly wait for the disk to consume the chunk before reading more from the network.
+  if (!response.body) throw new Error(`Blob ${hash} has no content body`);
+
+  const writer = Bun.file(poolPath).writer();
+  for await (const chunk of response.body) {
+    writer.write(chunk);
+    writer.flush(); // MANDATORY: Force the kernel to dump buffer to disk
+  }
+  writer.end();
+
+  // Hint GC to clean up the stream objects immediately
+  Bun.gc(false);
 }

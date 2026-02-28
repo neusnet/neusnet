@@ -97,6 +97,62 @@ async function levelTraversal(
 
   return null;
 }
+/**
+ * Resolves a directory path to its list of entries without recursive crawling.
+ *
+ * @param manifest - The manifest to resolve from.
+ * @param path - The virtual directory path to list.
+ * @param storageRoot - The storage pool location.
+ * @returns List of entries or null if not found.
+ */
+export async function resolveDirectoryListing(
+  manifest: Manifest,
+  path: string,
+  storageRoot: string
+): Promise<import("../types").DirectoryEntry[] | null> {
+  const normalizedPath = normalizePath(path);
+
+  // 1. Find the bucket (closest match)
+  const sortedBuckets = [...manifest.content.buckets].sort((a, b) => b.path.length - a.path.length);
+  const bucket = sortedBuckets.find(bucket => {
+    const bucketPath = normalizePath(bucket.path);
+    return bucketPath === "" || normalizedPath === bucketPath || normalizedPath.startsWith(bucketPath + "/");
+  });
+
+  if (!bucket) return null;
+
+  // Case A: Root of the bucket
+  if (normalizePath(bucket.path) === normalizedPath) {
+    const [_, hash] = bucket.index_hash.split(":");
+    const indexPath = getPoolPath(hash!, storageRoot);
+    if (!await Bun.file(indexPath).exists()) return null;
+    const index: BucketIndex = await Bun.file(indexPath).json();
+    return index.entries;
+  }
+
+  // Case B: Deep subfolder
+  const relativePath = stripBucketPrefix(normalizedPath, bucket.path);
+  const parts = relativePath.split("/").filter(p => p !== "");
+  let currentHash = bucket.index_hash;
+
+  for (const part of parts) {
+    const [_, hash] = currentHash.split(":");
+    const indexPath = getPoolPath(hash!, storageRoot);
+    if (!await Bun.file(indexPath).exists()) return null;
+
+    const index: BucketIndex = await Bun.file(indexPath).json();
+    const entry = index.entries.find(e => e.name === part);
+
+    if (!entry || entry.type !== "directory") return null;
+    currentHash = entry.hash;
+  }
+
+  // Finally load the target folder's index
+  const [_, finalHash] = currentHash.split(":");
+  const finalPath = getPoolPath(finalHash!, storageRoot);
+  const finalIndex: BucketIndex = await Bun.file(finalPath).json();
+  return finalIndex.entries;
+}
 
 /**
  * Resolves all files under a given virtual path prefix.
