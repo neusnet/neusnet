@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # Machine 1: The Source (Alice)
   alice:
@@ -11,12 +9,17 @@ services:
     volumes:
       - ./volumes/alice.com/storage:/app/storage
       - ./volumes/alice.com/source:/app/source
+      # live reload
+      - ../src:/app/src
+      # config
+      - ./volumes/alice.com/.neus/neus.conf:/app/neus.conf
+    command: ["neus", "dev", "--host", "0.0.0.0"]
     environment:
       - NODE_ENV=development
       - NEUS_DOMAIN=alice.com
     ports:
       - "22123:22123" # Protocol Port
-      - "3000:3000" # Gateway Interface
+      - "23221:23221" # Gateway Interface
     networks:
       - neusnet
 
@@ -30,6 +33,11 @@ services:
     # Isolation: Bob has his own separate local "disk"
     volumes:
       - ./volumes/bob.com/storage:/app/storage
+      # live reload
+      - ../src:/app/src
+      # config
+      - ./volumes/bob.com/.neus/neus.conf:/app/neus.conf
+    command: ["neus", "dev", "--host", "0.0.0.0"]
     environment:
       - NODE_ENV=development
       - NEUS_DOMAIN=bob.com
@@ -40,7 +48,7 @@ services:
     tty: true
     ports:
       - "22124:22123" # Protocol Port (mirrored)
-      - "3001:3000" # Gateway Interface (mirrored)
+      - "24221:24221" # Gateway Interface (mirrored)
     networks:
       - neusnet
 
