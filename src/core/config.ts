@@ -79,30 +79,39 @@ function parseEnv(content: string): Record<string, string> {
 export function loadProjectEnv() {
   const root = findProjectRoot();
 
+  // 1. Project-level context
   if (root) {
     let envPath = join(root, "neus.conf");
     if (!existsSync(envPath)) {
       envPath = join(root, "neus.config");
     }
     if (existsSync(envPath)) {
-      const env = parseEnv(readFileSync(envPath, "utf-8"));
-      for (const [key, value] of Object.entries(env)) {
-        // Only assing value if isn't already
-        if (!process.env[key]) {
-          process.env[key] = (key === "NEUS_STORAGE") ? expandTilde(value) : value;
-        }
-      }
+      loadEnvFile(envPath);
     }
   }
 
-  // Also check for a Global config (~/.neus/neus.conf)
+  // 2. Docker-specific fallback: Many container environments map config to /app/neus.conf
+  const dockerConfig = "/app/neus.conf";
+  if (existsSync(dockerConfig)) {
+    loadEnvFile(dockerConfig);
+  }
+
+  // 3. Global config (~/.neus/neus.conf)
   const globalConfig = join(homedir(), ".neus", "neus.conf");
   if (existsSync(globalConfig)) {
-    const env = parseEnv(readFileSync(globalConfig, "utf-8"));
-    for (const [key, value] of Object.entries(env)) {
-      if (!process.env[key]) {
-        process.env[key] = (key === "NEUS_STORAGE") ? expandTilde(value) : value;
-      }
+    loadEnvFile(globalConfig);
+  }
+}
+
+/**
+ * Internal helper to parse and apply env variables.
+ */
+function loadEnvFile(path: string) {
+  const env = parseEnv(readFileSync(path, "utf-8"));
+  for (const [key, value] of Object.entries(env)) {
+    // Only assign value if it isn't already set
+    if (!process.env[key]) {
+      process.env[key] = (key === "NEUS_STORAGE") ? expandTilde(value) : value;
     }
   }
 }

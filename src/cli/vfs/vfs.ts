@@ -20,8 +20,12 @@ export async function vfsAction(options: { storageRoot: string; mirror?: string 
   if (!(await manifestFile.exists())) {
     console.error(`❌ No manifest found at: ${manifestPath}`);
 
-    if (options.mirror) {
-      console.log(`Hint: Ensure you have mirrored ${options.mirror} before building its VFS view.`);
+    if (!options.mirror) {
+      console.log(`\n💡 Tip: Since this appears to be a mirror node, did you mean to build a mirrored view?`);
+      console.log(`   Try: neus vfs --mirror <domain>`);
+    } else {
+      console.log(`\n💡 Hint: Ensure you have successfully mirrored '${options.mirror}' before building its VFS view.`);
+      console.log(`   Check: ${join(options.storageRoot, "mirror", options.mirror)}`);
     }
 
     return;

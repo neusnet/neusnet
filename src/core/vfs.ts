@@ -43,26 +43,26 @@ export async function buildVfsBridge(
 }
 
 /**
+ * Helper to sanitize hashes for the pool, supporting both prefixed and raw hex.
+ */
+function sanitizeHash(hash: string): string {
+  return hash.startsWith("sha256:") ? hash.substring(7) : hash;
+}
+
+/**
  * Recursively builds the symlink tree from a Shard Index.
- *
- * @param hash The hash of the index node to build.
- * @param currentDir The current directory to build the symlink tree in.
- * @param storageRoot The root directory of the local storage.
- * @returns A promise that resolves when the symlink tree is built.
  */
 async function buildVfsNode(
   hash: string,
   currentDir: string,
   storageRoot: string
 ): Promise<void> {
-  const [_, cleanHash] = hash.split(":");
-  if (!cleanHash) return;
-
+  const cleanHash = sanitizeHash(hash);
   const indexPath = getPoolPath(cleanHash, storageRoot);
   const indexFile = Bun.file(indexPath);
 
   if (!(await indexFile.exists())) {
-    console.warn(`⚠️  Missing index shard: ${cleanHash}`);
+    console.warn(`⚠️  Missing index shard in pool: ${cleanHash.substring(0, 8)}`);
     return;
   }
 
@@ -72,52 +72,41 @@ async function buildVfsNode(
     const entryPath = join(currentDir, entry.name);
 
     if (entry.type === "directory") {
-      // Create sub-directory and recurse
       await mkdir(entryPath, { recursive: true });
       await buildVfsNode(entry.hash, entryPath, storageRoot);
     } else {
-      // Create symlink for file
-      const [__, fileHash] = entry.hash.split(":");
-      if (!fileHash) continue;
-
+      const fileHash = sanitizeHash(entry.hash);
       const blobPath = getPoolPath(fileHash, storageRoot);
+
       if (!existsSync(blobPath)) {
-        console.warn(`⚠️  Missing blob in pool: ${fileHash} for ${entry.name}`);
+        console.warn(`⚠️  Missing blob in pool: ${fileHash.substring(0, 8)} for ${entry.name}`);
         continue;
       }
 
       await mkdir(dirname(entryPath), { recursive: true });
 
-      const isWin = process.platform === "win32";
-      const { win32 } = await import("path");
+      if (process.platform === "win32") {
+        const { win32 } = await import("path");
+        const targetPath = win32.resolve(blobPath);
+        const finalEntryPath = win32.resolve(entryPath);
 
-      // Windows Path Normalization
-      const targetPath = isWin ? win32.resolve(blobPath) : blobPath;
-      const finalEntryPath = isWin ? win32.resolve(entryPath) : entryPath;
-
-      if (isWin) {
-        // PREMIUM WINDOWS STRATEGY:
-        // We use Hard Links for files by default. Unlike Symlinks, Hard Links are
-        // indistinguishable from real files to the Windows Shell. This ensures
-        // that icons, extensions, and double-click associations work perfectly.
         const { link, symlink: winSymlink } = await import("fs/promises");
         try {
           await link(targetPath, finalEntryPath);
         } catch (err: any) {
-          // Fallback 1: Cross-drive or permission error
-          // If the pool and VFS are on different drives (EXDEV), hard links fail.
-          // In that case, we fall back to a standard Absolute Symlink.
           try {
             await winSymlink(targetPath, finalEntryPath, "file");
           } catch (symErr: any) {
-            console.error(`❌ Windows VFS Error: Could not create link for '${entry.name}'.`);
-            console.error(`   Tip: Enable Developer Mode or run as Admin for better VFS support.`);
+            console.error(`❌ Windows VFS Error for '${entry.name}'.`);
           }
         }
       } else {
-        // STANDARD LINUX/UNIX STRATEGY:
-        // Relative symlinks are perfect for Unix-style portability and zero-copy mirroring.
         const { symlink: nixSymlink } = await import("fs/promises");
+        // Ensure atomic symlink creation: remove if exists (broken link fallback)
+        if (existsSync(entryPath)) {
+          const { unlink } = await import("fs/promises");
+          await unlink(entryPath);
+        }
         const relPath = relative(dirname(entryPath), blobPath);
         await nixSymlink(relPath, entryPath);
       }
