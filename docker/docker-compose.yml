@@ -22,6 +22,13 @@ services:
       - "23221:23221" # Gateway Interface
     networks:
       - neusnet
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          memory: 256M
 
   # Machine 2: The Mirror (Bob)
   bob:
@@ -51,6 +58,13 @@ services:
       - "24221:24221" # Gateway Interface (mirrored)
     networks:
       - neusnet
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          memory: 256M
 
 networks:
   neusnet:
