@@ -7,9 +7,9 @@
     "neus": "./src/cli/index.ts"
   },
   "scripts": {
-    "neus": "BUN_JSC_forceRAMSize=500000000 bun ./src/cli/index.ts",
-    "dev": "BUN_JSC_forceRAMSize=500000000 bun --hot src/cli/index.ts serve",
-    "test": "BUN_JSC_forceRAMSize=500000000 bun test",
+    "neus": "bun ./src/cli/index.ts",
+    "dev": "bun --hot src/cli/index.ts serve",
+    "test": "bun test",
     "check": "bunx tsc --noEmit",
     "build": "bun build ./src/index.ts --outdir ./dist"
   },

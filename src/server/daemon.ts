@@ -1,7 +1,6 @@
 import type { Server } from "bun";
 import { existsSync, readdirSync, watch } from "fs";
 import { dirname, join } from "path";
-import { crawlMerkleDag } from "../core/resolve";
 import type { Manifest, ServerContext } from "../types";
 import { handleGatewayRequest } from "./gateway";
 import { handleProtocolRequest } from "./protocol";
@@ -237,6 +236,8 @@ export async function buildContext(
     domain: process.env.NEUS_DOMAIN || "unknown.local",
     bucketCount: 0,
     totalSize: 0,
+    fileCount: 0,
+    manifests: new Map(),
     hashes: new Map(),
     paths: new Map(),
     directories: new Map(),
@@ -282,6 +283,7 @@ async function ingestManifest(
     if (!(await file.exists())) return;
 
     const manifest: Manifest = await file.json();
+    context.manifests.set(manifest.domain, manifest);
 
     // Only set domain from primary manifest if prefix is empty
     if (!virtualPrefix) {
@@ -292,38 +294,11 @@ async function ingestManifest(
 
     for (const bucket of manifest.content.buckets) {
       context.totalSize += bucket.total_size;
+      context.fileCount += bucket.file_count;
 
-      // 2. STITCHING: Link the bucket path from root, including prefix
-      const normalizedBucketPath = bucket.path.replace(/^\/+/, "");
-      // Re-join with prefix if it exists
-      const fullVirtualPath = virtualPrefix
-        ? join(virtualPrefix, normalizedBucketPath).replace(/\\/g, "/")
-        : "/" + normalizedBucketPath;
-
-      const pathParts = fullVirtualPath.replace(/^\/+/, "").split("/").filter(p => p !== "");
-      let currentLevel = "/";
-
-      for (const part of pathParts) {
-        if (!context.directories.has(currentLevel)) {
-          context.directories.set(currentLevel, new Set());
-        }
-        context.directories.get(currentLevel)!.add(part + "/");
-
-        const nextLevel = (currentLevel === "/" ? "" : currentLevel) + "/" + part;
-        if (!context.directories.has(nextLevel)) {
-          context.directories.set(nextLevel, new Set());
-        }
-        currentLevel = nextLevel;
-      }
-
-      // 3. CRAWL: Process the content inside the bucket
-      const normalizedBase = fullVirtualPath.replace(/\/$/, "") || "/";
-      await crawlMerkleDag(
-        bucket.index_hash,
-        normalizedBase,
-        context,
-        storageRoot
-      );
+      // LAZY LOADING: We don't crawl the whole tree here.
+      // We just increment the count and leave the paths Map empty.
+      // The Gateway will resolve files on-demand from disk.
     }
   } catch (err) {
     if (manifestFile !== "") {
