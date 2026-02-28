@@ -3,7 +3,7 @@ import type { ServerContext } from "../../types";
 import { getStyles } from "./css/styles.css";
 
 export function renderDashboard(context: ServerContext): string {
-  const fileCount = context.paths.size;
+  const fileCount = context.fileCount;
   const formattedSize = formatBytes(context.totalSize);
 
   return `
