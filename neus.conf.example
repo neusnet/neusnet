@@ -1,7 +1,7 @@
 # Neusnet Node Configuration
 
 # The port the gateway (web interface) will listen on
-NEUS_GATEWAY_PORT=3000
+NEUS_GATEWAY_PORT=23221
 
 # The port the protocol node (p2p/mirroring) will listen on
 NEUS_PORT=22123
