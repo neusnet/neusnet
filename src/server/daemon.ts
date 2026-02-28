@@ -151,12 +151,14 @@ export async function startDaemon(
         // Protocol Guardrail: Atomic Swap
         context.domain = newContext.domain;
         context.bucketCount = newContext.bucketCount;
+        context.fileCount = newContext.fileCount;
         context.totalSize = newContext.totalSize;
+        context.manifests = newContext.manifests;
         context.hashes = newContext.hashes;
         context.paths = newContext.paths;
         context.directories = newContext.directories;
 
-        console.log(isDeletion ? "✅ Context cleared." : `✅ Context updated: ${context.bucketCount} buckets, ${context.paths.size} files, ${(context.totalSize / (1024 * 1024)).toFixed(2)} MB`);
+        console.log(isDeletion ? "✅ Context cleared." : `✅ Context updated: ${context.bucketCount} buckets, ${context.fileCount} files, ${(context.totalSize / (1024 * 1024)).toFixed(2)} MB`);
       } catch (err) {
         console.error("❌ Context swap failed:", err);
       } finally {
@@ -296,9 +298,30 @@ async function ingestManifest(
       context.totalSize += bucket.total_size;
       context.fileCount += bucket.file_count;
 
-      // LAZY LOADING: We don't crawl the whole tree here.
-      // We just increment the count and leave the paths Map empty.
-      // The Gateway will resolve files on-demand from disk.
+      // 2. STITCHING: Link the bucket path from root, including prefix
+      const normalizedBucketPath = bucket.path.replace(/^\/+/, "");
+      const fullVirtualPath = virtualPrefix
+        ? join(virtualPrefix, normalizedBucketPath).replace(/\\/g, "/")
+        : "/" + normalizedBucketPath;
+
+      const pathParts = fullVirtualPath.replace(/^\/+/, "").split("/").filter(p => p !== "");
+      let currentLevel = "/";
+
+      for (const part of pathParts) {
+        if (!context.directories.has(currentLevel)) {
+          context.directories.set(currentLevel, new Set());
+        }
+        context.directories.get(currentLevel)!.add(part + "/");
+
+        const nextLevel = (currentLevel === "/" ? "" : currentLevel) + "/" + part;
+        if (!context.directories.has(nextLevel)) {
+          context.directories.set(nextLevel, new Set());
+        }
+        currentLevel = nextLevel;
+      }
+
+      // LAZY LOADING: Increment metadata but DOCK THE CRAWLER.
+      // Don't walk into the buckets until requested by a user.
     }
   } catch (err) {
     if (manifestFile !== "") {
