@@ -1,5 +1,7 @@
 # Neusnet Node Configuration
 
+# NOTE: The private key for publishing is read from 'identity.key' in the NEUS_STORAGE folder.
+
 # The port the gateway (web interface) will listen on
 NEUS_GATEWAY_PORT=23221
 
@@ -14,10 +16,6 @@ NEUS_STORAGE=~/neus
 
 # Optional: Domain name if this node is acting as a publisher
 # NEUS_DOMAIN=example.local
-
-# Neusnet Node Configuration Example
-# The private key for publishing is now read from 'identity.key' in the storage folder.
-# NEUS_GATEWAY_PORT=3000
 
 # Comma-separated list of filenames to ignore during 'publish'
 # (Hidden files starting with '.' are ignored by default)
