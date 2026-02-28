@@ -3,7 +3,7 @@
 # The port the gateway (web interface) will listen on
 NEUS_GATEWAY_PORT=23221
 
-# The port the protocol node (p2p/mirroring) will listen on
+# The port the protocol node (mirroring) will listen on
 NEUS_PORT=22123
 
 # The root directory for Neusnet storage (pool and manifest)
