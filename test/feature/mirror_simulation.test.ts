@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { existsSync } from "fs";
 import { mkdir, readFile, rm, writeFile } from "fs/promises";
 import { join } from "path";
-import { publishAction } from "../../src/cli/publish/publish";
 import { mirrorAction } from "../../src/cli/mirror/mirror";
-import { startNode, buildContext } from "../../src/server/daemon";
+import { publishAction } from "../../src/cli/publish/publish";
+import { buildContext, startNode } from "../../src/server/daemon";
 
 describe("Mirror Simulation: Alice to Bob", () => {
   const TEST_ROOT = "/tmp/test-mirror-simulation";
@@ -51,11 +51,12 @@ describe("Mirror Simulation: Alice to Bob", () => {
 
     // 3. Start Alice's node
     const context = await buildContext(join(ALICE_STORAGE, "neusnet.manifest.json"), ALICE_STORAGE);
-    aliceServer = await startNode(ALICE_PORT, context, ALICE_STORAGE);
+    aliceServer = await startNode(0, context, ALICE_STORAGE);
+    const alicePort = aliceServer.port;
 
     // 4. Bob mirrors Alice
     await mirrorAction(ALICE_DOMAIN, BOB_STORAGE, {
-      peer: `http://localhost:${ALICE_PORT}`,
+      peer: `http://localhost:${alicePort}`,
       key: ALICE_PUB
     });
 
@@ -103,11 +104,12 @@ describe("Mirror Simulation: Alice to Bob", () => {
 
     // 3. Start Alice's node
     const context = await buildContext(join(ALICE_STORAGE, "neusnet.manifest.json"), ALICE_STORAGE);
-    aliceServer = await startNode(ALICE_PORT, context, ALICE_STORAGE);
+    aliceServer = await startNode(0, context, ALICE_STORAGE);
+    const alicePort = aliceServer.port;
 
     // 4. Bob mirrors Alice
     await mirrorAction(ALICE_DOMAIN, BOB_STORAGE, {
-      peer: `http://localhost:${ALICE_PORT}`,
+      peer: `http://localhost:${alicePort}`,
       key: ALICE_PUB
     });
 
