@@ -19,7 +19,7 @@
 import { copyFile, mkdir } from 'fs/promises';
 import { dirname, join } from 'path';
 import type { FileMetadata } from '../types';
-import { calculateFileHash, calculateHash } from './hash';
+import { calculateHash } from './hash';
 import { canonicalStringify } from './manifest';
 
 /**
@@ -59,32 +59,64 @@ export function getPoolPath(hash: string, storageRoot: string): string {
 /**
  * Imports a file from the local filesystem into the Neusnet content pool.
  *
- * @param filePath - The absolute path to the source file on the local disk.
- * @param storageRoot - The root directory of the Neusnet storage (e.g., ~/neus | /var/pool/neus).
- * @param virtualPath - The relative path within the domain (e.g. "docs/readme.md").
- * @returns A Promise that resolves to the FileMetadata (hash, size, etc.)
+ * @description
+ * This function implements a synchronous-style single-pass I/O strategy.
+ * It reads the source file once, calculating the SHA-256 hash while
+ * simultaneously writing it to a temporary location. This prevents
+ * double-reading large files (O(1) instead of O(2) passes).
  *
- * @example
- * const meta = await storeContent("/home/user/img.png", "~/neus", "photos/img.png");
+ * @param filePath - The absolute path to the source file on the local disk.
+ * @param storageRoot - The root directory of the Neusnet storage.
+ * @param virtualPath - The relative path within the domain.
+ * @returns A Promise that resolves to the FileMetadata.
  */
 export async function storeContent(
   filePath: string,
   storageRoot: string,
   virtualPath: string,
 ): Promise<FileMetadata> {
-  const hash = await calculateFileHash(filePath);
+  const tmpDir = join(storageRoot, "tmp");
+  await mkdir(tmpDir, { recursive: true });
+  const tmpPath = join(tmpDir, `ingest-${crypto.randomUUID()}`);
+
+  const sourceFile = Bun.file(filePath);
+  const hasher = new Bun.CryptoHasher("sha256");
+  const writer = Bun.file(tmpPath).writer();
+
+  let size = 0;
+  const stream = sourceFile.stream();
+
+  // Single-pass: Hash while writing
+  for await (const chunk of stream) {
+    hasher.update(chunk);
+    writer.write(chunk);
+    size += chunk.length;
+  }
+  writer.end();
+
+  const hash = hasher.digest("hex");
   const poolPath = getPoolPath(hash, storageRoot);
 
+  // Atomically move to the pool (or copy+delete if across devices)
   await mkdir(dirname(poolPath), { recursive: true });
-  await copyFile(filePath, poolPath);
 
-  const stats = await Bun.file(filePath).stat();
+  // Use rename for atomicity if on same partition, fallback to copy if not
+  try {
+    const { rename } = await import("fs/promises");
+    await rename(tmpPath, poolPath);
+  } catch (err) {
+    await copyFile(tmpPath, poolPath);
+    const { unlink } = await import("fs/promises");
+    await unlink(tmpPath);
+  }
+
+  const stats = await sourceFile.stat();
 
   return {
     path: virtualPath,
     hash: `sha256:${hash}`,
-    size: stats.size,
-    mime_type: "application/octet-stream",
+    size: size,
+    mime_type: sourceFile.type || "application/octet-stream",
     modified: stats.mtime.toISOString(),
   };
 }
