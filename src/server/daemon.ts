@@ -1,6 +1,6 @@
 import type { Server } from "bun";
-import { existsSync, watch } from "fs";
-import { dirname } from "path";
+import { existsSync, readdirSync, watch } from "fs";
+import { dirname, join } from "path";
 import { crawlMerkleDag } from "../core/resolve";
 import type { Manifest, ServerContext } from "../types";
 import { handleGatewayRequest } from "./gateway";
@@ -155,14 +155,24 @@ export async function startDaemon(
   });
 
   // B. Directory Watcher (Structural events)
-  watch(storageDir, async (event, filename) => {
-    const currentExists = existsSync(manifestPath);
+  const watchOptions = { recursive: true }; // Attempt recursive watch for mirror updates
 
-    if (currentExists !== lastKnownExists || filename === null) {
-      lastKnownExists = currentExists;
-      await performContextSwap(!currentExists);
+  watch(storageDir, async (event, filename) => {
+    // If a manifest in a mirror directory changed, or the root manifest changed
+    if (filename === "neusnet.manifest.json" || filename?.endsWith(".json")) {
+        await performContextSwap(false);
     }
   });
+
+  // C. Mirror Sector Watcher
+  const mirrorDir = join(storageRoot, "mirror");
+  if (existsSync(mirrorDir)) {
+    watch(mirrorDir, { recursive: true }, async (event, filename) => {
+       if (filename?.endsWith("neusnet.manifest.json")) {
+           await performContextSwap(false);
+       }
+    });
+  }
 
   // Log initial state
   if (!existsSync(manifestPath)) {
@@ -191,7 +201,8 @@ export async function startDaemon(
 /**
  * Build a server context from the manifest files
  *
- * @param manifestFile
+ * @param manifestFile The primary manifest file (local origin)
+ * @param storageRoot The root directory of the storage
  * @returns A server context
  */
 export async function buildContext(
@@ -212,46 +223,87 @@ export async function buildContext(
     context.directories.set("/", new Set());
   }
 
-  try {
-    const file = Bun.file(manifestFile);
-    if (await file.exists()) {
-      const manifest: Manifest = await file.json();
-      context.domain = manifest.domain;
-      context.bucketCount = manifest.content.buckets.length;
+  // 2. Load Local Manifest
+  await ingestManifest(manifestFile, "", context, storageRoot);
 
-      for (const bucket of manifest.content.buckets) {
-        context.totalSize += bucket.total_size;
-        // 2. STITCHING: Link the entire bucket path from root
-        const parts = bucket.path.replace(/^\/+/, "").split("/").filter(p => p !== "");
-        let currentLevel = "/";
+  // 3. Load Mirrored Manifests
+  const mirrorRoot = join(storageRoot, "mirror");
+  if (existsSync(mirrorRoot)) {
+    const domains = readdirSync(mirrorRoot, { withFileTypes: true })
+      .filter(dirent => dirent.isDirectory())
+      .map(dirent => dirent.name);
 
-        for (const part of parts) {
-          if (!context.directories.has(currentLevel)) {
-            context.directories.set(currentLevel, new Set());
-          }
-          context.directories.get(currentLevel)!.add(part + "/");
-
-          const nextLevel = (currentLevel === "/" ? "" : currentLevel) + "/" + part;
-          if (!context.directories.has(nextLevel)) {
-            context.directories.set(nextLevel, new Set());
-          }
-          currentLevel = nextLevel;
-        }
-
-        // 3. CRAWL: Process the content inside the bucket
-        // Ensure the base path is normalized to match canonical lookups (no trailing slash)
-        const normalizedBase = ("/" + bucket.path.replace(/^\/+/, "")).replace(/\/$/, "") || "/";
-        await crawlMerkleDag(
-          bucket.index_hash,
-          normalizedBase,
-          context,
-          storageRoot
-        );
-      }
+    for (const domain of domains) {
+      const mirrorManifestPath = join(mirrorRoot, domain, "neusnet.manifest.json");
+      // Mirrored content is namespaced under /mirror/<domain>/
+      const virtualPrefix = `/mirror/${domain}`;
+      await ingestManifest(mirrorManifestPath, virtualPrefix, context, storageRoot);
     }
-  } catch (err) {
-    console.warn("⚠️  Failed to build server context:", err);
   }
 
   return context;
+}
+
+/**
+ * Helper to ingest a manifest and its buckets into the server context.
+ */
+async function ingestManifest(
+  manifestFile: string,
+  virtualPrefix: string,
+  context: ServerContext,
+  storageRoot: string
+): Promise<void> {
+  try {
+    const file = Bun.file(manifestFile);
+    if (!(await file.exists())) return;
+
+    const manifest: Manifest = await file.json();
+
+    // Only set domain from primary manifest if prefix is empty
+    if (!virtualPrefix) {
+      context.domain = manifest.domain;
+    }
+
+    context.bucketCount += manifest.content.buckets.length;
+
+    for (const bucket of manifest.content.buckets) {
+      context.totalSize += bucket.total_size;
+
+      // 2. STITCHING: Link the bucket path from root, including prefix
+      const normalizedBucketPath = bucket.path.replace(/^\/+/, "");
+      // Re-join with prefix if it exists
+      const fullVirtualPath = virtualPrefix
+        ? join(virtualPrefix, normalizedBucketPath).replace(/\\/g, "/")
+        : "/" + normalizedBucketPath;
+
+      const pathParts = fullVirtualPath.replace(/^\/+/, "").split("/").filter(p => p !== "");
+      let currentLevel = "/";
+
+      for (const part of pathParts) {
+        if (!context.directories.has(currentLevel)) {
+          context.directories.set(currentLevel, new Set());
+        }
+        context.directories.get(currentLevel)!.add(part + "/");
+
+        const nextLevel = (currentLevel === "/" ? "" : currentLevel) + "/" + part;
+        if (!context.directories.has(nextLevel)) {
+          context.directories.set(nextLevel, new Set());
+        }
+        currentLevel = nextLevel;
+      }
+
+      // 3. CRAWL: Process the content inside the bucket
+      const normalizedBase = fullVirtualPath.replace(/\/$/, "") || "/";
+      await crawlMerkleDag(
+        bucket.index_hash,
+        normalizedBase,
+        context,
+        storageRoot
+      );
+    }
+  } catch (err) {
+    if (manifestFile !== "") {
+        console.warn(`⚠️  Failed to ingest manifest ${manifestFile}:`, err);
+    }
+  }
 }
