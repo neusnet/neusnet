@@ -91,7 +91,7 @@ export async function syncIndexNode(
   const cleanHash = hash.replace("sha256:", "");
   const poolPath = getPoolPath(cleanHash, storageRoot);
 
-  // 1. Ensure we have the Index Blob itself (The "Map")
+  // 1. Ensure the existence of the Index Blob itself (The "Map")
   if (!existsSync(poolPath)) {
     // Helpful log for debugging recursion depth
     console.log(`  🔍 Fetching index: ${cleanHash.substring(0, 8)}...`);
@@ -99,10 +99,15 @@ export async function syncIndexNode(
   }
 
   // 2. Parse the Index
-  const index: BucketIndex = await (Bun.file(poolPath).json());
+  // Protocol Guardrail: Memory Efficiency
+  // Scoping the index object tightly so it can be GC'd sooner.
+  const entries = await (async () => {
+    const index: BucketIndex = await (Bun.file(poolPath).json());
+    return index.entries;
+  })();
 
   // 3. Process entries
-  for (const entry of index.entries) {
+  for (const entry of entries) {
     stats.total++;
     const entryHash = entry.hash.replace("sha256:", "");
     const entryPath = getPoolPath(entryHash, storageRoot);
@@ -111,7 +116,7 @@ export async function syncIndexNode(
       // RECURSE: Dig deeper into the tree
       await syncIndexNode(entry.hash, remoteUrl, storageRoot, stats);
     } else {
-      // SYNC FILE: Only download if we don't have it (Deduplication)
+      // SYNC FILE: Only download if not already present (Deduplication)
       if (!existsSync(entryPath)) {
         console.log(`  ▲ Syncing: ${entry.name}`);
         await downloadBlob(entryHash, remoteUrl, storageRoot);
@@ -142,9 +147,22 @@ async function downloadBlob(
   }
 
   const poolPath = getPoolPath(hash, storageRoot);
-  const buffer = await response.arrayBuffer();
 
   // Guardrail: Ensure parent shard directories exist (sha256/ab/cd/ef/)
   await mkdir(dirname(poolPath), { recursive: true });
-  await Bun.write(poolPath, buffer);
+
+  // Protocol Guardrail: Memory Efficiency
+  // Using manual streaming loop to ensure zero buffering of large files.
+  if (!response.body) {
+    throw new Error(`Failed to download blob ${hash}: Empty response body`);
+  }
+  const writer = Bun.file(poolPath).writer();
+  const reader = response.body.getReader();
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    writer.write(value);
+  }
+  writer.end();
 }

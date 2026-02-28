@@ -35,7 +35,7 @@ export async function handleProtocolRequest(
     const contentType = meta?.mime_type || "application/octet-stream";
     const file_name = meta?.file_name || "download";
 
-    return new Response(file, {
+    return new Response(file.stream(), {
       headers: {
         "Content-Type": contentType,
         // SECURITY: Prevents browsers from sniffing MIME types and executing blobs as JS

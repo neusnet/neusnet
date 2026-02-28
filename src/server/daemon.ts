@@ -123,30 +123,62 @@ export async function startDaemon(
   /**
    * Helper to perform an atomic swap of context data.
    * This ensures the server keeps running while the maps are updated.
+   *
+   * SECURITY/PERFORMANCE: This is now debounced and serialized to prevent
+   * "Watcher Storms" during mirroring that would otherwise exhaust RAM.
    */
+  let swapTimeout: any = null;
+  let isSwapping = false;
+  let pendingSwap = false;
+
   const performContextSwap = async (isDeletion = false) => {
-    console.log(isDeletion ? "🗑️  Manifest deleted. Clearing context..." : "♻️  Manifest change detected. Updating context...");
+    // 1. Debounce logic: Delay the swap to allow multiple file events to bundle
+    if (swapTimeout) clearTimeout(swapTimeout);
 
-    // If deleted, context is built from a non-existent path to get an empty context
-    const newContext = await buildContext(isDeletion ? "" : manifestPath, storageRoot);
-    context.domain = newContext.domain;
-    context.bucketCount = newContext.bucketCount;
-    context.totalSize = newContext.totalSize;
-    context.hashes = newContext.hashes;
-    context.paths = newContext.paths;
-    context.directories = newContext.directories;
+    swapTimeout = setTimeout(async () => {
+      // 2. Serialization: Ensure only one buildContext runs at a time
+      if (isSwapping) {
+        pendingSwap = true;
+        return;
+      }
 
-    console.log(isDeletion ? "✅ Context cleared." : `✅ Context updated: ${context.bucketCount} buckets, ${context.paths.size} files, ${(context.totalSize / (1024 * 1024)).toFixed(2)} MB`);
+      isSwapping = true;
+      console.log(isDeletion ? "🗑️  Manifest deleted. Clearing context..." : "♻️  Manifest change detected. Updating context...");
+
+      try {
+        // If deleted, context is built from a non-existent path to get an empty context
+        const newContext = await buildContext(isDeletion ? "" : manifestPath, storageRoot);
+
+        // Protocol Guardrail: Atomic Swap
+        context.domain = newContext.domain;
+        context.bucketCount = newContext.bucketCount;
+        context.totalSize = newContext.totalSize;
+        context.hashes = newContext.hashes;
+        context.paths = newContext.paths;
+        context.directories = newContext.directories;
+
+        console.log(isDeletion ? "✅ Context cleared." : `✅ Context updated: ${context.bucketCount} buckets, ${context.paths.size} files, ${(context.totalSize / (1024 * 1024)).toFixed(2)} MB`);
+      } catch (err) {
+        console.error("❌ Context swap failed:", err);
+      } finally {
+        isSwapping = false;
+        // 3. Chain logic: If an event happened during the swap, run it again once
+        if (pendingSwap) {
+          pendingSwap = false;
+          // Trigger again (it will be debounced)
+          performContextSwap(isDeletion);
+        }
+      }
+    }, 500); // 500ms debounce window
   };
   // Cache the existence state for reliable change detection
   let lastKnownExists = existsSync(manifestPath);
 
-  // 2. Hybrid Resilience Watcher
-  // Standard inotify (watch()) often fails in Docker volumes.
-  // We use watchFile() as a polling fallback for content changes,
-  // while keeping watch() for structural events like creation/deletion.
+  // 2. Surgical Context Watchers
+  // Explicitly avoid watching the root storage directory (which contains the pool)
+  // as it would trigger a "Watcher Storm" during every sync operation.
 
-  // A. Polling Fallback (Docker-friendly)
+  // A. Local Manifest Polling (Resilient fallback)
   const { watchFile } = await import("fs");
   watchFile(manifestPath, { interval: 1000 }, async (curr, prev) => {
     if (curr.mtimeMs !== prev.mtimeMs && curr.size > 0) {
@@ -154,21 +186,13 @@ export async function startDaemon(
     }
   });
 
-  // B. Directory Watcher (Structural events)
-  const watchOptions = { recursive: true }; // Attempt recursive watch for mirror updates
-
-  watch(storageDir, async (event, filename) => {
-    // If a manifest in a mirror directory changed, or the root manifest changed
-    if (filename === "neusnet.manifest.json" || filename?.endsWith(".json")) {
-        await performContextSwap(false);
-    }
-  });
-
-  // C. Mirror Sector Watcher
+  // B. Mirror Sector Watcher
+  // Only look for manifest files inside the mirrored domains.
   const mirrorDir = join(storageRoot, "mirror");
   if (existsSync(mirrorDir)) {
     watch(mirrorDir, { recursive: true }, async (event, filename) => {
-       if (filename?.endsWith("neusnet.manifest.json")) {
+       // Only trigger context swap for manifest changes, never for pool/data blobs
+       if (filename === "neusnet.manifest.json" || filename?.endsWith(".json")) {
            await performContextSwap(false);
        }
     });
