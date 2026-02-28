@@ -152,17 +152,7 @@ async function downloadBlob(
   await mkdir(dirname(poolPath), { recursive: true });
 
   // Protocol Guardrail: Memory Efficiency
-  // Using manual streaming loop to ensure zero buffering of large files.
-  if (!response.body) {
-    throw new Error(`Failed to download blob ${hash}: Empty response body`);
-  }
-  const writer = Bun.file(poolPath).writer();
-  const reader = response.body.getReader();
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    writer.write(value);
-  }
-  writer.end();
+  // Using native Bun.write(path, response) to ensure zero buffering.
+  // Bun.write handles Response objects by streaming their body directly to disk.
+  await Bun.write(poolPath, response);
 }
