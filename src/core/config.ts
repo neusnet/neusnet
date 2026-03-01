@@ -120,7 +120,7 @@ function loadEnvFile(path: string): void {
   for (const [key, value] of Object.entries(env)) {
     // Only assign value if it isn't already set
     if (!process.env[key]) {
-      process.env[key] = (key === "NEUS_STORAGE") ? expandTilde(value) : value;
+      process.env[key] = (key === "NEUS_STORAGE" || key === "NEUS_LOG_PATH") ? expandTilde(value) : value;
     }
   }
 }
