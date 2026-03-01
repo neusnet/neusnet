@@ -20,7 +20,10 @@ export interface Subscription {
     [bucketId: string]: {
       participation: ParticipationMode;
     }
-  }
+  };
+  /** Physical performance: How many files were synced vs announced */
+  synced_count?: number;
+  total_count?: number;
 }
 
 /**

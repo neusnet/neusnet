@@ -68,10 +68,21 @@ export async function mirrorAction(
     await saveMirroredManifest(storageRoot, manifest);
 
     // 6. Sync Buckets (The "Bits")
+    let totalSynced = 0;
+    let totalAnnounced = 0;
+
     for (const bucket of manifest.content.buckets) {
       console.log(`🪣  Syncing bucket: ${bucket.id} (${bucket.path || "/"})`);
-      const stats = await syncBucket(bucket, remoteUrl, storageRoot);
-      console.log(`   ✨ Synced ${stats.synced} new blobs (${stats.total} total references explored).`);
+      const { synced, total } = await syncBucket(bucket, remoteUrl, storageRoot);
+      totalSynced += synced;
+      totalAnnounced += total;
+
+      // Update progress in the ledger after each bucket finish
+      await updateSubscription(storageRoot, manifest.domain, {
+        synced_count: totalSynced,
+        total_count: totalAnnounced
+      });
+      console.log(`   ✨ Synced ${synced} new blobs (${total} explored).`);
     }
 
     // 7. Update VFS (Atomic State Update)
