@@ -1,7 +1,7 @@
 import { existsSync } from "fs";
 import { mkdir } from "fs/promises";
 import { dirname, join, relative } from "path";
-import { parseProtocolUri, resolveProtocolPath, resolveAllByPrefix } from "../../core/resolve";
+import { parseProtocolUri, resolveAllByPrefix, resolveProtocolPath } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
 import { normalizePath } from "../../core/utils/paths";
 import type { Manifest } from "../../types";
@@ -9,7 +9,7 @@ import type { Manifest } from "../../types";
 /**
  * Export a resource from the Neusnet node to the local filesystem.
  *
- * @param uri - The URI of the resource to export (e.g., neus://my.domain/photos/cat.jpg).
+ * @param uri - The URI of the resource to export (e.g., neus://example.domain/photos/cat.jpg).
  * @param options - The options for exporting the resource.
  * @param options.destination - The destination path for the exported resource.
  * @param options.storageRoot - The root directory of the Neusnet storage.
@@ -35,7 +35,7 @@ export async function exportAction(
     const manifest: Manifest = await file.json();
 
     // Normalize the path: if the user provided a full neus:// URI,
-    // we strip the protocol and domain to get just the virtual path.
+    // the protocol and domain are stripped to obtain only the virtual path.
     let pathResolve = virtualPath;
     if (virtualPath.startsWith("neus://")) {
       const { virtualPath: parsedPath } = parseProtocolUri(virtualPath);
