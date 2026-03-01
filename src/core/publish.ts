@@ -7,7 +7,7 @@ import { updateMerkleDag } from "./merkle";
 /**
  * Core Logic: Publishes a local folder to a Neusnet bucket.
  * Handles Merkle-DAG assembly, deep-merging, and manifest signing.
- * 
+ *
  * @param folderPath - The local path to the folder to publish.
  * @param options - The options for publishing.
  * @returns The result of the publish operation.
@@ -28,7 +28,12 @@ export async function publishFolder(
 ): Promise<PublishResult> {
   const { domain, privateKey, storageRoot, bucketId, virtualPath, ignoreList, onProgress, bucketPath = "", relativeSubPath = "" } = options;
 
-  // 1. INGESTION: Discovery and storage phase
+  // 1. PROTOCOL GUARDRAIL: Reserved Buckets
+  if (bucketId.toLowerCase() === "mirror") {
+    throw new Error(`Protocol Violation: 'mirror' is a reserved bucket name for internal namespacing.`);
+  }
+
+  // 2. INGESTION: Discovery and storage phase
   const result = await ingestFolder(folderPath, bucketId, storageRoot, virtualPath, ignoreList, { onProgress });
 
   // 2. LOAD MANIFEST
