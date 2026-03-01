@@ -1,0 +1,39 @@
+{
+  // NEUSNET GUARDRAILS: Protect development environments from memory exhaustion
+
+  "files.watcherExclude": {
+    "**/node_modules/*": true,
+    "**/docker/volumes/**": true,
+    "**/.neus/**": true,
+    "**/.storage/**": true,
+    // Prevent VS Code from watching binary data (prevents CPU spikes during sync)
+    "**/storage/**": true,
+    "**/pool/**": true,
+    "**/mirror/**": true,
+    "**/dist/**": true
+  },
+
+  "files.exclude": {
+    "docker/volumes": true,
+    ".neus": true,
+    ".storage": true,
+    // Hide protocol data folders from the sidebar to keep the explorer responsive
+    "storage": true,
+    "pool": true,
+    "mirror": true,
+    "dist": true
+  },
+
+  "search.exclude": {
+    "**/docker/volumes": true,
+    "**/.neus": true,
+    "**/.storage": true,
+    // Do not search inside binary blobs (prevents massive RAM blowups)
+    "**/storage": true,
+    "**/pool": true,
+    "**/mirror": true
+  },
+
+  // Cap TSServer RAM at 512MB (Safe threshold for Raspberry Pi dev)
+  "typescript.tsserver.maxTsServerMemory": 512
+}
