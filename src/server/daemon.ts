@@ -247,9 +247,9 @@ export async function startDaemon(
   }
 
   log.info(`🌌 Starting Neusnet Lifecycle...`);
-  log.info(`   🛡️  Protocol Node active on port ${nodePort}`);
-  log.info(`   📂 Storage initialized at: ${storageRoot}`);
-  log.info(`   🌐 Web Gateway active on port ${port}`);
+  log.info(`🛡️  Protocol Node active on port ${nodePort}`);
+  log.info(`📂 Storage initialized at: ${storageRoot}`);
+  log.info(`🌐 Web Gateway active on port ${port}`);
   log.info(`✨ System operation: NOMINAL`);
 }
 
