@@ -2,11 +2,14 @@ import type { Server } from "bun";
 import { existsSync, readdirSync, watch } from "fs";
 import { dirname, join } from "path";
 import { getMemoryLimit } from "../core/config";
+import { Logger } from "../core/logger";
 import { loadSubscriptions } from "../core/subscription";
 import type { Manifest, ServerContext } from "../types";
 import { handleGatewayRequest } from "./gateway";
 import { handleProtocolRequest } from "./protocol";
 import { render404 } from "./templates/404.template";
+
+const log = new Logger("daemon");
 
 /**
  * Starts the Neusnet protocol node.
@@ -24,8 +27,8 @@ export async function startNode(
 ): Promise<Server<undefined>> {
   if (!context) {
     context = await buildContext(`${storageRoot}/neusnet.manifest.json`, storageRoot);
-    console.log(`🛡️  Neusnet Node: Protocol Engine active [Port ${port}]`);
-    console.log(`📂 Pool linked at: ${storageRoot}`);
+    log.info(`🛡️  Neusnet Node: Protocol Engine active [Port ${port}]`);
+    log.info(`📂 Pool linked at: ${storageRoot}`);
   }
 
   const safeContext = context;
@@ -69,8 +72,8 @@ export async function startGateway(
 ): Promise<Server<undefined>> {
   if (!context) {
     context = await buildContext(`${storageRoot}/neusnet.manifest.json`, storageRoot);
-    console.log(`🌐 Neusnet Gateway: Web Interface active [Port ${port}]`);
-    console.log(`💎 Explorer namespace: /neus/`);
+    log.info(`🌐 Neusnet Gateway: Web Interface active [Port ${port}]`);
+    log.info(`💎 Explorer namespace: /neus/`);
   }
 
   // Capture the narrowed type in a const
@@ -144,7 +147,7 @@ export async function startDaemon(
       }
 
       isSwapping = true;
-      console.log(isDeletion ? "🗑️  Manifest deleted. Clearing context..." : "♻️  Manifest change detected. Updating context...");
+      log.info(isDeletion ? "🗑️  Manifest deleted. Clearing context..." : "♻️  Manifest change detected. Updating context...");
 
       try {
         // If deleted, context is built from a non-existent path to get an empty context
@@ -161,9 +164,9 @@ export async function startDaemon(
         context.paths = newContext.paths;
         context.directories = newContext.directories;
 
-        console.log(isDeletion ? "✅ Context cleared." : `✅ Context updated: ${context.bucketCount} buckets, ${context.fileCount} files, ${(context.totalSize / (1024 * 1024)).toFixed(2)} MB`);
+        log.info(isDeletion ? "✅ Context cleared." : `✅ Context updated: ${context.bucketCount} buckets, ${context.fileCount} files, ${(context.totalSize / (1024 * 1024)).toFixed(2)} MB`);
       } catch (err) {
-        console.error("❌ Context swap failed:", err);
+        log.error("❌ Context swap failed:", err);
       } finally {
         isSwapping = false;
         // 3. Chain logic: If an event happened during the swap, run it again once
@@ -228,7 +231,7 @@ export async function startDaemon(
 
   // Log initial state
   if (!existsSync(manifestPath)) {
-    console.log("ℹ️  Waiting for manifest at:", manifestPath);
+    log.info(`ℹ️  Waiting for manifest at: ${manifestPath}`);
   }
   // Start servers...
   const nodePort = parseInt(process.env.NEUS_PORT || "22123");
@@ -240,14 +243,14 @@ export async function startDaemon(
     const { advertiseNode } = await import("../core/network");
     advertiseNode(context.domain, nodePort);
   } else if (!withDiscovery) {
-    console.log("🔒 LAN Discovery: Disabled (Use --with-discovery to enable)");
+    log.info("🔒 LAN Discovery: Disabled (Use --with-discovery to enable)");
   }
 
-  console.log(`🌌 Starting Neusnet Lifecycle...`);
-  console.log(`   🛡️  Protocol Node active on port ${nodePort}`);
-  console.log(`   📂 Storage initialized at: ${storageRoot}`);
-  console.log(`   🌐 Web Gateway active on port ${port}`);
-  console.log(`✨ System operation: NOMINAL`);
+  log.info(`🌌 Starting Neusnet Lifecycle...`);
+  log.info(`   🛡️  Protocol Node active on port ${nodePort}`);
+  log.info(`   📂 Storage initialized at: ${storageRoot}`);
+  log.info(`   🌐 Web Gateway active on port ${port}`);
+  log.info(`✨ System operation: NOMINAL`);
 }
 
 /**
@@ -356,7 +359,7 @@ async function ingestManifest(
     }
   } catch (err) {
     if (manifestFile !== "") {
-        console.warn(`⚠️  Failed to ingest manifest ${manifestFile}:`, err);
+        log.warn(`⚠️  Failed to ingest manifest ${manifestFile}: ${err}`);
     }
   }
 }
@@ -371,7 +374,7 @@ function startMemoryMonitor() {
   setInterval(() => {
     const heapUsed = process.memoryUsage().heapUsed;
     if (heapUsed > threshold) {
-      console.warn(`⚠️ High Memory Pressure (${(heapUsed / (1024*1024)).toFixed(1)}MB / ${(limit / (1024*1024)).toFixed(1)}MB). Triggering Synchronous GC...`);
+      log.warn(`⚠️ High Memory Pressure (${(heapUsed / (1024*1024)).toFixed(1)}MB / ${(limit / (1024*1024)).toFixed(1)}MB). Triggering Synchronous GC...`);
       Bun.gc(true);
     }
   }, 5000); // Check every 5 seconds
