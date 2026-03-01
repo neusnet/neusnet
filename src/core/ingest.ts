@@ -42,8 +42,8 @@ export async function ingestFolder(
 ): Promise<{ hash: string; size: number; count: number }> {
   const { indent = "", onProgress } = options;
   const entries = await readdir(folderPath, { withFileTypes: true });
-  
-  // Filter entries up front so we can correctly handle the tree "last child" markers
+
+  // Entries are filtered initially to ensure correct handling of tree "last child" markers.
   const filteredEntries = entries.filter(entry => {
     if (entry.name.startsWith(".")) return false;
     if (ignoreList.has(entry.name.toLocaleLowerCase())) return false;
@@ -62,10 +62,10 @@ export async function ingestFolder(
     if (entry.isDirectory()) {
       // Notify discovery phase
       onProgress?.({ type: "directory", name: entry.name, status: "discovered", indent, isLast });
-      
+
       const nextIndent = indent + (isLast ? "    " : "│   ");
       const nextVirtual = joinProtocolPaths(virtualPath, entry.name);
-      
+
       // PROCESS DIRECTORY: RECURSE
       const child = await ingestFolder(fullPath, bucketId, storageRoot, nextVirtual, ignoreList, {
         indent: nextIndent,
@@ -85,7 +85,7 @@ export async function ingestFolder(
     } else {
       // Notify entry discovery
       onProgress?.({ type: "file", name: entry.name, status: "discovered", indent, isLast });
-      
+
       // PROCESS FILE: Hash the content and store in pool
       const file = Bun.file(fullPath);
       const meta = await storeContent(fullPath, storageRoot, entry.name);

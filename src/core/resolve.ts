@@ -176,14 +176,14 @@ export async function resolveAllByPrefix(
     const normalizedBucketPath = normalizePath(bucket.path);
 
     // Case A: Broad Search (e.g. searching "/" while bucket is at "/docs")
-    // We walk the ENTIRE bucket DAG starting from its root.
+    // The entire bucket DAG is traversed starting from its root.
     if (
       isRootSearch ||
       ensureTrailingSlash(normalizedBucketPath).startsWith(ensureTrailingSlash(normalizedSearchPath))) {
       await walkDir(bucket.index_hash, "/" + normalizedBucketPath, storageRoot, results);
     }
     // Case B: Deep Search (e.g. searching "/docs/api" while bucket is at "/docs")
-    // We first traverse to the specific sub-folder, then walk it.
+    // Traversal is first performed to the specific sub-folder, followed by a directory walk.
     else if (normalizedSearchPath === normalizedBucketPath || normalizedSearchPath.startsWith(normalizedBucketPath + "/")) {
       const relativePath = stripBucketPrefix(normalizedSearchPath, normalizedBucketPath);
       const parts = relativePath.split("/").filter(part => part !== "");

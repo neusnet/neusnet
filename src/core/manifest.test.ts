@@ -25,8 +25,8 @@ describe("Manifest System", () => {
         }
       ]
     };
-    // 2. In a real scenario, you'd store docsIndex and get its hash.
-    // For the test, we mock the hash of the "docs" directory itself.
+    // 2. In a production scenario, docsIndex is stored and its hash is retrieved.
+    // For testing purposes, the hash of the "docs" directory is mocked.
     const docsDirectoryHash = "sha256:mock-docs-index-hash";
     // 3. Now create the Root Index
     const rootEntries: DirectoryEntry[] = [

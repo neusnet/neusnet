@@ -4,7 +4,7 @@ import { joinProtocolPaths } from "./utils/paths";
 
 /**
  * Recursively traverses the Merkle-DAG to remove a target entry.
- * 
+ *
  * @param currentHash - The hash of the current directory index node.
  * @param pathParts - The remaining path segments to navigate.
  * @param storageRoot - The root of the storage pool.
@@ -57,7 +57,7 @@ export async function unpublishPath(
     } else {
       onProgress?.({ type: entry.type, name: entry.name, status: "removed", indent, isLast: true });
     }
-    
+
     index.entries.splice(entryIndex, 1);
   } else {
     // RECURSE DEEPER
@@ -68,8 +68,8 @@ export async function unpublishPath(
 
     const nextPath = joinProtocolPaths(virtualPath, part);
     const result = await unpublishPath(entry.hash, pathParts.slice(1), storageRoot, bucketId, nextPath, {
-      indent, // Keep same base indent for traversal? No, usually we might want to show traversal.
-              // But for unpublish, we usually only care about the target's removal branch.
+      indent, // Maintain base indent? Traversal is usually displayed,
+              // but for unpublish, the focus is on the target's removal branch.
       onProgress
     });
 

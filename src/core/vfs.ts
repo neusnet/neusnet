@@ -35,7 +35,7 @@ export async function buildVfsBridge(
 
   // 2. Process each bucket
   for (const bucket of manifest.content.buckets) {
-    // Logic: We mount based on the virtual PATH defined in the manifest,
+    // Logic: Mounting is performed based on the virtual PATH defined in the manifest,
     // not the internal Bucket ID. This ensures consistency with the Gateway.
     const relativeMount = bucket.path.replace(/^\/+/, "");
     const bucketDir = join(domainDir, relativeMount);

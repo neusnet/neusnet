@@ -8,9 +8,9 @@ let instance: Bonjour | null = null;
 
 /**
  * Advertises this node on the local network using mDNS.
- * This allows other nodes to find us by domain name (e.g. example.local)
+ * This protocol allows other nodes to perform domain-based discovery (e.g., example.local)
  * without manual IP configuration.
- * 
+ *
  * @param domain - The Neusnet domain to advertise.
  * @param port - The port the protocol node is listening on.
  */
@@ -22,10 +22,10 @@ export function advertiseNode(domain: string, port: number) {
   // Get current LAN IP
   const localIp = networkAddress();
 
-  // mDNS automatically appends .local. We strip it from the name to avoid 'example.local.local'
+  // mDNS automatically appends .local; the suffix is stripped from the name to avoid 'example.local.local'.
   const serviceName = domain.replace(/\.local$/, "");
 
-  // We advertise using the '_neusnet._tcp' service type.
+  // Advertisement is performed using the '_neusnet._tcp' service type.
   const service = instance.publish({
     name: serviceName,
     type: 'neusnet',
