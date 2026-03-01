@@ -135,7 +135,7 @@ export async function startDaemon(
   let isSwapping = false;
   let pendingSwap = false;
 
-  const performContextSwap = async (isDeletion = false) => {
+  const performContextSwap = async (source: string, isDeletion = false) => {
     // 1. Debounce logic: Delay the swap to allow multiple file events to bundle
     if (swapTimeout) clearTimeout(swapTimeout);
 
@@ -147,7 +147,7 @@ export async function startDaemon(
       }
 
       isSwapping = true;
-      log.info(isDeletion ? "🗑️  Manifest deleted. Clearing context..." : "♻️  Manifest change detected. Updating context...");
+      log.info(isDeletion ? `🗑️  Manifest deleted [${source}]. Clearing context...` : `♻️  Manifest change detected [${source}]. Updating context...`);
 
       try {
         // If deleted, context is built from a non-existent path to get an empty context
@@ -173,14 +173,11 @@ export async function startDaemon(
         if (pendingSwap) {
           pendingSwap = false;
           // Trigger again (it will be debounced)
-          performContextSwap(isDeletion);
+          performContextSwap(source, isDeletion);
         }
       }
     }, 500); // 500ms debounce window
   };
-  // Cache the existence state for reliable change detection
-  let lastKnownExists = existsSync(manifestPath);
-
   // 2. Surgical Context Watchers
   // Explicitly avoid watching the root storage directory (which contains the pool)
   // as it would trigger a "Watcher Storm" during every sync operation.
@@ -189,7 +186,7 @@ export async function startDaemon(
   const { watchFile } = await import("fs");
   watchFile(manifestPath, { interval: 1000 }, async (curr, prev) => {
     if (curr.mtimeMs !== prev.mtimeMs && curr.size > 0) {
-      await performContextSwap(false);
+      await performContextSwap("local-manifest");
     }
   });
 
@@ -205,26 +202,17 @@ export async function startDaemon(
   watch(mirrorDir, { recursive: true }, async (event, filename) => {
     // Only trigger re-index for manifest changes, never for individual blobs
     if (filename === "neusnet.manifest.json" || filename?.endsWith(".json")) {
-        await performContextSwap(false);
+        await performContextSwap(`mirror:${filename || "unknown"}`);
     }
   });
 
   // C. Subscription Watcher
   const subscriptionPath = join(storageRoot, "subscriptions.json");
   watchFile(subscriptionPath, { interval: 2000 }, async (curr, prev) => {
-    if (curr.mtimeMs !== prev.mtimeMs) {
-      await performContextSwap(false);
+    if (curr.mtimeMs !== prev.mtimeMs && existsSync(subscriptionPath)) {
+      await performContextSwap("subscriptions");
     }
   });
-
-  // D. Pool Watcher (Aggressive but debounced)
-  // Ensures the dashboard file counts/sizes update as sync progresses.
-  const poolDir = join(storageRoot, "pool");
-  if (existsSync(poolDir)) {
-    watch(poolDir, { recursive: true }, async () => {
-       await performContextSwap(false);
-    });
-  }
 
   // 3. Start Memory Safeguard
   startMemoryMonitor();
