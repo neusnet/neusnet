@@ -36,7 +36,7 @@ export class Logger {
       await mkdir(dirname(fullPath), { recursive: true });
       await appendFile(fullPath, message + "\n");
     } catch (err) {
-      // Fallback: if we can't write to file, at least we have stdout/stderr
+      // Fallback: if file writing fails, output is directed to stdout/stderr.
       console.error(`[LOGGER_INTERNAL_ERROR]: Failed to write to log file: ${err}`);
     }
   }

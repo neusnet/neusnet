@@ -4,8 +4,7 @@
  * This module manages the physical persistence of all protocol data (Blobs and Indices).
  * Neusnet uses a CAS model where the filename is the SHA-256 fingerprint of the content.
  *
- * To prevent directory performance degradation on large datasets, we implement
- * a "Triple-Shard" strategy:
+ * To prevent directory performance degradation on large datasets, a "Triple-Shard" strategy is implemented:
  * 1. The first 6 characters of a hash are used to create a 3-level directory nest.
  * 2. Example: `sha256:abcdef123...` -> `pool/sha256/ab/cd/ef/abcdef123...`
  * 3. This distributes files across 16.7 million possible subdirectories (256^3),
@@ -33,7 +32,7 @@ export function getPoolPath(hash: string, storageRoot: string): string {
   // 1. Sanitize: Strip protocol prefix if present
   const hex = hash.startsWith("sha256:") ? hash.substring(7) : hash;
 
-  // 2. Strict Validation: Ensure we only handle valid 64-character SHA-256 hex strings.
+  // 2. Strict Validation: Ensures only valid 64-character SHA-256 hex strings are processed.
   // This prevents path traversal attacks (e.g. "../../../") from reaching the filesystem.
   if (!/^[a-f0-9]{64}$/i.test(hex)) {
     throw new Error(`Security Violation: Invalid hash format. Expected 64-character hex, got: ${hex}`);

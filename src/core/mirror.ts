@@ -66,8 +66,8 @@ export async function saveMirroredManifest(
  * Syncs a bucket iteratively (Queue-based) to ensure O(1) memory usage
  * regardless of directory depth.
  *
- * SECURITY: This function is hardened to prevent buffer bloat and ensure
- * that we don't consume more than a few KB of RAM at a time.
+ * SECURITY: This function is hardened to prevent buffer bloat and ensures
+ * that RAM consumption is limited to a few KB at a time.
  *
  * @param bucket The bucket to sync.
  * @param remoteUrl The URL of the remote domain.
@@ -149,8 +149,8 @@ async function downloadBlob(
   await mkdir(dirname(poolPath), { recursive: true });
 
   // HARDENED I/O: Manual Chunked Flushing
-  // This ensures that we don't buffer more than a few KB in RAM at a time.
-  // We explicitly wait for the disk to consume the chunk before reading more from the network.
+  // This ensures that buffering is limited to a few KB in RAM at a time.
+  // Explicit waiting is performed for the disk to consume the chunk before reading more from the network.
   if (!response.body) throw new Error(`Blob ${hash} has no content body`);
 
   const writer = Bun.file(poolPath).writer();

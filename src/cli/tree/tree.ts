@@ -48,7 +48,7 @@ export async function treeAction(uri: string, storageRoot: string) {
     });
 
     if (!bucket) {
-      // VIRTUAL PATH SUPPORT: If we are at a path ABOVE buckets (e.g. / while buckets are /docs and /media)
+      // VIRTUAL PATH SUPPORT: Handles cases where the path is ABOVE defined buckets (e.g., / when buckets are /docs and /media).
       const children = manifest.content.buckets.filter(b => {
         const bPath = normalizePath(b.path);
         const searchPrefix = normalizedPath === "" ? "" : normalizedPath + "/";

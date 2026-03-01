@@ -27,7 +27,7 @@ export async function mirrorAction(
     console.log(`🛡️  Using manually provided identity key.`);
     publicKey = new Uint8Array(Buffer.from(options.key, 'hex'));
   } else {
-    // DNS-based resolution (for when we move beyond local simulation)
+    // DNS-based resolution: Intended for scenarios beyond local simulation.
     console.log(`🔍 Resolving identity via DNS...`);
     try {
       const records = await resolveTxt(`_neusnet.${domain}`);
