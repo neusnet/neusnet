@@ -158,7 +158,11 @@ export async function handleGatewayRequest(
             };
         }
       }).sort((a, b) => {
-          // Directories first, then alphabetical
+          // 1. Reserved: 'mirror' always on top
+          if (a.name === "mirror/") return -1;
+          if (b.name === "mirror/") return 1;
+
+          // 2. Directories first, then alphabetical
           if (a.isDir && !b.isDir) return -1;
           if (!a.isDir && b.isDir) return 1;
           return a.name.localeCompare(b.name);
