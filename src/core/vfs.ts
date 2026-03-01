@@ -2,7 +2,10 @@ import { existsSync } from "fs";
 import { mkdir, rm } from "fs/promises";
 import { dirname, join, relative } from "path";
 import type { BucketIndex, Manifest } from "../types";
+import { Logger } from "./logger";
 import { getPoolPath } from "./storage";
+
+const log = new Logger("vfs");
 
 /**
  * Build the virtual filesystem bridge (symlinks)
@@ -70,7 +73,7 @@ async function buildVfsNode(
     const indexFile = Bun.file(indexPath);
 
     if (!(await indexFile.exists())) {
-      console.warn(`⚠️  Missing index shard in pool: ${cleanHash.substring(0, 8)}`);
+      log.warn(`⚠️  Missing index shard in pool: ${cleanHash.substring(0, 8)}`);
       continue;
     }
 
@@ -95,7 +98,7 @@ async function buildVfsNode(
         const blobPath = getPoolPath(fileHash, storageRoot);
 
         if (!existsSync(blobPath)) {
-          console.warn(`⚠️  Missing blob in pool: ${fileHash.substring(0, 8)} for ${entry.name}`);
+          log.warn(`⚠️  Missing blob in pool: ${fileHash.substring(0, 8)} for ${entry.name}`);
           continue;
         }
 
