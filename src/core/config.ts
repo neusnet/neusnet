@@ -5,7 +5,8 @@ import { dirname, join } from "path";
 /**
  * 'Git-style' logic to locate the root of the project
  *
- * @param startDir directory to start searching from
+ * @param startDir {string} directory to start searching from
+ * @returns {string | null} The root of the project, or null if not found.
  */
 export function findProjectRoot(startDir: string = process.cwd()): string | null {
   let curr = startDir;
@@ -39,8 +40,8 @@ export function findProjectRoot(startDir: string = process.cwd()): string | null
 /**
  * Parse a .env file content
  *
- * @param content
- * @returns
+ * @param content {string} The content of the .env file.
+ * @returns {Record<string, string>} The parsed environment variables.
  */
 function parseEnv(content: string): Record<string, string> {
   const env: Record<string, string> = {};
@@ -75,8 +76,10 @@ function parseEnv(content: string): Record<string, string> {
  * @description
  * This function will load .env file from project root
  * It will not overwrite existing environment variables
+ *
+ * @returns {void}
  */
-export function loadProjectEnv() {
+export function loadProjectEnv(): void {
   const root = findProjectRoot();
 
   // 1. Project-level context
@@ -105,8 +108,14 @@ export function loadProjectEnv() {
 
 /**
  * Internal helper to parse and apply env variables.
+ *
+ * @description
+ * This function will parse and apply env variables.
+ *
+ * @param path The path to the .env file.
+ * @returns {void}
  */
-function loadEnvFile(path: string) {
+function loadEnvFile(path: string): void {
   const env = parseEnv(readFileSync(path, "utf-8"));
   for (const [key, value] of Object.entries(env)) {
     // Only assign value if it isn't already set
@@ -118,6 +127,11 @@ function loadEnvFile(path: string) {
 
 /**
  * Checks if a configuration file exists (either local or global)
+ *
+ * @description
+ * This function will check if a configuration file exists (either local or global)
+ *
+ * @returns {boolean} True if a configuration file exists, false otherwise.
  */
 export function isConfigAvailable(): boolean {
   const root = findProjectRoot();
@@ -135,11 +149,40 @@ export function isConfigAvailable(): boolean {
  * Expands the '~' character to the user's home directory
  *
  * @param path
- * @returns
+ * @returns {string} The expanded path.
  */
 export function expandTilde(path: string): string {
   if (path.startsWith("~")) {
     return join(homedir(), path.slice(1));
   }
   return path;
+}
+
+/**
+ * Returns the maximum memory limit for the Bun process in bytes.
+ * Defaults to 512MB if not specified via BUN_JSC_maxHeapSize.
+ *
+ * @description
+ * This function will return the maximum memory limit for the Bun process.
+ * It will not overwrite existing environment variables.
+ *
+ * @returns {number} The maximum memory limit for the Bun process in bytes.
+ */
+export function getMemoryLimit(): number {
+  const envLimit = process.env.BUN_JSC_maxHeapSize;
+  if (envLimit) {
+    const bytes = parseInt(envLimit);
+    if (!isNaN(bytes) && String(bytes) === envLimit) return bytes;
+
+    // Handle human-readable formats (e.g., 512M)
+    const match = envLimit.match(/^(\d+)([KMG]?)$/i);
+    if (match) {
+      const num = parseInt(match[1]!);
+      const unit = (match[2] || "").toUpperCase();
+      const multipliers: Record<string, number> = { "": 1, "K": 1024, "M": 1024 * 1024, "G": 1024 * 1024 * 1024 };
+      return num * (multipliers[unit] || 1);
+    }
+  }
+
+  return 512 * 1024 * 1024; // 512MB Default
 }

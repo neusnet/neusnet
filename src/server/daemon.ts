@@ -1,6 +1,8 @@
 import type { Server } from "bun";
 import { existsSync, readdirSync, watch } from "fs";
 import { dirname, join } from "path";
+import { getMemoryLimit } from "../core/config";
+import { loadSubscriptions } from "../core/subscription";
 import type { Manifest, ServerContext } from "../types";
 import { handleGatewayRequest } from "./gateway";
 import { handleProtocolRequest } from "./protocol";
@@ -153,6 +155,7 @@ export async function startDaemon(
         context.bucketCount = newContext.bucketCount;
         context.fileCount = newContext.fileCount;
         context.totalSize = newContext.totalSize;
+        context.subscriptions = newContext.subscriptions;
         context.manifests = newContext.manifests;
         context.hashes = newContext.hashes;
         context.paths = newContext.paths;
@@ -188,16 +191,40 @@ export async function startDaemon(
   });
 
   // B. Mirror Sector Watcher
-  // Only look for manifest files inside the mirrored domains.
+  // Handles discovery of new mirrored domains and manifest updates.
   const mirrorDir = join(storageRoot, "mirror");
-  if (existsSync(mirrorDir)) {
-    watch(mirrorDir, { recursive: true }, async (event, filename) => {
-       // Only trigger context swap for manifest changes, never for pool/data blobs
-       if (filename === "neusnet.manifest.json" || filename?.endsWith(".json")) {
-           await performContextSwap(false);
-       }
+  if (!existsSync(mirrorDir)) {
+    const { mkdirSync } = await import("fs");
+    mkdirSync(mirrorDir, { recursive: true });
+  }
+
+  // Surgical Watcher: Recursive watch on the mirror sector
+  watch(mirrorDir, { recursive: true }, async (event, filename) => {
+    // Only trigger re-index for manifest changes, never for individual blobs
+    if (filename === "neusnet.manifest.json" || filename?.endsWith(".json")) {
+        await performContextSwap(false);
+    }
+  });
+
+  // C. Subscription Watcher
+  const subscriptionPath = join(storageRoot, "subscriptions.json");
+  watchFile(subscriptionPath, { interval: 2000 }, async (curr, prev) => {
+    if (curr.mtimeMs !== prev.mtimeMs) {
+      await performContextSwap(false);
+    }
+  });
+
+  // D. Pool Watcher (Aggressive but debounced)
+  // Ensures the dashboard file counts/sizes update as sync progresses.
+  const poolDir = join(storageRoot, "pool");
+  if (existsSync(poolDir)) {
+    watch(poolDir, { recursive: true }, async () => {
+       await performContextSwap(false);
     });
   }
+
+  // 3. Start Memory Safeguard
+  startMemoryMonitor();
 
   // Log initial state
   if (!existsSync(manifestPath)) {
@@ -239,6 +266,7 @@ export async function buildContext(
     bucketCount: 0,
     totalSize: 0,
     fileCount: 0,
+    subscriptions: null,
     manifests: new Map(),
     hashes: new Map(),
     paths: new Map(),
@@ -250,7 +278,10 @@ export async function buildContext(
     context.directories.set("/", new Set());
   }
 
-  // 2. Load Local Manifest
+  // 2. Load Subscription Ledger
+  context.subscriptions = await loadSubscriptions(storageRoot);
+
+  // 3. Load Local Manifest
   await ingestManifest(manifestFile, "", context, storageRoot);
 
   // 3. Load Mirrored Manifests
@@ -328,4 +359,20 @@ async function ingestManifest(
         console.warn(`⚠️  Failed to ingest manifest ${manifestFile}:`, err);
     }
   }
+}
+
+/**
+ * Actively monitors memory usage and triggers synchronous GC if pressure is high.
+ */
+function startMemoryMonitor() {
+  const limit = getMemoryLimit();
+  const threshold = limit * 0.8; // Trigger GC at 80% usage
+
+  setInterval(() => {
+    const heapUsed = process.memoryUsage().heapUsed;
+    if (heapUsed > threshold) {
+      console.warn(`⚠️ High Memory Pressure (${(heapUsed / (1024*1024)).toFixed(1)}MB / ${(limit / (1024*1024)).toFixed(1)}MB). Triggering Synchronous GC...`);
+      Bun.gc(true);
+    }
+  }, 5000); // Check every 5 seconds
 }
