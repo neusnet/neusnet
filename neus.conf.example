@@ -20,3 +20,7 @@ NEUS_STORAGE=~/neus
 # Comma-separated list of filenames to ignore during 'publish'
 # (Hidden files starting with '.' are ignored by default)
 # NEUS_IGNORE=thumbs.db,desktop.ini
+
+# Logging Configuration
+# NEUS_LOG_PATH=~/.neus/logs
+# NEUS_LOG_LEVEL=INFO
