@@ -61,6 +61,9 @@ export async function removeVfsBridge(domain: string, storageRoot: string) {
 
 /**
  * Helper to sanitize hashes for the pool, supporting both prefixed and raw hex.
+ *
+ * @param hash The hash to sanitize.
+ * @returns The sanitized hash.
  */
 function sanitizeHash(hash: string): string {
   return hash.startsWith("sha256:") ? hash.substring(7) : hash;
@@ -69,6 +72,11 @@ function sanitizeHash(hash: string): string {
 /**
  * Iteratively builds the symlink tree from Shard Indices.
  * Optimized for O(1) memory during 15GB+ repository bridging.
+ *
+ * @param startHash The starting hash.
+ * @param startDir The starting directory.
+ * @param storageRoot The root directory of the local storage.
+ * @returns A promise that resolves when the virtual filesystem bridge is built.
  */
 async function buildVfsNode(
   startHash: string,
