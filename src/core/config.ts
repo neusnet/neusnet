@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "fs";
+import { existsSync, readFileSync, lstatSync } from "fs";
 import { homedir } from "os";
 import { dirname, join } from "path";
 
@@ -71,39 +71,36 @@ function parseEnv(content: string): Record<string, string> {
 }
 
 /**
- * Load .env file from project root
+ * Load .env configuration files from multiple levels.
  *
  * @description
- * This function will load .env file from project root
- * It will not overwrite existing environment variables
+ * Hierarchy (First one wins for each variable):
+ * 1. Project-level: neus.conf or neus.config found via findProjectRoot()
+ * 2. User-level: ~/.neus/neus.conf
+ * 3. System-level: /etc/neus/neus.conf
+ *
+ * It will not overwrite existing environment variables.
  *
  * @returns {void}
  */
 export function loadProjectEnv(): void {
+  // 1. Project-level context (via traversal)
   const root = findProjectRoot();
-
-  // 1. Project-level context
   if (root) {
     let envPath = join(root, "neus.conf");
     if (!existsSync(envPath)) {
       envPath = join(root, "neus.config");
     }
-    if (existsSync(envPath)) {
-      loadEnvFile(envPath);
-    }
+    loadEnvFile(envPath);
   }
 
-  // 2. Docker-specific fallback: Many container environments map config to /app/neus.conf
-  const dockerConfig = "/app/neus.conf";
-  if (existsSync(dockerConfig)) {
-    loadEnvFile(dockerConfig);
-  }
+  // 2. User-level config (~/.neus/neus.conf)
+  const userConfig = join(homedir(), ".neus", "neus.conf");
+  loadEnvFile(userConfig);
 
-  // 3. Global config (~/.neus/neus.conf)
-  const globalConfig = join(homedir(), ".neus", "neus.conf");
-  if (existsSync(globalConfig)) {
-    loadEnvFile(globalConfig);
-  }
+  // 3. System-level config (/etc/neus/neus.conf)
+  const systemConfig = "/etc/neus/neus.conf";
+  loadEnvFile(systemConfig);
 }
 
 /**
@@ -116,11 +113,23 @@ export function loadProjectEnv(): void {
  * @returns {void}
  */
 function loadEnvFile(path: string): void {
-  const env = parseEnv(readFileSync(path, "utf-8"));
-  for (const [key, value] of Object.entries(env)) {
-    // Only assign value if it isn't already set
-    if (!process.env[key]) {
-      process.env[key] = (key === "NEUS_STORAGE" || key === "NEUS_LOG_PATH") ? expandTilde(value) : value;
+  try {
+    if (!existsSync(path) || !lstatSync(path).isFile()) {
+      return;
+    }
+
+    const env = parseEnv(readFileSync(path, "utf-8"));
+    for (const [key, value] of Object.entries(env)) {
+      // Only assign value if it isn't already set
+      if (!process.env[key]) {
+        process.env[key] = (key === "NEUS_STORAGE" || key === "NEUS_LOG_PATH") ? expandTilde(value) : value;
+      }
+    }
+  } catch (error: any) {
+    if (error.code === "EACCES") {
+      console.error(`Permission denied: Cannot read configuration file at ${path}`);
+    } else {
+      console.error(`Failed to load configuration file at ${path}: ${error.message}`);
     }
   }
 }
@@ -134,15 +143,24 @@ function loadEnvFile(path: string): void {
  * @returns {boolean} True if a configuration file exists, false otherwise.
  */
 export function isConfigAvailable(): boolean {
+  // Check project level
   const root = findProjectRoot();
   if (root) {
     if (existsSync(join(root, "neus.conf")) || existsSync(join(root, "neus.config"))) {
-      return true;
+      const p = existsSync(join(root, "neus.conf")) ? join(root, "neus.conf") : join(root, "neus.config");
+      if (lstatSync(p).isFile()) return true;
     }
   }
 
-  const globalConfig = join(homedir(), ".neus", "neus.conf");
-  return existsSync(globalConfig);
+  // Check user level
+  const userConfig = join(homedir(), ".neus", "neus.conf");
+  if (existsSync(userConfig) && lstatSync(userConfig).isFile()) return true;
+
+  // Check system level
+  const systemConfig = "/etc/neus/neus.conf";
+  if (existsSync(systemConfig) && lstatSync(systemConfig).isFile()) return true;
+
+  return false;
 }
 
 /**
