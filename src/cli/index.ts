@@ -263,6 +263,18 @@ program
     await mirrorAction(domain, storageRoot, options);
   });
 
+program
+  .command("unmirror")
+  .description("Remove a mirrored domain from the local node and VFS")
+  .argument("<domain>", "The domain to unmirror")
+  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
+  .action(async (domain, options) => {
+    const { unmirrorAction } = await import("./mirror/unmirror");
+    const { expandTilde } = await import("../core/config");
+    const storageRoot = expandTilde(options.storage);
+    await unmirrorAction(domain, storageRoot);
+  });
+
 program.parseAsync(process.argv).catch((err) => {
   if (err instanceof Error) {
     console.error(`❌ Error: ${err.message}`);
