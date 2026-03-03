@@ -63,6 +63,22 @@ export async function saveMirroredManifest(
 }
 
 /**
+ * Removes all persistent mirrored data for a domain.
+ * This includes the manifest and the virtual tree projection.
+ */
+export async function removeMirroredData(
+  domain: string,
+  storageRoot: string
+): Promise<void> {
+  const domainDir = join(storageRoot, "mirror", domain);
+  const { rm } = await import("fs/promises");
+
+  if (existsSync(domainDir)) {
+    await rm(domainDir, { recursive: true, force: true });
+  }
+}
+
+/**
  * Syncs a bucket iteratively (Queue-based) to ensure O(1) memory usage
  * regardless of directory depth.
  *

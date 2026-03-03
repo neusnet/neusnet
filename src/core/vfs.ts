@@ -46,6 +46,20 @@ export async function buildVfsBridge(
 }
 
 /**
+ * Removes the virtual filesystem bridge for a mirrored domain.
+ *
+ * @param domain The domain to remove the bridge for.
+ * @param storageRoot The root directory of the local storage.
+ */
+export async function removeVfsBridge(domain: string, storageRoot: string) {
+  const domainDir = join(storageRoot, "mirror", domain, "virtual");
+  if (existsSync(domainDir)) {
+    log.info(`🗑️  Removing VFS bridge for ${domain}`);
+    await rm(domainDir, { recursive: true, force: true });
+  }
+}
+
+/**
  * Helper to sanitize hashes for the pool, supporting both prefixed and raw hex.
  */
 function sanitizeHash(hash: string): string {
