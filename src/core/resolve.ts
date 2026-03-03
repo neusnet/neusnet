@@ -1,3 +1,4 @@
+import { existsSync } from "fs";
 import type { BucketIndex, FileMetadata, Manifest, ServerContext } from "../types";
 import { calculateFileHash } from "./hash";
 import { getPoolPath } from "./storage";
@@ -151,7 +152,18 @@ export async function resolveDirectoryListing(
   const [_, finalHash] = currentHash.split(":");
   const finalPath = getPoolPath(finalHash!, storageRoot);
   const finalIndex: BucketIndex = await Bun.file(finalPath).json();
-  return finalIndex.entries;
+
+  // Delta Sync Optimization: Filter entries based on presence in the pool.
+  // This ensures that for mirrored domains, the explorer only shows what's physically present.
+  const reachableEntries = [];
+  for (const entry of finalIndex.entries) {
+    const entryHash = entry.hash.replace("sha256:", "");
+    if (existsSync(getPoolPath(entryHash, storageRoot))) {
+      reachableEntries.push(entry);
+    }
+  }
+
+  return reachableEntries;
 }
 
 /**

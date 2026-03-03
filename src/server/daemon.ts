@@ -3,6 +3,7 @@ import { existsSync, readdirSync, watch } from "fs";
 import { dirname, join } from "path";
 import { getMemoryLimit } from "../core/config";
 import { Logger } from "../core/logger";
+import { getPoolPath } from "../core/storage";
 import { loadSubscriptions } from "../core/subscription";
 import type { Manifest, ServerContext } from "../types";
 import { handleGatewayRequest } from "./gateway";
@@ -10,6 +11,13 @@ import { handleProtocolRequest } from "./protocol";
 import { render404 } from "./templates/404.template";
 
 const log = new Logger("daemon");
+
+/**
+ * Helper to sanitize hashes for the pool, supporting both prefixed and raw hex.
+ */
+function sanitizeHash(hash: string): string {
+  return hash.startsWith("sha256:") ? hash.substring(7) : hash;
+}
 
 /**
  * Starts the Neusnet protocol node.
@@ -295,6 +303,12 @@ export async function buildContext(
 
 /**
  * Helper to ingest a manifest and its buckets into the server context.
+ *
+ * @param manifestFile The manifest file to ingest.
+ * @param virtualPrefix The virtual prefix to use for the manifest.
+ * @param context The server context to ingest into.
+ * @param storageRoot The root directory of the storage.
+ * @returns A promise that resolves when the manifest is ingested.
  */
 async function ingestManifest(
   manifestFile: string,
@@ -314,17 +328,51 @@ async function ingestManifest(
       context.domain = manifest.domain;
     }
 
-    context.bucketCount += manifest.content.buckets.length;
+    const domainSubscription = context.subscriptions?.subscriptions[manifest.domain];
 
     for (const bucket of manifest.content.buckets) {
-      context.totalSize += bucket.total_size;
-      context.fileCount += bucket.file_count;
+      // Delta Sync Optimization: Skip buckets whose root index is missing from the pool.
+      const cleanRootHash = sanitizeHash(bucket.index_hash);
+      const isPresent = existsSync(getPoolPath(cleanRootHash, storageRoot));
 
-      // 2. STITCHING: Link the bucket path from root, including prefix
+      // If mirrored, mirroring intent is checked for this bucket.
+      // LOGIC: For mirrored domains, a subscription record for the bucket is REQUIRED.
+      const isSubscribed = virtualPrefix === "" || (domainSubscription && domainSubscription.buckets[bucket.id] !== undefined);
+
+      if (!isPresent || !isSubscribed) {
+        continue;
+      }
+
+      // 2. STATS & STITCHING: Link the bucket path and calculate effective metrics
+      const bucketSub = domainSubscription?.buckets[bucket.id];
+      const targetPath = bucketSub?.target_path || "";
+
+      let effectiveSize = bucket.total_size;
+      let effectiveCount = bucket.file_count;
+
+      if (targetPath) {
+        // Dynamically resolve the size/count for the specific sub-folder
+        const { resolvePathToEntry } = await import("../core/mirror");
+        const entry = await resolvePathToEntry(bucket.index_hash, targetPath, storageRoot);
+        if (entry) {
+          effectiveSize = entry.size;
+          effectiveCount = entry.count;
+        }
+      }
+
+      context.totalSize += effectiveSize;
+      context.fileCount += effectiveCount;
+      context.bucketCount++; // Only count active/present buckets
+
       const normalizedBucketPath = bucket.path.replace(/^\/+/, "");
-      const fullVirtualPath = virtualPrefix
+      let fullVirtualPath = virtualPrefix
         ? join(virtualPrefix, normalizedBucketPath).replace(/\\/g, "/")
         : "/" + normalizedBucketPath;
+
+      // For delta-syncing a subpath, the virtual tree points directly to it.
+      if (targetPath) {
+        fullVirtualPath = join(fullVirtualPath, targetPath).replace(/\\/g, "/");
+      }
 
       const pathParts = fullVirtualPath.replace(/^\/+/, "").split("/").filter(p => p !== "");
       let currentLevel = "/";
@@ -354,6 +402,8 @@ async function ingestManifest(
 
 /**
  * Actively monitors memory usage and triggers synchronous GC if pressure is high.
+ *
+ * @returns A function to stop the memory monitor.
  */
 function startMemoryMonitor() {
   const limit = getMemoryLimit();

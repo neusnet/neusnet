@@ -1,7 +1,7 @@
 import { existsSync } from "fs";
 import { mkdir } from "fs/promises";
 import { dirname, join } from "path";
-import type { Bucket, BucketIndex, Manifest } from "../types";
+import type { Bucket, BucketIndex, DirectoryEntry, Manifest } from "../types";
 import { verifySignature } from "./keys";
 import { canonicalStringify } from "./manifest";
 import { getPoolPath } from "./storage";
@@ -50,6 +50,10 @@ export async function fetchAndVerifyManifest(
 
 /**
  * Saves a mirrored manifest to the storage root.
+ *
+ * @param storageRoot The root directory of the local storage.
+ * @param manifest The manifest to save.
+ * @returns A promise that resolves when the manifest is saved.
  */
 export async function saveMirroredManifest(
   storageRoot: string,
@@ -65,6 +69,10 @@ export async function saveMirroredManifest(
 /**
  * Removes all persistent mirrored data for a domain.
  * This includes the manifest and the virtual tree projection.
+ *
+ * @param domain The domain to remove mirrored data for.
+ * @param storageRoot The root directory of the local storage.
+ * @returns A promise that resolves when the data is removed.
  */
 export async function removeMirroredData(
   domain: string,
@@ -79,24 +87,111 @@ export async function removeMirroredData(
 }
 
 /**
+ * Resolves a virtual path within a bucket to its corresponding index hash.
+ * This navigates the Merkle tree of Shard Indices.
+ *
+ * @param rootHash The root hash of the bucket.
+ * @param targetPath The virtual path to resolve.
+ * @param remoteUrl The URL of the remote domain.
+ * @param storageRoot The root directory of the local storage.
+ * @returns The index hash corresponding to the virtual path.
+ */
+export async function resolvePathToHash(
+  rootHash: string,
+  targetPath: string,
+  remoteUrl: string,
+  storageRoot: string
+): Promise<string> {
+  const parts = targetPath.split('/').filter(p => p !== '');
+  let currentHash = rootHash;
+
+  for (const part of parts) {
+    const cleanHash = currentHash.replace("sha256:", "");
+    const poolPath = getPoolPath(cleanHash, storageRoot);
+
+    // Ensure index blob exists for inspection
+    if (!existsSync(poolPath)) {
+      await downloadBlob(cleanHash, remoteUrl, storageRoot);
+    }
+
+    const indexFile = Bun.file(poolPath);
+    const index: BucketIndex = await indexFile.json();
+    const entry = index.entries.find(e => e.name === part);
+
+    if (!entry) {
+      throw new Error(`Protocol Violation: Path component '${part}' not found in index ${currentHash}`);
+    }
+
+    currentHash = entry.hash;
+  }
+
+  return currentHash;
+}
+
+/**
+ * Resolves a virtual path within a bucket to its corresponding DirectoryEntry.
+ *
+ * @param rootHash The root hash of the bucket.
+ * @param targetPath The virtual path to resolve.
+ * @param storageRoot The root directory of the local storage.
+ * @returns The DirectoryEntry corresponding to the virtual path, or null if not found.
+ */
+export async function resolvePathToEntry(
+  rootHash: string,
+  targetPath: string,
+  storageRoot: string
+): Promise<DirectoryEntry | null> {
+  const parts = targetPath.split('/').filter(p => p !== '');
+  if (parts.length === 0) return null;
+
+  let currentHash = rootHash;
+  let lastEntry: DirectoryEntry | null = null;
+
+  for (const part of parts) {
+    const cleanHash = currentHash.replace("sha256:", "");
+    const poolPath = getPoolPath(cleanHash, storageRoot);
+
+    if (!existsSync(poolPath)) return null;
+
+    const indexFile = Bun.file(poolPath);
+    const index: BucketIndex = await indexFile.json();
+    const entry = index.entries.find(e => e.name === part);
+
+    if (!entry) return null;
+
+    lastEntry = entry;
+    currentHash = entry.hash;
+  }
+
+  return lastEntry;
+}
+
+/**
  * Syncs a bucket iteratively (Queue-based) to ensure O(1) memory usage
  * regardless of directory depth.
- *
- * SECURITY: This function is hardened to prevent buffer bloat and ensures
- * that RAM consumption is limited to a few KB at a time.
  *
  * @param bucket The bucket to sync.
  * @param remoteUrl The URL of the remote domain.
  * @param storageRoot The root directory of the local storage.
+ * @param options Additional sync options (e.g., targetPath for partial sync).
  * @returns A promise that resolves when the bucket is synced.
  */
 export async function syncBucket(
   bucket: Bucket,
   remoteUrl: string,
   storageRoot: string,
-): Promise<{ synced: number, total: number }> {
+  options: { targetPath?: string } = {}
+): Promise<{ synced: number, total: number, resolvedHash: string }> {
   let stats = { synced: 0, total: 0 };
-  const queue: string[] = [bucket.index_hash];
+
+  // 1. Resolve starting hash (Bucket Root or Sub-Path)
+  let startHash = bucket.index_hash;
+  if (options.targetPath) {
+    console.log(`  🧭 Navigating to: ${options.targetPath}`);
+    startHash = await resolvePathToHash(bucket.index_hash, options.targetPath, remoteUrl, storageRoot);
+  }
+
+  const queue: string[] = [startHash];
 
   while (queue.length > 0) {
     const currentHash = queue.shift()!;
@@ -109,7 +204,17 @@ export async function syncBucket(
     }
 
     // 2. Load the index
-    const index: BucketIndex = await Bun.file(poolPath).json();
+    const indexFile = Bun.file(poolPath);
+    let index: BucketIndex;
+
+    try {
+      index = await indexFile.json();
+    } catch (e) {
+      // If it's not JSON, it is a file blob reached via startHash
+      // or a corrupted shard. In the case of startHash being a file,
+      // there's nothing more to traverse.
+      continue;
+    }
 
     // 3. Process entries
     let entryCount = 0;
@@ -136,7 +241,7 @@ export async function syncBucket(
     }
   }
 
-  return stats;
+  return { ...stats, resolvedHash: startHash };
 }
 
 /**

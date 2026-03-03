@@ -19,6 +19,7 @@ export interface Subscription {
   buckets: {
     [bucketId: string]: {
       participation: ParticipationMode;
+      target_path?: string;
     }
   };
   /** Physical performance: How many files were synced vs announced */

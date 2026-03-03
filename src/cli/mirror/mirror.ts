@@ -7,7 +7,7 @@ import { vfsAction } from "../vfs/vfs";
 export async function mirrorAction(
   domain: string,
   storageRoot: string,
-  options: { peer?: string, key?: string, skipVerify?: boolean }
+  options: { peer?: string, key?: string, skipVerify?: boolean, bucket?: string, at?: string }
 ) {
   // 1. Resolve Remote Address (Default to domain if no peer specified)
   const peer = options.peer || domain;
@@ -54,9 +54,14 @@ export async function mirrorAction(
     }
 
     // 4. Update Subscription Ledger (Intent)
-    const subscriptionBuckets: Record<string, { participation: ParticipationMode }> = {};
+    const subscriptionBuckets: Record<string, { participation: ParticipationMode, target_path?: string }> = {};
     for (const bucket of manifest.content.buckets) {
-      subscriptionBuckets[bucket.id] = { participation: ParticipationMode.LOCAL };
+      if (!options.bucket || bucket.id === options.bucket) {
+        subscriptionBuckets[bucket.id] = {
+          participation: ParticipationMode.LOCAL,
+          target_path: options.at || undefined
+        };
+      }
     }
 
     await updateSubscription(storageRoot, manifest.domain, {
@@ -72,8 +77,21 @@ export async function mirrorAction(
     let totalAnnounced = 0;
 
     for (const bucket of manifest.content.buckets) {
-      console.log(`🪣  Syncing bucket: ${bucket.id} (${bucket.path || "/"})`);
-      const { synced, total } = await syncBucket(bucket, remoteUrl, storageRoot);
+      // 1. Bucket Filtering: If a bucket is specified, skip non-matching buckets
+      if (options.bucket && bucket.id !== options.bucket) {
+        continue;
+      }
+
+      // 2. Sub-Path Preparation:
+      const targetSubPath = options.at || undefined;
+
+      if (targetSubPath) {
+        console.log(`🪣  Syncing bucket: ${bucket.id} (Partial Path: ${targetSubPath})`);
+      } else {
+        console.log(`🪣  Syncing bucket: ${bucket.id} (${bucket.path || "/"})`);
+      }
+
+      const { synced, total } = await syncBucket(bucket, remoteUrl, storageRoot, { targetPath: targetSubPath });
       totalSynced += synced;
       totalAnnounced += total;
 
