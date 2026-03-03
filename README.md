@@ -2,7 +2,7 @@
 
 **The Domain-Anchored Content Distribution Protocol**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Status: In Development](https://img.shields.io/badge/Status-In%20Development-orange.svg)]()
 [![Version: 1.0.0-alpha](https://img.shields.io/badge/Version-1.0.0--alpha-blue.svg)]()
 
@@ -325,7 +325,7 @@ Neusnet is **open source** and community-driven. Project participation from cont
 
 ## License
 
-MIT License - See [LICENSE](./LICENSE) for details
+Apache License 2.0 - See [LICENSE](./LICENSE) and [NOTICE](./NOTICE) for details
 
 ---
 
