@@ -1,2 +1,4 @@
-ASCII font: Isometric1
-Border char: ▒ (Medium Shade \u2592)
+ASCII font: Slant
+Width: 80
+Height: 4
+Border character: ▒ (Medium Shade \u2592)
