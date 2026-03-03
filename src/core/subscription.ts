@@ -68,6 +68,10 @@ export async function updateSubscription(
   const updated: Subscription = {
     ...existing,
     ...updates,
+    buckets: {
+      ...existing.buckets,
+      ...(updates.buckets || {})
+    },
     domain // Guardrail: domain is fixed
   }
 
