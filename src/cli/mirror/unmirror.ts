@@ -4,6 +4,12 @@ import { removeSubscription } from "../../core/subscription";
 
 const log = new Logger("cli:unmirror");
 
+/**
+ * Unmirrors a domain from the local storage.
+ *
+ * @param domain The domain to unmirror.
+ * @param storageRoot The root directory of the local storage.
+ */
 export async function unmirrorAction(
   domain: string,
   storageRoot: string
