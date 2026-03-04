@@ -1,6 +1,7 @@
 import { existsSync } from "fs";
 import type { BucketIndex, DirectoryEntry } from "../types";
-import { getPoolPath, storeJsonAsBlob } from "./storage";
+import { loadBucketIndex, storeJsonAsBlob } from "./storage";
+import { sanitizeHash } from "./hash";
 
 /**
  * THEORY OF OPERATION: Recursive Merkle-DAG Induction
@@ -32,13 +33,7 @@ export async function updateMerkleDag(
   storageRoot: string,
   metadata: Partial<DirectoryEntry> = {}
 ): Promise<{ hash: string; size: number; count: number }> {
-  const poolPath = getPoolPath(rootHash, storageRoot);
-
-  if (!existsSync(poolPath)) {
-    throw new Error(`Missing Merkle Node: ${rootHash}`);
-  }
-
-  const index: BucketIndex = await (Bun.file(poolPath).json());
+  const index = await loadBucketIndex(rootHash, storageRoot);
   const pathParts = subPath.split("/").filter(Boolean);
 
   if (pathParts.length === 0) {
