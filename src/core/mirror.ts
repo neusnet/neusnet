@@ -166,6 +166,8 @@ export async function resolvePathToEntry(
   return lastEntry;
 }
 
+import { yieldEvery, yieldEverySize } from "./utils/yield";
+
 /**
  * Syncs a bucket iteratively (Queue-based) to ensure O(1) memory usage
  * regardless of directory depth.
@@ -220,14 +222,8 @@ export async function syncBucket(
     let entryCount = 0;
     for (const entry of index.entries) {
       entryCount++;
-      // Yield to event loop every 100 entries to prevent event loop starvation/OOM
-      if (entryCount % 100 === 0) {
-        // Puts task at the end of the event loop queue, allowing other tasks to run
-        // This is important for long running tasks that would otherwise block the event loop
-        await new Promise(resolve => setTimeout(resolve, 0));
-        // Force garbage collection
-        Bun.gc(false);
-      }
+      // Yield to event loop periodically via utility
+      await yieldEvery(entryCount);
 
       stats.total++;
       if (entry.type === "directory") {
@@ -286,16 +282,11 @@ async function downloadBlob(
     writer.write(chunk);
     downloadedSize += chunk.length;
 
-    // STREAMING CONTROL: Every 10MB, the system flushes to disk and yields.
-    // This maintains O(1) memory usage while maximizing throughput.
-    if (downloadedSize - lastYieldSize > 10 * 1024 * 1024) {
+    // STREAMING CONTROL: Standard protocol relief via utility
+    const nextYieldSize = await yieldEverySize(downloadedSize, lastYieldSize);
+    if (nextYieldSize !== lastYieldSize) {
       writer.flush();
-      // Puts task at the end of the event loop queue, allowing other tasks to run
-      // This is important for long running tasks that would otherwise block the event loop
-      await new Promise(resolve => setTimeout(resolve, 0));
-      // Force garbage collection
-      Bun.gc(false);
-      lastYieldSize = downloadedSize;
+      lastYieldSize = nextYieldSize;
     }
   }
   writer.end();

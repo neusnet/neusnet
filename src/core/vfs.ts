@@ -5,6 +5,7 @@ import type { BucketIndex, Manifest } from "../types";
 import { Logger } from "./logger";
 import { getPoolPath } from "./storage";
 import { loadSubscriptions } from "./subscription";
+import { yieldEvery } from "./utils/yield";
 
 const log = new Logger("vfs");
 
@@ -65,14 +66,6 @@ export async function buildVfsBridge(
     if (targetPath) {
       bucketDir = join(bucketDir, targetPath);
       // Resolve hash for this subpath to enable direct mounting.
-      // However, the VFS builder traditionally starts from bucket root.
-      // Use helper to resolve hash for mirrored content.
-      const ledger = await loadSubscriptions(storageRoot);
-      const sub = ledger.subscriptions[manifest.domain]?.buckets[bucket.id];
-      // Note: Relies on re-indexing logic for pathing.
-      // VFS builds from the specified branch if targetPath is set.
-      // The hash is resolved locally to avoid re-fetching.
-      // Actually, resolvePathToHash can be used here since it's local (disk-based).
       const { resolvePathToHash } = await import("./mirror");
       try {
         mountHash = await resolvePathToHash(bucket.index_hash, targetPath, "", storageRoot);
@@ -123,7 +116,7 @@ async function buildVfsNode(
   startHash: string,
   startDir: string,
   storageRoot: string
-): Promise<void> {
+) {
   const queue: { hash: string; currentDir: string }[] = [{
     hash: startHash,
     currentDir: startDir
@@ -146,14 +139,8 @@ async function buildVfsNode(
 
     for (const entry of index.entries) {
       entryCount++;
-      // Yield to event loop every 100 entries to prevent handle exhaustion/OOM
-      if (entryCount % 100 === 0) {
-        // Puts task at the end of the event loop queue, allowing other tasks to run
-        // This is important for long running tasks that would otherwise block the event loop
-        await new Promise(resolve => setTimeout(resolve, 0));
-        // Force garbage collection
-        Bun.gc(false);
-      }
+      // Yield to event loop periodically via utility
+      await yieldEvery(entryCount);
 
       const entryPath = join(currentDir, entry.name);
 
