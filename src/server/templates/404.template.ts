@@ -32,5 +32,5 @@ export function render404(path: string, domain: string): string {
     </div>
 </body>
 </html>
-    `;
+`;
 }
