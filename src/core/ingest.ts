@@ -73,7 +73,10 @@ export async function ingestFolder(
       });
 
       // RELIEF: Yield and GC hint after every directory finished
+      // Puts task at the end of the event loop queue, allowing other tasks to run
+      // This is important for long running tasks that would otherwise block the event loop
       await new Promise(resolve => setTimeout(resolve, 0));
+      // Force garbage collection
       Bun.gc(false);
 
       directoryEntries.push({
@@ -113,7 +116,10 @@ export async function ingestFolder(
     // YIELDING: Every 100 entries, we yield to the event loop.
     // This prevents OOM and event loop starvation on massive folders.
     if (i > 0 && i % 100 === 0) {
+      // Puts task at the end of the event loop queue, allowing other tasks to run
+      // This is important for long running tasks that would otherwise block the event loop
       await new Promise(resolve => setTimeout(resolve, 0));
+      // Force garbage collection
       Bun.gc(false);
     }
   }
