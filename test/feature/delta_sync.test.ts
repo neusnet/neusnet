@@ -62,8 +62,7 @@ describe("Delta Sync: Partial Domain Mirroring", () => {
     await mirrorAction(ALICE_DOMAIN, BOB_STORAGE, {
       peer: `http://localhost:${alicePort}`,
       key: ALICE_PUB,
-      bucket: "music",
-      at: "music/Indie/Dakku",
+      at: "music/music/Indie/Dakku",
       skipVerify: true
     });
 
@@ -106,7 +105,6 @@ describe("Delta Sync: Partial Domain Mirroring", () => {
     await mirrorAction(ALICE_DOMAIN, BOB_STORAGE, {
       peer: `http://localhost:${aliceServer.port}`,
       key: ALICE_PUB,
-      bucket: "root",
       at: "a/b/c",
       skipVerify: true
     });
