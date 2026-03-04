@@ -1,5 +1,6 @@
 import { getPoolPath } from "../core/storage";
 import type { ServerContext } from "../types";
+import { MANIFEST_PATH, DEFAULT_MIME_TYPE } from "../core/constants";
 
 export async function handleProtocolRequest(
   url: URL,
@@ -8,7 +9,7 @@ export async function handleProtocolRequest(
 ): Promise<Response | null> {
 
   // 1. Endpoint: /.well-known/neusnet.manifest.json
-  if (url.pathname === "/.well-known/neusnet.manifest.json") {
+  if (url.pathname === MANIFEST_PATH) {
     const file = Bun.file(`${storageRoot}/neusnet.manifest.json`);
     if (!(await file.exists())) return null;
 
@@ -32,7 +33,7 @@ export async function handleProtocolRequest(
     if (!(await file.exists())) return null;
 
     const meta = context.hashes.get(hash);
-    const contentType = meta?.mime_type || "application/octet-stream";
+    const contentType = meta?.mime_type || DEFAULT_MIME_TYPE;
     const file_name = meta?.file_name || "download";
 
     return new Response(file.stream(), {
