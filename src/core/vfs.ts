@@ -148,7 +148,11 @@ async function buildVfsNode(
       entryCount++;
       // Yield to event loop every 100 entries to prevent handle exhaustion/OOM
       if (entryCount % 100 === 0) {
+        // Puts task at the end of the event loop queue, allowing other tasks to run
+        // This is important for long running tasks that would otherwise block the event loop
         await new Promise(resolve => setTimeout(resolve, 0));
+        // Force garbage collection
+        Bun.gc(false);
       }
 
       const entryPath = join(currentDir, entry.name);
@@ -181,12 +185,12 @@ async function buildVfsNode(
           } catch (err: any) {
             try {
               await winSymlink(targetPath, finalEntryPath, "file");
-            } catch (symErr: any) {}
+            } catch (symErr: any) { }
           }
         } else {
           const { symlink: nixSymlink, unlink } = await import("fs/promises");
           if (existsSync(entryPath)) {
-            await unlink(entryPath).catch(() => {});
+            await unlink(entryPath).catch(() => { });
           }
           const relPath = relative(dirname(entryPath), blobPath);
           await nixSymlink(relPath, entryPath);

@@ -28,13 +28,14 @@ describe("Mirror Memory Regression: Large Blob Sync", () => {
 
   afterEach(async () => {
     if (aliceServer) {
-        aliceServer.stop();
-        await new Promise(r => setTimeout(r, 100));
+      aliceServer.stop();
+      await new Promise(r => setTimeout(r, 100));
     }
     if (existsSync(TEST_ROOT)) await rm(TEST_ROOT, { recursive: true });
   });
 
   it("should mirror a massive blob through streaming (Proof by non-crash)", async () => {
+
     // 1. Create a 500MB file
     // Buffering this, a 32GB machine might survive, but it will be noticeable.
     // On the test environment, mirroring should complete without a massive spike.
@@ -44,7 +45,7 @@ describe("Mirror Memory Regression: Large Blob Sync", () => {
     const writer = Bun.file(join(ALICE_SOURCE, "massive.blob")).writer();
     const chunk = Buffer.alloc(1024 * 1024, "A");
     for (let i = 0; i < 500; i++) {
-        writer.write(chunk);
+      writer.write(chunk);
     }
     writer.end();
 
@@ -78,5 +79,5 @@ describe("Mirror Memory Regression: Large Blob Sync", () => {
     expect(existsSync(mirroredBlobPath)).toBe(true);
     const stats = await Bun.file(mirroredBlobPath).stat();
     expect(stats.size).toBe(LARGE_FILE_SIZE);
-  });
+  }, 30000);
 });
