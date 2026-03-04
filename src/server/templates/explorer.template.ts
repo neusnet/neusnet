@@ -8,9 +8,9 @@ export function renderExplorer(
   const breadcrumb = (() => {
     const pathParts = decodedPath.split("/").filter(Boolean);
     let bc = `<a href="/" class="bc-link">Dashboard</a>`; // Points back to root UI
-    let current = "/neus"; // The protocol gateway base
+    let current = "/neus"; // The Neusnet gateway base
 
-    // Add "Protocol Gateway" as the first step after Dashboard
+    // Add "Neusnet Gateway" as the first step after Dashboard
     bc += ` &gt; <a href="${current}/" class="bc-link">Explorer</a>`;
     for (const part of pathParts) {
       const encodedPart = encodeURIComponent(part);
