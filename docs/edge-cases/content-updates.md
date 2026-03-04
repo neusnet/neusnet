@@ -55,7 +55,7 @@ Because Neusnet is a **Sovereign Distribution** protocol (one authoritative sign
 ## 4. Why Not Binary Diffing?
 While protocols like `rsync` use binary diffing to save bandwidth, Neusnet prioritizes **Integrity**.
 - A partial update/patch would require verifying the "Final" state of the file after patching.
-- In v1.0, we download the full new blob to ensure the Merkle-DAG integrity is $100\%$ verifiable at every step.
+- In v1.0, the full new blob is downloaded to ensure the Merkle-DAG integrity is $100\%$ verifiable at every step.
 - Bandwidth concerns are mitigated by Neusnet's **Deduplication**: identical sub-trees or identical files across different paths/domains are never downloaded twice.
 
 ---

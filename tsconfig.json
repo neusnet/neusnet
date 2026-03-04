@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "lib": [
-        "ESNext"
+      "ESNext"
     ],
     "target": "ESNext",
     "module": "ESNext",
@@ -22,7 +22,7 @@
     "noPropertyAccessFromIndexSignature": false
   },
   "include": [
-    // CRITICAL: We whitelist only these folders to prevent the Language Server
+    // CRITICAL: Only these folders are whitelisted to prevent the Language Server
     // from indexing the 15GB+ of sharded data in ./docker/volumes.
     "src",
     "test",
