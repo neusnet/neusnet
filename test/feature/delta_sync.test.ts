@@ -35,7 +35,7 @@ describe("Delta Sync: Partial Domain Mirroring", () => {
 
   it("should sync only a specific sub-folder in a specific bucket", async () => {
     // 1. Setup Alice's content with multiple folders
-    const musicDir = join(ALICE_SOURCE, "music", "Indie", "Dakku");
+    const musicDir = join(ALICE_SOURCE, "Indie", "Dakku");
     const otherDir = join(ALICE_SOURCE, "other");
     await mkdir(musicDir, { recursive: true });
     await mkdir(otherDir, { recursive: true });
@@ -62,14 +62,14 @@ describe("Delta Sync: Partial Domain Mirroring", () => {
     await mirrorAction(ALICE_DOMAIN, BOB_STORAGE, {
       peer: `http://localhost:${alicePort}`,
       key: ALICE_PUB,
-      at: "music/music/Indie/Dakku",
+      at: "music/Indie/Dakku",
       skipVerify: true
     });
 
     // 5. Verify Bob's Virtual Filesystem (VFS)
     // Successful sync should have these files
-    const song1Path = join(BOB_STORAGE, "mirror", ALICE_DOMAIN, "virtual", "music", "music", "Indie", "Dakku", "song1.mp3");
-    const song2Path = join(BOB_STORAGE, "mirror", ALICE_DOMAIN, "virtual", "music", "music", "Indie", "Dakku", "song2.mp3");
+    const song1Path = join(BOB_STORAGE, "mirror", ALICE_DOMAIN, "virtual", "music", "Indie", "Dakku", "song1.mp3");
+    const song2Path = join(BOB_STORAGE, "mirror", ALICE_DOMAIN, "virtual", "music", "Indie", "Dakku", "song2.mp3");
 
     expect(existsSync(song1Path)).toBe(true);
     expect(existsSync(song2Path)).toBe(true);
