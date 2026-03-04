@@ -1,7 +1,7 @@
 import { existsSync } from "fs";
 import type { BucketIndex, FileMetadata, Manifest, ServerContext } from "../types";
-import { calculateFileHash } from "./hash";
-import { getPoolPath } from "./storage";
+import { calculateFileHash, sanitizeHash } from "./hash";
+import { getPoolPath, loadBucketIndex } from "./storage";
 import { walkDir } from "./utils/files";
 import { ensureTrailingSlash, getVirtualPathFromUri, joinProtocolPaths, normalizePath, stripBucketPrefix } from "./utils/paths";
 
@@ -63,19 +63,18 @@ async function levelTraversal(
   for (let i = 0; i < pathParts.length; i++) {
     const part = pathParts[i];
     const isLastPart = (i === pathParts.length - 1);
-    const [_, expectedHash] = currentHash.split(":");
-    const indexPath = getPoolPath(expectedHash!, storageRoot);
-    const indexFile = Bun.file(indexPath);
-    if (!(await indexFile.exists())) return null;
+    const cleanHash = sanitizeHash(currentHash);
+    const indexPath = getPoolPath(cleanHash, storageRoot);
+    if (!existsSync(indexPath)) return null;
 
     // MERKLE INTEGRITY CHECK: Verify blob matches its content hash
     const actualHash = await calculateFileHash(indexPath);
-    if (actualHash !== expectedHash) {
-      console.error(`🚨 Merkle Integrity Violation: Expected ${expectedHash}, got ${actualHash}`);
+    if (actualHash !== cleanHash) {
+      console.error(`🚨 Merkle Integrity Violation: Expected ${cleanHash}, got ${actualHash}`);
       return null;
     }
 
-    const index: BucketIndex = await indexFile.json();
+    const index = await loadBucketIndex(cleanHash, storageRoot);
     const entry = index.entries.find(entry => entry.name === part);
 
     if (!entry) return null;
@@ -124,10 +123,7 @@ export async function resolveDirectoryListing(
 
   // Case A: Root of the bucket
   if (normalizePath(bucket.path) === normalizedPath) {
-    const [_, hash] = bucket.index_hash.split(":");
-    const indexPath = getPoolPath(hash!, storageRoot);
-    if (!await Bun.file(indexPath).exists()) return null;
-    const index: BucketIndex = await Bun.file(indexPath).json();
+    const index = await loadBucketIndex(bucket.index_hash, storageRoot);
     return index.entries;
   }
 
@@ -137,11 +133,7 @@ export async function resolveDirectoryListing(
   let currentHash = bucket.index_hash;
 
   for (const part of parts) {
-    const [_, hash] = currentHash.split(":");
-    const indexPath = getPoolPath(hash!, storageRoot);
-    if (!await Bun.file(indexPath).exists()) return null;
-
-    const index: BucketIndex = await Bun.file(indexPath).json();
+    const index = await loadBucketIndex(currentHash, storageRoot);
     const entry = index.entries.find(e => e.name === part);
 
     if (!entry || entry.type !== "directory") return null;
@@ -149,15 +141,13 @@ export async function resolveDirectoryListing(
   }
 
   // Finally load the target folder's index
-  const [_, finalHash] = currentHash.split(":");
-  const finalPath = getPoolPath(finalHash!, storageRoot);
-  const finalIndex: BucketIndex = await Bun.file(finalPath).json();
+  const finalIndex = await loadBucketIndex(currentHash, storageRoot);
 
   // Delta Sync Optimization: Filter entries based on presence in the pool.
   // This ensures that for mirrored domains, the explorer only shows what's physically present.
   const reachableEntries = [];
   for (const entry of finalIndex.entries) {
-    const entryHash = entry.hash.replace("sha256:", "");
+    const entryHash = sanitizeHash(entry.hash);
     if (existsSync(getPoolPath(entryHash, storageRoot))) {
       reachableEntries.push(entry);
     }
@@ -205,9 +195,7 @@ export async function resolveAllByPrefix(
 
       // Traverse to the SPECIFIC folder index
       for (const part of parts) {
-        const [_, hash] = currentHash.split(":");
-        const indexPath = getPoolPath(hash!, storageRoot);
-        const index: BucketIndex = await Bun.file(indexPath).json();
+        const index = await loadBucketIndex(currentHash, storageRoot);
 
         const entry = index.entries.find(entry => entry.name === part);
         if (entry && entry.type === "directory") {
@@ -289,25 +277,24 @@ export async function crawlMerkleDag(
   context: ServerContext,
   storageRoot: string
 ): Promise<void> {
-  const [_, expectedHash] = currentHash.split(":");
-  const indexPath = getPoolPath(expectedHash!, storageRoot);
-  const indexFile = Bun.file(indexPath);
-  if (!(await indexFile.exists())) return;
+  const cleanHash = sanitizeHash(currentHash);
+  const indexPath = getPoolPath(cleanHash, storageRoot);
+  if (!existsSync(indexPath)) return;
 
   // MERKLE INTEGRITY CHECK: Verify blob matches its content hash
   const actualHash = await calculateFileHash(indexPath);
-  if (actualHash !== expectedHash) {
-    console.warn(`🚨 Merkle Integrity Violation in Context Build: Expected ${expectedHash}, got ${actualHash}`);
+  if (actualHash !== cleanHash) {
+    console.warn(`🚨 Merkle Integrity Violation in Context Build: Expected ${cleanHash}, got ${actualHash}`);
     return;
   }
 
-  const index: BucketIndex = await indexFile.json();
+  const index = await loadBucketIndex(cleanHash, storageRoot);
   // Root-level directory track
   if (!context.directories.has(virtualPath)) {
     context.directories.set(virtualPath, new Set());
   }
   for (const entry of index.entries) {
-    const cleanHash = entry.hash.replace("sha256:", "");
+    const cleanHash = sanitizeHash(entry.hash);
     // Ensure no double slashes and correct leading /
     const absoluteVirtualPath = "/" + joinProtocolPaths(virtualPath, entry.name);
     // Track this entry as a child of the current virtualPath

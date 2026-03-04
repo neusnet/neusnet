@@ -17,45 +17,32 @@
 
 import { copyFile, mkdir } from 'fs/promises';
 import { dirname, join } from 'path';
-import type { FileMetadata } from '../types';
-import { calculateHash } from './hash';
+import type { BucketIndex, FileMetadata } from '../types';
+import { calculateHash, sanitizeHash } from './hash';
 import { canonicalStringify } from './manifest';
+import { getPoolPath } from './utils/sharding';
+import { yieldEverySize } from './utils/yield';
+
+export { getPoolPath } from './utils/sharding';
 
 /**
- * Determines the storage path for a given content hash.
+ * High-level utility to load a BucketIndex from the shard pool.
+ * Standardizes the pattern of reading and JSON-parsing protocol indices.
  *
- * Example:
- * Hash: "abcdef123456..."
- * Path: <storageRoot>/pool/sha256/ab/cd/ef/abcdef123456...
+ * @param hash The index hash (prefixed or raw).
+ * @param storageRoot The root directory of Neusnet storage.
+ * @returns The parsed BucketIndex.
  */
-export function getPoolPath(hash: string, storageRoot: string): string {
-  // 1. Sanitize: Strip protocol prefix if present
-  const hex = hash.startsWith("sha256:") ? hash.substring(7) : hash;
+export async function loadBucketIndex(hash: string, storageRoot: string): Promise<BucketIndex> {
+  const path = getPoolPath(hash, storageRoot);
+  const file = Bun.file(path);
 
-  // 2. Strict Validation: Ensures only valid 64-character SHA-256 hex strings are processed.
-  // This prevents path traversal attacks (e.g. "../../../") from reaching the filesystem.
-  if (!/^[a-f0-9]{64}$/i.test(hex)) {
-    throw new Error(`Security Violation: Invalid hash format. Expected 64-character hex, got: ${hex}`);
+  if (!(await file.exists())) {
+    throw new Error(`Protocol Violation: Missing manifest shard ${hash}`);
   }
 
-  // 3. Fragment the CLEAN hex
-  const dir1 = hex.substring(0, 2);
-  const dir2 = hex.substring(2, 4);
-  const dir3 = hex.substring(4, 6);
-
-  // 3. Construct with clean hex as the filename
-  return join(
-    storageRoot,
-    "pool",
-    "sha256",
-    dir1,
-    dir2,
-    dir3,
-    hex
-  );
+  return await file.json();
 }
-
-import { yieldEverySize } from './utils/yield';
 
 /**
  * Imports a file from the local filesystem into the Neusnet content pool.
