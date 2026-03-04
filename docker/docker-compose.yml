@@ -50,7 +50,7 @@ services:
       - NEUS_DOMAIN=bob.com
     depends_on:
       - alice
-    # Keep Bob active so we can exec into him
+    # Keep Bob active to allow exec access
     stdin_open: true
     tty: true
     ports:
