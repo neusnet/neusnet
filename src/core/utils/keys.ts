@@ -1,8 +1,5 @@
-/**
- * This module handles the resolution of private keys from the options or environment variables.
- */
-
 import { join } from "path";
+import type { KeyOptions } from "../../types";
 
 /**
  * Resolves the private key from the options or environment variables.
@@ -10,7 +7,7 @@ import { join } from "path";
  * @param options
  * @returns The private key as a Uint8Array
  */
-export async function resolvePrivateKey(options: any): Promise<Uint8Array> {
+export async function resolvePrivateKey(options: KeyOptions): Promise<Uint8Array> {
   // Priority: 1. Explicit --key flag, 2. identity.key in storage, 3. Env var
   let privateKeyStr = options.key;
 
