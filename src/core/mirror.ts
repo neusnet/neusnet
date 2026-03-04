@@ -4,7 +4,9 @@ import { dirname, join } from "path";
 import type { Bucket, BucketIndex, DirectoryEntry, Manifest } from "../types";
 import { verifySignature } from "./keys";
 import { canonicalStringify } from "./manifest";
-import { getPoolPath } from "./storage";
+import { getPoolPath, loadBucketIndex } from "./storage";
+import { sanitizeHash } from "./hash";
+import { yieldEvery, yieldEverySize } from "./utils/yield";
 
 /**
  * Fetches and verifies a remote manifest.
@@ -148,13 +150,7 @@ export async function resolvePathToEntry(
   let lastEntry: DirectoryEntry | null = null;
 
   for (const part of parts) {
-    const cleanHash = currentHash.replace("sha256:", "");
-    const poolPath = getPoolPath(cleanHash, storageRoot);
-
-    if (!existsSync(poolPath)) return null;
-
-    const indexFile = Bun.file(poolPath);
-    const index: BucketIndex = await indexFile.json();
+    const index = await loadBucketIndex(currentHash, storageRoot);
     const entry = index.entries.find(e => e.name === part);
 
     if (!entry) return null;
@@ -165,8 +161,6 @@ export async function resolvePathToEntry(
 
   return lastEntry;
 }
-
-import { yieldEvery, yieldEverySize } from "./utils/yield";
 
 /**
  * Syncs a bucket iteratively (Queue-based) to ensure O(1) memory usage
@@ -197,7 +191,7 @@ export async function syncBucket(
 
   while (queue.length > 0) {
     const currentHash = queue.shift()!;
-    const cleanHash = currentHash.replace("sha256:", "");
+    const cleanHash = sanitizeHash(currentHash);
     const poolPath = getPoolPath(cleanHash, storageRoot);
 
     // 1. Ensure the index exists
@@ -206,15 +200,12 @@ export async function syncBucket(
     }
 
     // 2. Load the index
-    const indexFile = Bun.file(poolPath);
     let index: BucketIndex;
 
     try {
-      index = await indexFile.json();
+      index = await loadBucketIndex(cleanHash, storageRoot);
     } catch (e) {
-      // If it's not JSON, it is a file blob reached via startHash
-      // or a corrupted shard. In the case of startHash being a file,
-      // there's nothing more to traverse.
+      // If it fails to load as a protocol index, skip (it might be a file blob)
       continue;
     }
 
@@ -229,7 +220,7 @@ export async function syncBucket(
       if (entry.type === "directory") {
         queue.push(entry.hash);
       } else {
-        const entryHash = entry.hash.replace("sha256:", "");
+        const entryHash = sanitizeHash(entry.hash);
         const entryPath = getPoolPath(entryHash, storageRoot);
 
         if (!existsSync(entryPath)) {

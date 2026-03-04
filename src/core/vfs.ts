@@ -3,9 +3,10 @@ import { mkdir, rm } from "fs/promises";
 import { dirname, join, relative } from "path";
 import type { BucketIndex, Manifest } from "../types";
 import { Logger } from "./logger";
-import { getPoolPath } from "./storage";
+import { getPoolPath, loadBucketIndex } from "./storage";
 import { loadSubscriptions } from "./subscription";
 import { yieldEvery } from "./utils/yield";
+import { sanitizeHash } from "./hash";
 
 const log = new Logger("vfs");
 
@@ -94,16 +95,6 @@ export async function removeVfsBridge(domain: string, storageRoot: string) {
 }
 
 /**
- * Helper to sanitize hashes for the pool, supporting both prefixed and raw hex.
- *
- * @param hash The hash to sanitize.
- * @returns The sanitized hash.
- */
-function sanitizeHash(hash: string): string {
-  return hash.startsWith("sha256:") ? hash.substring(7) : hash;
-}
-
-/**
  * Iteratively builds the symlink tree from Shard Indices.
  * Optimized for O(1) memory during 15GB+ repository bridging.
  *
@@ -126,15 +117,14 @@ async function buildVfsNode(
     const { hash, currentDir } = queue.shift()!;
     const cleanHash = sanitizeHash(hash);
     const indexPath = getPoolPath(cleanHash, storageRoot);
-    const indexFile = Bun.file(indexPath);
 
-    if (!(await indexFile.exists())) {
+    if (!existsSync(indexPath)) {
       log.warn(`⚠️  Missing index shard in pool: ${cleanHash.substring(0, 8)}`);
       continue;
     }
 
     // 1. Process this directory's index
-    const index: BucketIndex = await indexFile.json();
+    const index = await loadBucketIndex(cleanHash, storageRoot);
     let entryCount = 0;
 
     for (const entry of index.entries) {
