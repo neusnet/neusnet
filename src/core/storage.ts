@@ -55,6 +55,8 @@ export function getPoolPath(hash: string, storageRoot: string): string {
   );
 }
 
+import { yieldEverySize } from './utils/yield';
+
 /**
  * Imports a file from the local filesystem into the Neusnet content pool.
  *
@@ -93,16 +95,8 @@ export async function storeContent(
     writer.flush(); // Force immediate dump to OS disk buffer
     size += chunk.length;
 
-    // YIELDING: Every 10MB, the system yields to the event loop.
-    // This allows the GC to collect processed chunks and prevents event loop starvation.
-    if (size - lastYieldSize > 10 * 1024 * 1024) {
-      // Puts task at the end of the event loop queue, allowing other tasks to run
-      // This is important for long running tasks that would otherwise block the event loop
-      await new Promise(resolve => setTimeout(resolve, 0));
-      // Force garbage collection
-      Bun.gc(false);
-      lastYieldSize = size;
-    }
+    // YIELDING: Standard protocol relief via utility
+    lastYieldSize = await yieldEverySize(size, lastYieldSize);
   }
   writer.end();
 
