@@ -102,3 +102,20 @@ export interface BlobMetadata {
   file_name: string;
   mime_type: string;
 }
+
+/**
+ * Options for resolving identity (domain).
+ */
+export interface IdOptions {
+  domain?: string;
+}
+
+/**
+ * Options for resolving private keys.
+ */
+export interface KeyOptions {
+  /** Explicit hex key or path to key file */
+  key?: string;
+  /** Root directory for storage (to find identity.key) */
+  storageRoot: string;
+}

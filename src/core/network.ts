@@ -1,5 +1,8 @@
 import { Bonjour } from 'bonjour-service';
 import networkAddress from 'network-address';
+import { Logger } from './logger';
+
+const log = new Logger('network');
 
 /**
  * Handles LAN discovery and node advertisement via mDNS.
@@ -40,8 +43,8 @@ export function advertiseNode(domain: string, port: number) {
   });
 
   service.on('up', () => {
-    console.log(`📡 LAN Discovery: Node advertised as '${serviceName}.local' -> ${localIp}`);
-    console.log(`🌐 Gateway available at: http://${serviceName}.local:3000`);
+    log.info(`📡 LAN Discovery: Node advertised as '${serviceName}.local' -> ${localIp}`);
+    log.info(`🌐 Gateway available at: http://${serviceName}.local:3000`);
   });
 
   service.on('error', (err) => {

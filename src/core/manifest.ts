@@ -1,6 +1,10 @@
 import type { Bucket, BucketDraft, BucketIndex, Manifest } from "../types";
 import { signMessage } from "./keys";
 import { compareProtocolStrings } from "./utils/paths";
+import { Logger } from "./logger";
+import { SPEC_VERSION } from "./constants";
+
+const log = new Logger("manifest");
 
 const WARN_BUCKETS_PER_DOMAIN = 50; // 50 buckets per domain
 const WARN_FILES_PER_BUCKET = 50000; // 50k files per bucket (approx 10MB JSON)
@@ -31,7 +35,7 @@ export function createManifest(
   privateKey: Uint8Array,
 ): Manifest {
   if (buckets.length > WARN_BUCKETS_PER_DOMAIN) {
-    console.warn(`Manifest has ${buckets.length} buckets, which exceeds recommended ${WARN_BUCKETS_PER_DOMAIN} buckets per domain`);
+    log.warn(`Manifest has ${buckets.length} buckets, which exceeds recommended ${WARN_BUCKETS_PER_DOMAIN} buckets per domain`);
   }
 
   const now = new Date();
@@ -54,14 +58,14 @@ export function createManifest(
   // Check the total files limit
   const totalFilesCount = content.buckets.reduce((acc, bucket) => acc + bucket.file_count, 0);
   if (totalFilesCount > WARN_TOTAL_FILES) {
-    console.warn(`Manifest has ${totalFilesCount} files, which exceeds the recommended ${WARN_TOTAL_FILES} files per domain`);
+    log.warn(`Manifest has ${totalFilesCount} files, which exceeds the recommended ${WARN_TOTAL_FILES} files per domain`);
   }
 
   const signature = signMessage(canonicalContent, privateKey);
   const signatureHex = Buffer.from(signature).toString('hex');
 
   return {
-    spec_version: "1.0",
+    spec_version: SPEC_VERSION,
     domain,
     signature: signatureHex,
     content,
@@ -76,7 +80,7 @@ export function createManifest(
  */
 export function createBucketIndex(draft: BucketDraft): BucketIndex {
   if (draft.entries.length > WARN_FILES_PER_BUCKET) {
-    console.warn(`Bucket ${draft.id} has ${draft.entries.length} files, exceeding limit.`);
+    log.warn(`Bucket ${draft.id} has ${draft.entries.length} files, exceeding limit.`);
   }
 
   const sortedEntries = [...draft.entries]
@@ -142,14 +146,14 @@ function sortObject<T>(obj: T): T {
 
   // 2. If it's an array, recursively sort its elements
   if (Array.isArray(obj)) {
-    return (obj as any[]).map(sortObject) as unknown as T;
+    return (obj as unknown[]).map(sortObject) as unknown as T;
   }
 
   // 3. Since it's a Record/Object, sort the keys
-  const entries = Object.entries(obj as Record<string, any>);
+  const entries = Object.entries(obj as Record<string, unknown>);
   return entries
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .reduce((acc: any, [key, value]) => {
+    .sort(([a], [b]) => compareProtocolStrings(a, b))
+    .reduce((acc: Record<string, unknown>, [key, value]) => {
       acc[key] = sortObject(value);
       return acc;
     }, {}) as T;

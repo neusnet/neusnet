@@ -1,6 +1,9 @@
 import { existsSync, readFileSync, lstatSync } from "fs";
 import { homedir } from "os";
 import { dirname, join } from "path";
+import { Logger } from "./logger";
+
+const log = new Logger("config");
 
 /**
  * 'Git-style' logic to locate the root of the project
@@ -127,9 +130,9 @@ function loadEnvFile(path: string): void {
     }
   } catch (error: any) {
     if (error.code === "EACCES") {
-      console.error(`Permission denied: Cannot read configuration file at ${path}`);
+      log.error(`Permission denied: Cannot read configuration file at ${path}`);
     } else {
-      console.error(`Failed to load configuration file at ${path}: ${error.message}`);
+      log.error(`Failed to load configuration file at ${path}: ${error.message}`);
     }
   }
 }
