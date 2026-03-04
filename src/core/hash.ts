@@ -87,7 +87,7 @@ export function calculateMerkleRoot(hashes: string[]): string {
   // Ensure deterministic ordering for Merkle-DAG consistency
   const sortedHashes = [...hashes].sort();
   for (const sig of sortedHashes) {
-    // We update using the raw hex for stability
+    // Updated using the raw hex for stability
     hashEngine.update(sanitizeHash(sig));
   }
 
