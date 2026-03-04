@@ -7,6 +7,11 @@ import { canonicalStringify } from "./manifest";
 import { getPoolPath, loadBucketIndex } from "./storage";
 import { sanitizeHash } from "./hash";
 import { yieldEvery, yieldEverySize } from "./utils/yield";
+import { Logger } from "./logger";
+
+const log = new Logger("mirror");
+
+import { SPEC_VERSION, MANIFEST_PATH } from "./constants";
 
 /**
  * Fetches and verifies a remote manifest.
@@ -22,7 +27,7 @@ export async function fetchAndVerifyManifest(
   publicKey?: Uint8Array,
   options: { skipVerify?: boolean } = {}
 ): Promise<Manifest> {
-  const url = `${remoteUrl}/.well-known/neusnet.manifest.json`;
+  const url = `${remoteUrl}${MANIFEST_PATH}`;
   const response = await fetch(url);
 
   if (!response.ok) {
@@ -183,7 +188,7 @@ export async function syncBucket(
   // 1. Resolve starting hash (Bucket Root or Sub-Path)
   let startHash = bucket.index_hash;
   if (options.targetPath) {
-    console.log(`  🧭 Navigating to: ${options.targetPath}`);
+    log.info(`  🧭 Navigating to: ${options.targetPath}`);
     startHash = await resolvePathToHash(bucket.index_hash, options.targetPath, remoteUrl, storageRoot);
   }
 
@@ -224,7 +229,7 @@ export async function syncBucket(
         const entryPath = getPoolPath(entryHash, storageRoot);
 
         if (!existsSync(entryPath)) {
-          console.log(`  ▲ Syncing: ${entry.name}`);
+          log.info(`  ▲ Syncing: ${entry.name}`);
           await downloadBlob(entryHash, remoteUrl, storageRoot);
           stats.synced++;
         }

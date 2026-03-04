@@ -7,6 +7,7 @@ import { canonicalStringify } from "../../core/manifest";
 import { parseProtocolUri, resolveProtocolPath, resolveAllByPrefix } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
 import { normalizePath } from "../../core/utils/paths";
+import { MANIFEST_PATH } from "../../core/constants";
 import type { FileMetadata, Manifest } from "../../types";
 
 /**
@@ -67,7 +68,7 @@ export async function transferAction(
   }
 
   // 2. Fetch Remote Manifest
-  const manifestUrl = `http://${targetHost}:${protocolPort}/.well-known/neusnet.manifest.json`;
+  const manifestUrl = `http://${targetHost}:${protocolPort}${MANIFEST_PATH}`;
   let manifest: Manifest;
   try {
     const response = await fetch(manifestUrl);
