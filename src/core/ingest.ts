@@ -72,6 +72,10 @@ export async function ingestFolder(
         onProgress
       });
 
+      // RELIEF: Yield and GC hint after every directory finished
+      await new Promise(resolve => setTimeout(resolve, 0));
+      Bun.gc(false);
+
       directoryEntries.push({
         name: entry.name,
         type: "directory",
@@ -104,6 +108,13 @@ export async function ingestFolder(
       });
       totalSize += meta.size;
       totalCount += 1;
+    }
+
+    // YIELDING: Every 100 entries, we yield to the event loop.
+    // This prevents OOM and event loop starvation on massive folders.
+    if (i > 0 && i % 100 === 0) {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      Bun.gc(false);
     }
   }
 
