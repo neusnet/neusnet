@@ -47,8 +47,8 @@ export function renderDashboard(context: ServerContext): string {
 
             <a href="/neus/" class="btn">Launch Gateway Explorer</a>
         </div>
-        <footer style="margin-top: 40px; font-size: 0.8rem; opacity: 0.3;">
-            PROTOCOL GATEWAY &bull; IDENTITY: ${context.domain}
+        <footer>
+            <span class="footer-info">Neusnet Gateway &bull; Node Id: ${context.domain}</span>
         </footer>
     </div>
 </body>
