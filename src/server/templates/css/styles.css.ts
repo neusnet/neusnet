@@ -397,10 +397,11 @@ export function getStyles(): string {
         footer {
             margin-top: 40px;
             font-size: 0.8rem;
-            color: rgba(255, 255, 255, 0.3);
+            color: rgba(255, 255, 255, 0.7);
         }
 
-        .explorer-page footer {
+        .explorer-page footer,
+        .dashboard-page footer {
             text-align: center;
             text-transform: uppercase;
             letter-spacing: 0.1em;
