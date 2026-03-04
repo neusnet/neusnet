@@ -12,7 +12,7 @@ RUN bun install --frozen-lockfile
 COPY . .
 
 # 3. Setup the CLI
-# We make the entrypoint executable and link it to the path
+# The entrypoint is made executable and linked to the path
 RUN chmod +x /app/src/cli/index.ts
 RUN ln -s /app/src/cli/index.ts /usr/local/bin/neus
 
