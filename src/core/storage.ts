@@ -85,6 +85,7 @@ export async function storeContent(
   let size = 0;
   const stream = sourceFile.stream();
 
+  let lastYieldSize = 0;
   // Single-pass: Hash while writing
   for await (const chunk of stream) {
     hasher.update(chunk);
@@ -92,9 +93,16 @@ export async function storeContent(
     writer.flush(); // Force immediate dump to OS disk buffer
     size += chunk.length;
 
-    // YIELD: Every chunk (usually 64KB), we briefly yield. 
-    // This is critical for 10GB+ files to allow the GC to breathe during the loop.
-    await new Promise(resolve => setTimeout(resolve, 0));
+    // YIELDING: Every 10MB, the system yields to the event loop.
+    // This allows the GC to collect processed chunks and prevents event loop starvation.
+    if (size - lastYieldSize > 10 * 1024 * 1024) {
+      // Puts task at the end of the event loop queue, allowing other tasks to run
+      // This is important for long running tasks that would otherwise block the event loop
+      await new Promise(resolve => setTimeout(resolve, 0));
+      // Force garbage collection
+      Bun.gc(false);
+      lastYieldSize = size;
+    }
   }
   writer.end();
 

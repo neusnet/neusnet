@@ -222,7 +222,11 @@ export async function syncBucket(
       entryCount++;
       // Yield to event loop every 100 entries to prevent event loop starvation/OOM
       if (entryCount % 100 === 0) {
+        // Puts task at the end of the event loop queue, allowing other tasks to run
+        // This is important for long running tasks that would otherwise block the event loop
         await new Promise(resolve => setTimeout(resolve, 0));
+        // Force garbage collection
+        Bun.gc(false);
       }
 
       stats.total++;
@@ -275,9 +279,24 @@ async function downloadBlob(
   if (!response.body) throw new Error(`Blob ${hash} has no content body`);
 
   const writer = Bun.file(poolPath).writer();
+  let downloadedSize = 0;
+  let lastYieldSize = 0;
+
   for await (const chunk of response.body) {
     writer.write(chunk);
-    writer.flush(); // MANDATORY: Force the kernel to dump buffer to disk
+    downloadedSize += chunk.length;
+
+    // STREAMING CONTROL: Every 10MB, the system flushes to disk and yields.
+    // This maintains O(1) memory usage while maximizing throughput.
+    if (downloadedSize - lastYieldSize > 10 * 1024 * 1024) {
+      writer.flush();
+      // Puts task at the end of the event loop queue, allowing other tasks to run
+      // This is important for long running tasks that would otherwise block the event loop
+      await new Promise(resolve => setTimeout(resolve, 0));
+      // Force garbage collection
+      Bun.gc(false);
+      lastYieldSize = downloadedSize;
+    }
   }
   writer.end();
 
