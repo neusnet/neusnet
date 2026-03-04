@@ -89,9 +89,17 @@ export async function storeContent(
   for await (const chunk of stream) {
     hasher.update(chunk);
     writer.write(chunk);
+    writer.flush(); // Force immediate dump to OS disk buffer
     size += chunk.length;
+
+    // YIELD: Every chunk (usually 64KB), we briefly yield. 
+    // This is critical for 10GB+ files to allow the GC to breathe during the loop.
+    await new Promise(resolve => setTimeout(resolve, 0));
   }
   writer.end();
+
+  // Hint GC to clean up the stream objects immediately
+  Bun.gc(false);
 
   const hash = hasher.digest("hex");
   const poolPath = getPoolPath(hash, storageRoot);
