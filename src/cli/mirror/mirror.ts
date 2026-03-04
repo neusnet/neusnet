@@ -1,13 +1,14 @@
 import { resolveTxt } from "dns/promises";
 import { fetchAndVerifyManifest, saveMirroredManifest, syncBucket } from "../../core/mirror";
 import { updateSubscription } from "../../core/subscription";
+import { normalizePath, stripBucketPrefix } from "../../core/utils/paths";
 import { ParticipationMode } from "../../types";
 import { vfsAction } from "../vfs/vfs";
 
 export async function mirrorAction(
   domain: string,
   storageRoot: string,
-  options: { peer?: string, key?: string, skipVerify?: boolean, bucket?: string, at?: string }
+  options: { peer?: string, key?: string, skipVerify?: boolean, at?: string }
 ) {
   // 1. Resolve Remote Address (Default to domain if no peer specified)
   const peer = options.peer || domain;
@@ -53,13 +54,34 @@ export async function mirrorAction(
       console.log(`✅ Manifest verified for ${domain}`);
     }
 
+    let targetBucketId: string | undefined;
+    let targetSubPath: string | undefined;
+
+    if (options.at) {
+      const normalizedPath = normalizePath(options.at);
+      const sortedBuckets = [...manifest.content.buckets].sort((a, b) => b.path.length - a.path.length);
+
+      const bucket = sortedBuckets.find(b => {
+        const bucketPath = normalizePath(b.path);
+        return bucketPath === "" || normalizedPath === bucketPath || normalizedPath.startsWith(bucketPath + "/");
+      });
+
+      if (!bucket) {
+        throw new Error(`Virtual path '${options.at}' does not match any bucket in the manifest.`);
+      }
+
+      targetBucketId = bucket.id;
+      const stripped = stripBucketPrefix(normalizedPath, bucket.path);
+      targetSubPath = stripped === "" ? undefined : stripped;
+    }
+
     // 4. Update Subscription Ledger (Intent)
     const subscriptionBuckets: Record<string, { participation: ParticipationMode, target_path?: string }> = {};
     for (const bucket of manifest.content.buckets) {
-      if (!options.bucket || bucket.id === options.bucket) {
+      if (!targetBucketId || bucket.id === targetBucketId) {
         subscriptionBuckets[bucket.id] = {
           participation: ParticipationMode.LOCAL,
-          target_path: options.at || undefined
+          target_path: targetBucketId && bucket.id === targetBucketId ? targetSubPath : undefined
         };
       }
     }
@@ -78,20 +100,20 @@ export async function mirrorAction(
 
     for (const bucket of manifest.content.buckets) {
       // 1. Bucket Filtering: If a bucket is specified, skip non-matching buckets
-      if (options.bucket && bucket.id !== options.bucket) {
+      if (targetBucketId && bucket.id !== targetBucketId) {
         continue;
       }
 
       // 2. Sub-Path Preparation:
-      const targetSubPath = options.at || undefined;
+      const syncSubPath = targetBucketId && bucket.id === targetBucketId ? targetSubPath : undefined;
 
-      if (targetSubPath) {
-        console.log(`🪣  Syncing bucket: ${bucket.id} (Partial Path: ${targetSubPath})`);
+      if (syncSubPath) {
+        console.log(`🪣  Syncing bucket: ${bucket.id} (Partial Path: ${syncSubPath})`);
       } else {
         console.log(`🪣  Syncing bucket: ${bucket.id} (${bucket.path || "/"})`);
       }
 
-      const { synced, total } = await syncBucket(bucket, remoteUrl, storageRoot, { targetPath: targetSubPath });
+      const { synced, total } = await syncBucket(bucket, remoteUrl, storageRoot, { targetPath: syncSubPath });
       totalSynced += synced;
       totalAnnounced += total;
 
