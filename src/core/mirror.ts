@@ -49,7 +49,7 @@ export async function fetchAndVerifyManifest(
   const signatureBytes = Buffer.from(manifest.signature, "hex");
 
   if (!verifySignature(signatureBytes, contentBytes, publicKey)) {
-    throw new Error(`Poisoned Manifest Detected: Signature mismatch for ${domain}`);
+    throw new Error(`☠️  Poisoned Manifest Detected: Signature mismatch for ${domain}`);
   }
 
   return manifest;
@@ -228,6 +228,10 @@ export async function syncBucket(
         const entryHash = sanitizeHash(entry.hash);
         const entryPath = getPoolPath(entryHash, storageRoot);
 
+        // Download blob if missing
+        // This is what allows the delta sync of buckets
+        // If the server publishes a new version of a file, the blob hash changes
+        // and the file will be downloaded otherwise it will be skipped
         if (!existsSync(entryPath)) {
           log.info(`  ▲ Syncing: ${entry.name}`);
           await downloadBlob(entryHash, remoteUrl, storageRoot);
