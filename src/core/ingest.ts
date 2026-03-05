@@ -125,3 +125,63 @@ export async function ingestFolder(
   const indexHash = await storeJsonAsBlob(index, storageRoot);
   return { hash: indexHash, size: totalSize, count: totalCount };
 }
+
+/**
+ * Offloads the ingestion process to a background worker to prevent event-loop blocking.
+ *
+ * @param folderPath - The local OS path to the folder to ingest.
+ * @param bucketId - The ID of the target bucket.
+ * @param storageRoot - The root directory of the Neusnet storage pool.
+ * @param virtualPath - The virtual path this folder represents within the protocol.
+ * @param ignoreList - A set of filenames to skip (e.g., .DS_Store, .git).
+ * @param options - Optional progress callback and indentation.
+ * @returns An object containing the final Merkle root hash, total size and file count.
+ */
+export async function ingestFolderWorker(
+  folderPath: string,
+  bucketId: string,
+  storageRoot: string,
+  virtualPath: string,
+  ignoreList: Set<string>,
+  options: {
+    indent?: string;
+    onProgress?: (event: IngestProgressEvent) => void;
+  } = {}
+): Promise<{ hash: string; size: number; count: number }> {
+  const { onProgress, indent = "" } = options;
+
+  return new Promise((resolve, reject) => {
+    // Construct the worker URL (Bun supports importing .ts files directly as workers)
+    const workerUrl = new URL("./workers/ingest.worker.ts", import.meta.url);
+    const worker = new Worker(workerUrl);
+
+    worker.onmessage = (event: MessageEvent) => {
+      const { type, data, error } = event.data;
+
+      if (type === "progress") {
+        onProgress?.(data);
+      } else if (type === "result") {
+        worker.terminate();
+        resolve(data);
+      } else if (type === "error") {
+        worker.terminate();
+        reject(new Error(error));
+      }
+    };
+
+    worker.onerror = (error: ErrorEvent) => {
+      worker.terminate();
+      reject(error);
+    }
+
+    // Send the job to the worker
+    worker.postMessage({
+      folderPath,
+      bucketId,
+      storageRoot,
+      virtualPath,
+      ignoreList: Array.from(ignoreList),
+      indent,
+    });
+  });
+}
