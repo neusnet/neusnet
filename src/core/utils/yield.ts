@@ -8,24 +8,43 @@
  * environments (like PHP) and the single-threaded Event Loop of JavaScript/Bun.
  */
 
+import { getMemoryLimit } from "../config";
+
 /**
  * Standard protocol yield: Puts task at the end of the event loop queue
  * and hints the Garbage Collector to reclaim processed resources.
+ *
+ * If memory pressure is high (>75% of allowed heap), it triggers a
+ * blocking synchronous GC to ensure O(1) memory safety is maintained.
  */
 export async function protocolYield(): Promise<void> {
   // Puts task at the end of the event loop queue, allowing other tasks to run
   // This is important for long running tasks that would otherwise block the event loop
   await new Promise(resolve => setTimeout(resolve, 0));
-  // Force garbage collection hint
-  Bun.gc(false);
+
+  // Check memory pressure
+  const limit = getMemoryLimit();
+  const heapUsed = process.memoryUsage().heapUsed;
+
+  // If memory pressure is high, force a synchronous GC
+  if (heapUsed > limit * 0.75) {
+    Bun.gc(true);
+  } else {
+    // Normal hint (asynchronous)
+    Bun.gc(false);
+  }
 }
+
+let globalYieldCount = 0;
 
 /**
  * Yields periodically based on a counter (e.g., number of directory entries).
  * Useful for massive loops over many small items.
+ * uses a global counter to ensure consistency across recursive calls.
  */
-export async function yieldEvery(count: number, threshold: number = 100): Promise<void> {
-  if (count > 0 && count % threshold === 0) {
+export async function yieldEvery(_count: number, threshold: number = 100): Promise<void> {
+  globalYieldCount++;
+  if (globalYieldCount % threshold === 0) {
     await protocolYield();
   }
 }
