@@ -61,21 +61,68 @@ program
 
 program
   .command("serve")
-  .description("Start the Neusnet daemon")
-  .option("-p, --port <port>", "Port to listen on", process.env.NEUS_GATEWAY_PORT || "3000")
+  .description("Start the Neusnet daemon (Orchestrated)")
+  .option("-p, --port <port>", "Gateway port", process.env.NEUS_GATEWAY_PORT || "3000")
   .option("-H, --host <host>", "Host to bind to", process.env.NEUS_HOST || "127.0.0.1")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .option("--with-discovery", "Enable LAN discovery via mDNS", false)
+  .option("--single-process", "Run everything in a single JS thread (low memory)", false)
   .action(async (options) => {
     verifyConfig();
-    const { initializeStorage } = await import("../core/storage");
-    const { startDaemon } = await import("../server/daemon");
-
-    const port = parseInt(options.port);
     const storageRoot = expandTilde(options.storage);
 
-    await initializeStorage(storageRoot);
-    await startDaemon(port, storageRoot, options.withDiscovery, options.host);
+    if (options.singleProcess) {
+      const { initializeStorage } = await import("../core/storage");
+      const { startDaemon } = await import("../server/daemon");
+      const port = parseInt(options.port);
+      await initializeStorage(storageRoot);
+      await startDaemon(port, storageRoot, options.withDiscovery, options.host, "both");
+      return;
+    }
+
+    const { spawn } = await import("child_process");
+    const teal = "\x1b[38;5;30m";
+    const reset = "\x1b[0m";
+
+    console.log(`${teal}🌌 Neusnet Orchestrator: Lifting runtimes...${reset}`);
+
+    // 1. Spawn Protocol Node
+    const nodeArgs = [process.argv[1], "node", "--storage", options.storage, "--host", options.host];
+    if (options.withDiscovery) nodeArgs.push("--with-discovery");
+
+    const nodeProc = spawn("bun", nodeArgs, {
+      stdio: "inherit",
+      env: { ...process.env, NEUS_LOG_PREFIX: "[Node] " }
+    });
+
+    // 2. Spawn Web Gateway
+    const gatewayArgs = [process.argv[1], "gateway", "--port", options.port, "--storage", options.storage, "--host", options.host];
+    const gatewayProc = spawn("bun", gatewayArgs, {
+      stdio: "inherit",
+      env: { ...process.env, NEUS_LOG_PREFIX: "[Gateway] " }
+    });
+
+    const cleanup = () => {
+      console.log(`\n${teal}🛑 Shutting down Neusnet runtimes...${reset}`);
+      nodeProc.kill();
+      gatewayProc.kill();
+      process.exit();
+    };
+
+    process.on("SIGINT", cleanup);
+    process.on("SIGTERM", cleanup);
+
+    nodeProc.on("exit", (code) => {
+        if (code !== 0) console.error(`❌ Protocol Node exited with code ${code}`);
+        gatewayProc.kill();
+        process.exit(code || 1);
+    });
+
+    gatewayProc.on("exit", (code) => {
+        if (code !== 0) console.error(`❌ Web Gateway exited with code ${code}`);
+        nodeProc.kill();
+        process.exit(code || 1);
+    });
   });
 
 program
@@ -106,21 +153,21 @@ program
 
 program
   .command("gateway")
-  .description("Start the Neusnet gateway")
+  .description("Start the Neusnet gateway (standalone)")
   .option("-p, --port <port>", "Port to listen on", process.env.NEUS_GATEWAY_PORT || "3000")
   .option("-H, --host <host>", "Host to bind to", process.env.NEUS_HOST || "127.0.0.1")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .action(async (options) => {
     verifyConfig();
     const { initializeStorage } = await import("../core/storage");
-    const { startGateway } = await import("../server/daemon");
+    const { startDaemon } = await import("../server/daemon");
 
     const port = parseInt(options.port);
     const storageRoot = expandTilde(options.storage);
 
     try {
       await initializeStorage(storageRoot);
-      await startGateway(port, null, storageRoot, options.host);
+      await startDaemon(port, storageRoot, false, options.host, "gateway");
     }
     catch (err) {
       console.error("Failed to start gateway:", err);
@@ -130,20 +177,21 @@ program
 
 program
   .command("node")
-  .description("Start the Neusnet node")
-  .option("-p, --port <port>", "Port to listen on", process.env.NEUS_PORT || "22123")
+  .description("Start the Neusnet protocol node (standalone)")
+  .option("-p, --port <port>", "P2P Port", process.env.NEUS_PORT || "22123")
   .option("-H, --host <host>", "Host to bind to", process.env.NEUS_HOST || "127.0.0.1")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
+  .option("--with-discovery", "Enable LAN discovery via mDNS", false)
   .action(async (options) => {
     verifyConfig();
     const { initializeStorage } = await import("../core/storage");
-    const { startNode } = await import("../server/daemon");
+    const { startDaemon } = await import("../server/daemon");
 
-    const port = parseInt(options.port);
     const storageRoot = expandTilde(options.storage);
+    process.env.NEUS_PORT = options.port; // Override env for startDaemon
 
     await initializeStorage(storageRoot);
-    await startNode(port, null, storageRoot, options.host);
+    await startDaemon(0, storageRoot, options.withDiscovery, options.host, "node");
   });
 
 program

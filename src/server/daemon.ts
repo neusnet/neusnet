@@ -1,6 +1,6 @@
 import type { Server } from "bun";
 import { existsSync, readdirSync, watch } from "fs";
-import { dirname, join } from "path";
+import { join } from "path";
 import { getMemoryLimit } from "../core/config";
 import { Logger } from "../core/logger";
 import { getPoolPath } from "../core/storage";
@@ -116,39 +116,34 @@ export async function startGateway(
 /**
  * Starts the Neusnet daemon.
  *
- * @param port
+ * @param port Gateway/Primary port
  * @param storageRoot
  * @param withDiscovery
+ * @param hostname
+ * @param mode The mode to run in: 'both', 'node', or 'gateway'
  * @returns
  */
 export async function startDaemon(
   port: number,
   storageRoot: string,
   withDiscovery: boolean = false,
-  hostname: string = process.env.NEUS_HOST || "127.0.0.1"
+  hostname: string = process.env.NEUS_HOST || "127.0.0.1",
+  mode: "both" | "node" | "gateway" = "both"
 ): Promise<void> {
   const manifestPath = `${storageRoot}/neusnet.manifest.json`;
-  const storageDir = dirname(manifestPath);
 
   // 1. Initial Load
   let context = await buildContext(manifestPath, storageRoot);
-  /**
-   * Helper to perform an atomic swap of context data.
-   * This ensures the server keeps running while the maps are updated.
-   *
-   * SECURITY/PERFORMANCE: This is now debounced and serialized to prevent
-   * "Watcher Storms" during mirroring that would otherwise exhaust RAM.
-   */
+
+  // ... (watcher logic stays the same) ...
   let swapTimeout: any = null;
   let isSwapping = false;
   let pendingSwap = false;
 
   const performContextSwap = async (source: string, isDeletion = false) => {
-    // 1. Debounce logic: Delay the swap to allow multiple file events to bundle
     if (swapTimeout) clearTimeout(swapTimeout);
 
     swapTimeout = setTimeout(async () => {
-      // 2. Serialization: Ensure only one buildContext runs at a time
       if (isSwapping) {
         pendingSwap = true;
         return;
@@ -158,10 +153,8 @@ export async function startDaemon(
       log.info(isDeletion ? `🗑️  Manifest deleted [${source}]. Clearing context...` : `♻️  Manifest change detected [${source}]. Updating context...`);
 
       try {
-        // If deleted, context is built from a non-existent path to get an empty context
         const newContext = await buildContext(isDeletion ? "" : manifestPath, storageRoot);
 
-        // Protocol Guardrail: Atomic Swap
         context.domain = newContext.domain;
         context.bucketCount = newContext.bucketCount;
         context.fileCount = newContext.fileCount;
@@ -177,20 +170,15 @@ export async function startDaemon(
         log.error("❌ Context swap failed:", err);
       } finally {
         isSwapping = false;
-        // 3. Chain logic: If an event happened during the swap, run it again once
         if (pendingSwap) {
           pendingSwap = false;
-          // Trigger again (it will be debounced)
           performContextSwap(source, isDeletion);
         }
       }
-    }, 500); // 500ms debounce window
+    }, 500);
   };
-  // 2. Surgical Context Watchers
-  // Explicitly avoid watching the root storage directory (which contains the pool)
-  // as it would trigger a "Watcher Storm" during every sync operation.
 
-  // A. Local Manifest Polling (Resilient fallback)
+  // 2. Surgical Context Watchers
   const { watchFile } = await import("fs");
   watchFile(manifestPath, { interval: 1000 }, async (curr, prev) => {
     if (curr.mtimeMs !== prev.mtimeMs && curr.size > 0) {
@@ -198,23 +186,18 @@ export async function startDaemon(
     }
   });
 
-  // B. Mirror Sector Watcher
-  // Handles discovery of new mirrored domains and manifest updates.
   const mirrorDir = join(storageRoot, "mirror");
   if (!existsSync(mirrorDir)) {
     const { mkdirSync } = await import("fs");
     mkdirSync(mirrorDir, { recursive: true });
   }
 
-  // Surgical Watcher: Recursive watch on the mirror sector
   watch(mirrorDir, { recursive: true }, async (event, filename) => {
-    // Only trigger re-index for manifest changes, never for individual blobs
     if (filename === "neusnet.manifest.json" || filename?.endsWith(".json")) {
         await performContextSwap(`mirror:${filename || "unknown"}`);
     }
   });
 
-  // C. Subscription Watcher
   const subscriptionPath = join(storageRoot, "subscriptions.json");
   watchFile(subscriptionPath, { interval: 2000 }, async (curr, prev) => {
     if (curr.mtimeMs !== prev.mtimeMs && existsSync(subscriptionPath)) {
@@ -225,28 +208,27 @@ export async function startDaemon(
   // 3. Start Memory Safeguard
   startMemoryMonitor();
 
-  // Log initial state
-  if (!existsSync(manifestPath)) {
-    log.info(`ℹ️  Waiting for manifest at: ${manifestPath}`);
-  }
-  // Start servers...
   const nodePort = parseInt(process.env.NEUS_PORT || "22123");
-  await startNode(nodePort, context, storageRoot, hostname);
-  await startGateway(port, context, storageRoot, hostname);
+
+  // 4. Selective Server Start
+  if (mode === "both" || mode === "node") {
+    await startNode(nodePort, context, storageRoot, hostname);
+    log.info(`🛡️  Protocol Node active on port ${nodePort}`);
+  }
+
+  if (mode === "both" || mode === "gateway") {
+    await startGateway(port, context, storageRoot, hostname);
+    log.info(`🌐 Web Gateway active on port ${port}`);
+  }
 
   // 3. LAN Discovery (mDNS)
-  if (withDiscovery && context.domain) {
+  if ((mode === "both" || mode === "node") && withDiscovery && context.domain) {
     const { advertiseNode } = await import("../core/network");
     advertiseNode(context.domain, nodePort);
-  } else if (!withDiscovery) {
-    log.info("🔒 LAN Discovery: Disabled (Use --with-discovery to enable)");
   }
 
-  log.info(`🌌 Starting Neusnet Lifecycle...`);
-  log.info(`🛡️  Protocol Node active on port ${nodePort}`);
-  log.info(`📂 Storage initialized at: ${storageRoot}`);
-  log.info(`🌐 Web Gateway active on port ${port}`);
-  log.info(`✨ System operation: NOMINAL`);
+  log.info(`🌌 Neusnet Lifecycle [Mode: ${mode.toUpperCase()}] started.`);
+  log.info(`📂 Storage root: ${storageRoot}`);
 }
 
 /**
