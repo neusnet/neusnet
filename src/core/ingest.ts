@@ -5,7 +5,7 @@ import { createBucketIndex } from "./manifest";
 import { storeContent, storeJsonAsBlob } from "./storage";
 import { joinProtocolPaths } from "./utils/paths";
 
-import { protocolYield, yieldEvery } from "./utils/yield";
+import { pressureRelief, yieldEvery } from "./utils/yield";
 
 /**
  * THEORY OF OPERATION: Recursive Ingestion & DAG Assembly
@@ -75,7 +75,7 @@ export async function ingestFolder(
       });
 
       // RELIEF: Yield and GC hint after every directory finished
-      await protocolYield();
+      await pressureRelief();
 
       directoryEntries.push({
         name: entry.name,
