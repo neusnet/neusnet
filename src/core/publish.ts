@@ -1,6 +1,6 @@
 import { join } from "path";
 import type { Bucket, IngestProgressEvent, PublishResult } from "../types";
-import { ingestFolder } from "./ingest";
+import { ingestFolderWorker } from "./ingest";
 import { canonicalStringify, createManifest, loadManifest } from "./manifest";
 import { updateMerkleDag } from "./merkle";
 
@@ -34,7 +34,7 @@ export async function publishFolder(
   }
 
   // 2. INGESTION: Discovery and storage phase
-  const result = await ingestFolder(folderPath, bucketId, storageRoot, virtualPath, ignoreList, { onProgress });
+  const result = await ingestFolderWorker(folderPath, bucketId, storageRoot, virtualPath, ignoreList, { onProgress });
 
   // 2. LOAD MANIFEST
   const manifestPath = join(storageRoot, "neusnet.manifest.json");
