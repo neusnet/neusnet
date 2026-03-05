@@ -80,49 +80,12 @@ program
       return;
     }
 
-    const { spawn } = await import("child_process");
+    const { orchestrateServe } = await import("./serve/orchestrator");
     const teal = "\x1b[38;5;30m";
     const reset = "\x1b[0m";
 
     console.log(`${teal}🌌 Neusnet Orchestrator: Lifting runtimes...${reset}`);
-
-    // 1. Spawn Protocol Node
-    const nodeArgs = [process.argv[1], "node", "--storage", options.storage, "--host", options.host];
-    if (options.withDiscovery) nodeArgs.push("--with-discovery");
-
-    const nodeProc = spawn("bun", nodeArgs, {
-      stdio: "inherit",
-      env: { ...process.env, NEUS_LOG_PREFIX: "[Node] " }
-    });
-
-    // 2. Spawn Web Gateway
-    const gatewayArgs = [process.argv[1], "gateway", "--port", options.port, "--storage", options.storage, "--host", options.host];
-    const gatewayProc = spawn("bun", gatewayArgs, {
-      stdio: "inherit",
-      env: { ...process.env, NEUS_LOG_PREFIX: "[Gateway] " }
-    });
-
-    const cleanup = () => {
-      console.log(`\n${teal}🛑 Shutting down Neusnet runtimes...${reset}`);
-      nodeProc.kill();
-      gatewayProc.kill();
-      process.exit();
-    };
-
-    process.on("SIGINT", cleanup);
-    process.on("SIGTERM", cleanup);
-
-    nodeProc.on("exit", (code) => {
-        if (code !== 0) console.error(`❌ Protocol Node exited with code ${code}`);
-        gatewayProc.kill();
-        process.exit(code || 1);
-    });
-
-    gatewayProc.on("exit", (code) => {
-        if (code !== 0) console.error(`❌ Web Gateway exited with code ${code}`);
-        nodeProc.kill();
-        process.exit(code || 1);
-    });
+    orchestrateServe(options);
   });
 
 program

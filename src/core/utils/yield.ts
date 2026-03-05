@@ -11,13 +11,13 @@
 import { getMemoryLimit } from "../config";
 
 /**
- * Standard protocol yield: Puts task at the end of the event loop queue
+ * Pressure relief: Puts task at the end of the event loop queue
  * and hints the Garbage Collector to reclaim processed resources.
  *
  * If memory pressure is high (>75% of allowed heap), it triggers a
  * blocking synchronous GC to ensure O(1) memory safety is maintained.
  */
-export async function protocolYield(): Promise<void> {
+export async function pressureRelief(): Promise<void> {
   // Puts task at the end of the event loop queue, allowing other tasks to run
   // This is important for long running tasks that would otherwise block the event loop
   await new Promise(resolve => setTimeout(resolve, 0));
@@ -45,7 +45,7 @@ let globalYieldCount = 0;
 export async function yieldEvery(_count: number, threshold: number = 100): Promise<void> {
   globalYieldCount++;
   if (globalYieldCount % threshold === 0) {
-    await protocolYield();
+    await pressureRelief();
   }
 }
 
@@ -57,7 +57,7 @@ export async function yieldEvery(_count: number, threshold: number = 100): Promi
  */
 export async function yieldEverySize(currentTotal: number, lastYieldTotal: number, thresholdBytes: number = 10 * 1024 * 1024): Promise<number> {
   if (currentTotal - lastYieldTotal > thresholdBytes) {
-    await protocolYield();
+    await pressureRelief();
     return currentTotal;
   }
   return lastYieldTotal;
