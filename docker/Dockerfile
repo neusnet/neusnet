@@ -11,10 +11,11 @@ RUN bun install --frozen-lockfile
 # Note: .dockerignore will handle excluding node_modules/ etc.
 COPY . .
 
-# 3. Setup the CLI
-# The entrypoint is made executable and linked to the path
+# 3. Setup the CLI and Entrypoint
 RUN chmod +x /app/src/cli/index.ts
 RUN ln -s /app/src/cli/index.ts /usr/local/bin/neus
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
 
 # 4. Expose the Protocol Node (22123) and Gateway (3000) ports
 EXPOSE 22123
