@@ -4,8 +4,8 @@ This directory contains the orchestration files to simulate a multi-node Neusnet
 
 ## 🏗️ Architecture
 
-- **Alice (alice.com)**: The source node. It runs the Neusnet daemon (`neus serve`) and manages its own independent storage volume.
-- **Bob (bob.com)**: The mirror node. It starts as an empty node and connects to Alice over the internal Docker network (`neusnet`) to synchronize data.
+- **Miku (miku.voc)**: The source node. It runs the Neusnet daemon (`neus serve`) and manages its own independent storage volume.
+- **Kaito (kaito.voc)**: The mirror node. It starts as an empty node and connects to Miku over the internal Docker network (`neusnet`) to synchronize data.
 
 ## 🚀 Quick Start
 
@@ -16,37 +16,37 @@ cd docker
 docker-compose up -d --build
 ```
 
-### 2. Initialize Alice (Source)
-Alice needs an identity and some content to share.
+### 2. Initialize Miku (Source)
+Miku needs an identity and some content to share.
 ```bash
 # Initialize identity
-docker exec -it alice.com neus init --domain alice.com
+docker exec -it miku.voc neus init --domain miku.voc
 
 # Create sample content
-docker exec -it alice.com sh -c "mkdir -p /app/source && echo '<h1>Alice Protocol Node</h1>' > /app/source/index.html"
+docker exec -it miku.voc sh -c "mkdir -p /app/source && echo '<h1>Miku Protocol Node</h1>' > /app/source/index.html"
 
 # Publish the content to the literal domain root
-docker exec -it alice.com neus publish /app/source --bucket site --root
+docker exec -it miku.voc neus publish /app/source --bucket site --root
 ```
 
-### 3. Get Alice's Public Key
-Bob needs Alice's public key to verify the manifest signature.
+### 3. Get Miku's Public Key
+Kaito needs Miku's public key to verify the manifest signature.
 ```bash
-docker exec -it alice.com neus id
+docker exec -it miku.voc neus id
 ```
 *Note: Copy the `Public Key (Hex)` output.*
 
-### 4. Mirror from Bob (Mirror)
-Tell Bob to mirror Alice's domain using her container name as the peer.
+### 4. Mirror from Kaito (Mirror)
+Tell Kaito to mirror Miku's domain using her container name as the peer.
 ```bash
-docker exec -it bob.com neus mirror alice.com --peer alice:22123 --key <ALICE_PUBLIC_KEY_HEX>
+docker exec -it kaito.voc neus mirror miku.voc --peer miku:22123 --key <MIKU_PUBLIC_KEY_HEX>
 ```
 
 ### 5. Verify the Result
-Check Bob's virtual filesystem to confirm the files were successfully synchronized and projected.
+Check Kaito's virtual filesystem to confirm the files were successfully synchronized and projected.
 ```bash
-docker exec -it bob.com ls -R /app/storage/mirror/alice.com/virtual/
-docker exec -it bob.com cat /app/storage/mirror/alice.com/virtual/index.html
+docker exec -it kaito.voc ls -R /app/storage/mirror/miku.voc/virtual/
+docker exec -it kaito.voc cat /app/storage/mirror/miku.voc/virtual/index.html
 ```
 
 ## 🛠️ Useful Commands
@@ -55,8 +55,8 @@ docker exec -it bob.com cat /app/storage/mirror/alice.com/virtual/index.html
 | :--- | :--- |
 | View Logs | `docker-compose logs -f` |
 | Reset Lab (Wipe Volumes) | `docker-compose down -v` |
-| Shell into Bob | `docker exec -it bob.com sh` |
-| Check Alice's Dashboard | Open `http://localhost:3000` in your browser |
+| Shell into Kaito | `docker exec -it kaito.voc sh` |
+| Check Miku's Dashboard | Open `http://localhost:3000` in your browser |
 
 ## 🧪 Thesis Implications
 This environment serves as the **"Acid Test"** for the Neusnet protocol:
