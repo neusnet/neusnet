@@ -21,7 +21,7 @@ The Lab is structured as a series of "lore" scenarios that serve as the **Acid T
 
 ### 3. The Immense Echo (Verifying Memory Management)
 *   **Teto (`teto.voc`)**: The **Large Source**. Much like her favorite baguette variety and body figure, her data footprint is unexpectedly substantial. She hosts "Immense Blobs" (artificially inflated large files).
-*   **Gumi (`gumi.voc`)**: The **Throttled Peer**. Tasked with mirroring Teto's "heaviest" datasets.
+*   **Gumi (`gumi.voc`)**: The **Throttled Peer**. Tasked with mirroring Teto's `massive_baguette.bin` payloads.
     *   **Goal**: Prove the client manages memory throttling and stream-processing without triggering an Out-Of-Memory (OOM) crash when handling Teto's oversized payloads.
 
 ---

@@ -71,7 +71,7 @@ echo -e "\n${YELLOW}🎬 Scenario 3: The Immense Echo (Teto -> Gumi)${NC}"
 
 echo "3.1 Teto generates her 'substantial' payload (500MB for demo)..."
 # 5GB might be too slow for a script, 500MB is enough to prove the stream/memory management
-docker exec teto.voc dd if=/dev/urandom of=/app/source/baguette_deluxe.bin bs=1M count=500
+docker exec teto.voc dd if=/dev/urandom of=/app/source/massive_baguette.bin bs=1M count=500
 docker exec teto.voc neus publish /app/source --bucket heavy --root
 
 echo "3.2 Gumi mirrors the substantial data..."
@@ -87,7 +87,7 @@ echo "Removing lyrics from Miku..."
 docker exec miku.voc rm /app/source/world-is-mine-lyrics.txt
 
 echo "Removing baguette payloads from Teto..."
-docker exec teto.voc rm /app/source/baguette_deluxe.bin
+docker exec teto.voc rm /app/source/massive_baguette.bin
 
 echo "Clearing mirrored pools on peers (Kaito, Len, Luka, Rin, Gumi)..."
 docker exec kaito.voc rm -rf /app/storage/mirror/
