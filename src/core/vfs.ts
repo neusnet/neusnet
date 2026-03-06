@@ -24,7 +24,7 @@ export async function buildVfsBridge(
   type: 'pool' | 'mirror' = 'pool'
 ) {
   // ALIGNMENT:
-  // Mirrored -> ~/neus/mirror/miku.com/virtual/
+  // Mirrored -> ~/neus/mirror/miku.voc/virtual/
   // Local    -> ~/neus/virtual/
   const domainDir = type === 'mirror'
     ? join(storageRoot, "mirror", manifest.domain, "virtual")

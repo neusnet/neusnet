@@ -14,7 +14,7 @@ describe("Delta Sync: Partial Domain Mirroring", () => {
 
   const MIKU_PRIV = "fcd1b7a992012bc9ba0c444bb68f7114e46f15c1ac045864943a8f2564b9523d";
   const MIKU_PUB = "8ef05a8faa2b74020bbe744a72c0d982733422491849272696d46def034941ad";
-  const MIKU_DOMAIN = "miku.com";
+  const MIKU_DOMAIN = "miku.voc";
 
   let mikuServer: any;
 

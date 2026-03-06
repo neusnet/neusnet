@@ -4,7 +4,7 @@
 If your IDE (VS Code, Cursor) or the TypeScript Language Server (`tsserver`) consumes massive amounts of RAM (e.g., > 4GB), it is likely due to the **Docker Volume Mounts** in this project.
 
 ### Why it Happens
-In `docker-compose.yml`, local directories are mounted into the container to persist Neusnet's content-addressable storage (CAS)8: - `./docker/volumes/miku.com/storage` -> `/app/storage`
+In `docker-compose.yml`, local directories are mounted into the container to persist Neusnet's content-addressable storage (CAS)8: - `./docker/volumes/miku.voc/storage` -> `/app/storage`
 
 As the protocol mirrors data, it writes **thousands of sharded files** (potentially gigabytes) directly into the local `./docker` folder.
 
