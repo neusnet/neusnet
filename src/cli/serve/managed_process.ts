@@ -38,7 +38,7 @@ export class ManagedProcess {
       if (this.isShuttingDown) return;
 
       if (code !== 0 && code !== null) {
-        console.error(`\x1b[31m❌ ${this.name} crashed with code ${code}\x1b[0m`);
+        this.log.error(`\x1b[31m❌ ${this.name} crashed with code ${code}\x1b[0m`);
         this.handleCrash();
       }
     });
@@ -48,10 +48,10 @@ export class ManagedProcess {
     if (this.restartCount < this.maxRestarts) {
       this.restartCount++;
       const delay = Math.min(1000 * Math.pow(2, this.restartCount), 10000);
-      console.log(`\x1b[33m[Watchdog] Restarting ${this.name} in ${delay}ms... (Attempt ${this.restartCount}/${this.maxRestarts})\x1b[0m`);
+      this.log.error(`\x1b[33m[Watchdog] Restarting ${this.name} in ${delay}ms... (Attempt ${this.restartCount}/${this.maxRestarts})\x1b[0m`);
       setTimeout(() => this.start(), delay);
     } else {
-      console.error(`\x1b[31m[Watchdog] ${this.name} failed too many times.\x1b[0m`);
+      this.log.error(`\x1b[31m[Watchdog] ${this.name} failed too many times.\x1b[0m`);
       process.exit(1);
     }
   }
