@@ -50,12 +50,18 @@ docker exec miku.voc neus init --domain miku.voc
 docker exec miku.voc neus id
 ```
 
-### 3. Run the Drama Scripts
-You can manually trigger the scenarios:
-*   **Mirror Miku to Kaito**: `docker exec kaito.voc neus mirror miku.voc --peer miku:22123 --key <MIKU_KEY>`
-*   **Mirror from the Mirror (Len)**: `docker exec len.voc neus mirror miku.voc --peer kaito:22123 --key <MIKU_KEY>`
-...
+### 4. Performing the Drama (Automated)
+Instead of running commands manually, you can execute the master script which orchestrates all three scenarios with color-coded logging:
+```bash
+# From the project root
+./docker/perform_drama.sh
+```
+This script will:
+1. **Scenario 1**: Prove the trust chain with Miku's lyrics.
+2. **Scenario 2**: Catch Luka sabotaging Miku's mirrored manifest.
+3. **Scenario 3**: Mirror Teto's "substantial" 500MB baguette payload to Gumi.
 
+---
 
 ## 🛠️ Useful Commands
 
