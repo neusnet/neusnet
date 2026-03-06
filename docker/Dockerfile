@@ -17,9 +17,16 @@ RUN ln -s /app/src/cli/index.ts /usr/local/bin/neus
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
-# 4. Expose the Protocol Node (22123) and Gateway (23221) ports
+# 4. Ensure the non-root 'bun' user owns the app directory
+# This prevents 'protected' files in volumes
+RUN chown -R bun:bun /app
+
+# 5. Expose ports
 EXPOSE 22123
 EXPOSE 23221
 
-# Default command (can be overridden in docker-compose)
+# Default user
+USER bun
+
+# Default command
 CMD ["neus", "serve"]
