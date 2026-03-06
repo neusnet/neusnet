@@ -2,6 +2,7 @@ import { existsSync, readFileSync, lstatSync } from "fs";
 import { homedir } from "os";
 import { dirname, join } from "path";
 import { Logger } from "./logger";
+import type { SystemError } from "../types";
 
 const log = new Logger("config");
 
@@ -128,7 +129,8 @@ function loadEnvFile(path: string): void {
         process.env[key] = (key === "NEUS_STORAGE" || key === "NEUS_LOG_PATH") ? expandTilde(value) : value;
       }
     }
-  } catch (error: any) {
+  } catch (err: unknown) {
+    const error = err as SystemError;
     if (error.code === "EACCES") {
       log.error(`Permission denied: Cannot read configuration file at ${path}`);
     } else {
