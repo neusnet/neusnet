@@ -29,7 +29,7 @@ services:
       resources:
         limits:
           cpus: '1.0'
-          memory: 500M
+          memory: 512M
         reservations:
           memory: 128M
 
@@ -40,13 +40,10 @@ services:
       dockerfile: docker/Dockerfile
     container_name: kaito.voc
     hostname: kaito.voc
-    # Isolation: Kaito has his own separate local "disk"
     volumes:
       - ./volumes/kaito.voc/storage:/app/storage
       - ./volumes/kaito.voc/logs:/app/logs
-      # live reload
       - ../src:/app/src
-      # config
       - ./volumes/kaito.voc/etc:/etc/neus
     command: ["neus", "dev", "--host", "0.0.0.0"]
     entrypoint: ["entrypoint.sh"]
@@ -56,19 +53,192 @@ services:
       - TERM_COLOR=\e[94m # Bright Blue
     depends_on:
       - miku
-    # Keep Kaito active to allow exec access
     stdin_open: true
     tty: true
     ports:
-      - "22124:22123" # Protocol Port (mirrored)
-      - "24221:24221" # Gateway Interface (mirrored)
+      - "22124:22123"
+      - "24221:23221"
     networks:
       - neusnet
     deploy:
       resources:
         limits:
           cpus: '1.0'
-          memory: 500M
+          memory: 512M
+        reservations:
+          memory: 128M
+
+  # Machine 3: The Naive Peer (Len) - Tries to mirror from Kaito
+  len:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: len.voc
+    hostname: len.voc
+    volumes:
+      - ./volumes/len.voc/storage:/app/storage
+      - ./volumes/len.voc/logs:/app/logs
+      - ../src:/app/src
+      - ./volumes/len.voc/etc:/etc/neus
+    command: ["neus", "dev", "--host", "0.0.0.0"]
+    entrypoint: ["entrypoint.sh"]
+    environment:
+      - NODE_ENV=development
+      - NEUS_DOMAIN=len.voc
+      - TERM_COLOR=\e[93m # Yellow
+    depends_on:
+      - kaito
+    stdin_open: true
+    tty: true
+    ports:
+      - "22125:22123"
+      - "25221:23221"
+    networks:
+      - neusnet
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          memory: 128M
+
+  # Machine 4: The Malicious Mirror (Luka) - Mirrors from Miku, but tampered
+  luka:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: luka.voc
+    hostname: luka.voc
+    volumes:
+      - ./volumes/luka.voc/storage:/app/storage
+      - ./volumes/luka.voc/logs:/app/logs
+      - ../src:/app/src
+      - ./volumes/luka.voc/etc:/etc/neus
+    command: ["neus", "dev", "--host", "0.0.0.0"]
+    entrypoint: ["entrypoint.sh"]
+    environment:
+      - NODE_ENV=development
+      - NEUS_DOMAIN=luka.voc
+      - TERM_COLOR=\e[95m # Pink
+    depends_on:
+      - miku
+    stdin_open: true
+    tty: true
+    ports:
+      - "22126:22123"
+      - "26221:23221"
+    networks:
+      - neusnet
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          memory: 128M
+
+  # Machine 5: The Victim Peer (Rin) - Tries to mirror from Luka (and fails)
+  rin:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: rin.voc
+    hostname: rin.voc
+    volumes:
+      - ./volumes/rin.voc/storage:/app/storage
+      - ./volumes/rin.voc/logs:/app/logs
+      - ../src:/app/src
+      - ./volumes/rin.voc/etc:/etc/neus
+    command: ["neus", "dev", "--host", "0.0.0.0"]
+    entrypoint: ["entrypoint.sh"]
+    environment:
+      - NODE_ENV=development
+      - NEUS_DOMAIN=rin.voc
+      - TERM_COLOR=\e[38;5;208m # Orange
+    depends_on:
+      - luka
+    stdin_open: true
+    tty: true
+    ports:
+      - "22127:22123"
+      - "27221:23221"
+    networks:
+      - neusnet
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          memory: 128M
+
+  # Machine 6: Large Source (Teto) - Contains immense blobs
+  teto:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: teto.voc
+    hostname: teto.voc
+    volumes:
+      - ./volumes/teto.voc/storage:/app/storage
+      - ./volumes/teto.voc/source:/app/source
+      - ./volumes/teto.voc/logs:/app/logs
+      - ../src:/app/src
+      - ./volumes/teto.voc/etc:/etc/neus
+    command: ["neus", "dev", "--host", "0.0.0.0"]
+    entrypoint: ["entrypoint.sh"]
+    environment:
+      - NODE_ENV=development
+      - NEUS_DOMAIN=teto.voc
+      - TERM_COLOR=\e[31m # Red
+    stdin_open: true
+    tty: true
+    ports:
+      - "22128:22123"
+      - "28221:23221"
+    networks:
+      - neusnet
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          memory: 128M
+
+  # Machine 7: Memory Throttling Peer (Gumi) - Mirrors from Teto
+  gumi:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: gumi.voc
+    hostname: gumi.voc
+    volumes:
+      - ./volumes/gumi.voc/storage:/app/storage
+      - ./volumes/gumi.voc/logs:/app/logs
+      - ../src:/app/src
+      - ./volumes/gumi.voc/etc:/etc/neus
+    command: ["neus", "dev", "--host", "0.0.0.0"]
+    entrypoint: ["entrypoint.sh"]
+    environment:
+      - NODE_ENV=development
+      - NEUS_DOMAIN=gumi.voc
+      - TERM_COLOR=\e[32m # Green
+    depends_on:
+      - teto
+    stdin_open: true
+    tty: true
+    ports:
+      - "22129:22123"
+      - "29221:23221"
+    networks:
+      - neusnet
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
         reservations:
           memory: 128M
 
