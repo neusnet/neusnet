@@ -41,3 +41,16 @@ export interface UnpublishProgressEvent {
   indent: string;
   isLast: boolean;
 }
+
+/**
+ * Structured messages exchanged between the Orchestrator and Node/Gateway.
+ */
+export type IPCMessage =
+  | { type: "ready" }
+  | { type: "log"; payload: string }
+  | { type: "status"; payload: {
+      uptime: number;
+      memory: number;
+      files: number;
+      buckets: number;
+    }};
