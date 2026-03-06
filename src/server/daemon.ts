@@ -5,7 +5,7 @@ import { getMemoryLimit } from "../core/config";
 import { Logger } from "../core/logger";
 import { getPoolPath } from "../core/storage";
 import { loadSubscriptions } from "../core/subscription";
-import type { Manifest, ServerContext } from "../types";
+import type { Manifest, ServerContext, SystemError } from "../types";
 import { handleGatewayRequest } from "./gateway";
 import { handleProtocolRequest } from "./protocol";
 import { render404 } from "./templates/404.template";
@@ -56,11 +56,12 @@ export async function startNode(
         return new Response("Not found", { status: 404 });
       }
     });
-  } catch (err: any) {
-    if (err.code === "EADDRINUSE") {
+  } catch (err: unknown) {
+    const error = err as SystemError;
+    if (error.code === "EADDRINUSE") {
       throw new Error(`Port ${port} is already in use by another process. Ensure no other Neusnet node is running.`);
     }
-    throw err;
+    throw error;
   }
 }
 
@@ -105,11 +106,12 @@ export async function startGateway(
         });
       }
     });
-  } catch (err: any) {
-    if (err.code === "EADDRINUSE") {
+  } catch (err: unknown) {
+    const error = err as SystemError;
+    if (error.code === "EADDRINUSE") {
       throw new Error(`Port ${port} (Gateway) is already in use. Try a different port using the --port flag.`);
     }
-    throw err;
+    throw error;
   }
 }
 
