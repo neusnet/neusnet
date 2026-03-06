@@ -9,6 +9,7 @@ services:
     volumes:
       - ./volumes/miku.voc/storage:/app/storage
       - ./volumes/miku.voc/source:/app/source
+      - ./volumes/miku.voc/logs:/app/logs
       # live reload
       - ../src:/app/src
       # config
@@ -42,6 +43,7 @@ services:
     # Isolation: Kaito has his own separate local "disk"
     volumes:
       - ./volumes/kaito.voc/storage:/app/storage
+      - ./volumes/kaito.voc/logs:/app/logs
       # live reload
       - ../src:/app/src
       # config
