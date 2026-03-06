@@ -1,9 +1,13 @@
 import { spawn, type ChildProcess } from "child_process";
+import { Logger } from "../../core/logger";
+import type { IPCMessage } from "../../types";
 
 /**
  * Manages a child process with automatic restart capabilities.
  */
 export class ManagedProcess {
+  private log: Logger;
+
   private proc: ChildProcess | null = null;
   private restartCount = 0;
   private maxRestarts = 5;
@@ -13,14 +17,22 @@ export class ManagedProcess {
     private name: string,
     private args: string[],
     private envPrefix: string
-  ) { }
+  ) {
+    // Standardized scope for the watchdog
+    this.log = new Logger(`watchdog:${name.toLowerCase().replace(/\s+/g, "-")}`);
+  }
 
   start() {
     const proc = spawn("bun", this.args, {
-      stdio: "inherit",
+      // 0: stdin, 1: stdout, 2: stderr, 3: ipc
+      stdio: ["inherit", "inherit", "inherit", "ipc"],
       env: { ...process.env, NEUS_LOG_PREFIX: this.envPrefix }
     });
     this.proc = proc;
+
+    proc.on("message", (message: IPCMessage) => {
+      this.handleMessage(message);
+    });
 
     proc.on("exit", (code: number | null) => {
       if (this.isShuttingDown) return;
@@ -41,6 +53,24 @@ export class ManagedProcess {
     } else {
       console.error(`\x1b[31m[Watchdog] ${this.name} failed too many times.\x1b[0m`);
       process.exit(1);
+    }
+  }
+
+  private handleMessage(message: IPCMessage) {
+    switch (message.type) {
+      case "ready":
+        this.log.info(`✅ ${this.name} reported READY via IPC`);
+        break;
+      case "status":
+        const { uptime, buckets, files } = message.payload;
+        // Log a status summary every 60 seconds of uptime
+        if (Math.floor(uptime) % 60 === 0 && Math.floor(uptime) > 0) {
+          this.log.info(`📊 ${this.name} Stats: ${buckets} buckets, ${files} files (Uptime: ${Math.floor(uptime)}s)`);
+        }
+        break;
+      case "log":
+        this.log.info(`${this.envPrefix}${message.payload}`);
+        break;
     }
   }
 
