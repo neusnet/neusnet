@@ -4,20 +4,20 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
-    container_name: miku.com
-    hostname: miku.com
+    container_name: miku.voc
+    hostname: miku.voc
     volumes:
-      - ./volumes/miku.com/storage:/app/storage
-      - ./volumes/miku.com/source:/app/source
+      - ./volumes/miku.voc/storage:/app/storage
+      - ./volumes/miku.voc/source:/app/source
       # live reload
       - ../src:/app/src
       # config
-      - ./volumes/miku.com/etc:/etc/neus
+      - ./volumes/miku.voc/etc:/etc/neus
     command: ["neus", "dev", "--host", "0.0.0.0"]
     entrypoint: ["entrypoint.sh"]
     environment:
       - NODE_ENV=development
-      - NEUS_DOMAIN=miku.com
+      - NEUS_DOMAIN=miku.voc
       - TERM_COLOR=\e[36m # Cyan/Teal
     ports:
       - "22123:22123" # Protocol Port
@@ -37,20 +37,20 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
-    container_name: kaito.com
-    hostname: kaito.com
+    container_name: kaito.voc
+    hostname: kaito.voc
     # Isolation: Kaito has his own separate local "disk"
     volumes:
-      - ./volumes/kaito.com/storage:/app/storage
+      - ./volumes/kaito.voc/storage:/app/storage
       # live reload
       - ../src:/app/src
       # config
-      - ./volumes/kaito.com/etc:/etc/neus
+      - ./volumes/kaito.voc/etc:/etc/neus
     command: ["neus", "dev", "--host", "0.0.0.0"]
     entrypoint: ["entrypoint.sh"]
     environment:
       - NODE_ENV=development
-      - NEUS_DOMAIN=kaito.com
+      - NEUS_DOMAIN=kaito.voc
       - TERM_COLOR=\e[94m # Bright Blue
     depends_on:
       - miku

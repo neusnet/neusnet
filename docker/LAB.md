@@ -4,8 +4,8 @@ This directory contains the orchestration files to simulate a multi-node Neusnet
 
 ## 🏗️ Architecture
 
-- **Miku (miku.com)**: The source node. It runs the Neusnet daemon (`neus serve`) and manages its own independent storage volume.
-- **Kaito (kaito.com)**: The mirror node. It starts as an empty node and connects to Miku over the internal Docker network (`neusnet`) to synchronize data.
+- **Miku (miku.voc)**: The source node. It runs the Neusnet daemon (`neus serve`) and manages its own independent storage volume.
+- **Kaito (kaito.voc)**: The mirror node. It starts as an empty node and connects to Miku over the internal Docker network (`neusnet`) to synchronize data.
 
 ## 🚀 Quick Start
 
@@ -20,33 +20,33 @@ docker-compose up -d --build
 Miku needs an identity and some content to share.
 ```bash
 # Initialize identity
-docker exec -it miku.com neus init --domain miku.com
+docker exec -it miku.voc neus init --domain miku.voc
 
 # Create sample content
-docker exec -it miku.com sh -c "mkdir -p /app/source && echo '<h1>Miku Protocol Node</h1>' > /app/source/index.html"
+docker exec -it miku.voc sh -c "mkdir -p /app/source && echo '<h1>Miku Protocol Node</h1>' > /app/source/index.html"
 
 # Publish the content to the literal domain root
-docker exec -it miku.com neus publish /app/source --bucket site --root
+docker exec -it miku.voc neus publish /app/source --bucket site --root
 ```
 
 ### 3. Get Miku's Public Key
 Kaito needs Miku's public key to verify the manifest signature.
 ```bash
-docker exec -it miku.com neus id
+docker exec -it miku.voc neus id
 ```
 *Note: Copy the `Public Key (Hex)` output.*
 
 ### 4. Mirror from Kaito (Mirror)
 Tell Kaito to mirror Miku's domain using her container name as the peer.
 ```bash
-docker exec -it kaito.com neus mirror miku.com --peer miku:22123 --key <MIKU_PUBLIC_KEY_HEX>
+docker exec -it kaito.voc neus mirror miku.voc --peer miku:22123 --key <MIKU_PUBLIC_KEY_HEX>
 ```
 
 ### 5. Verify the Result
 Check Kaito's virtual filesystem to confirm the files were successfully synchronized and projected.
 ```bash
-docker exec -it kaito.com ls -R /app/storage/mirror/miku.com/virtual/
-docker exec -it kaito.com cat /app/storage/mirror/miku.com/virtual/index.html
+docker exec -it kaito.voc ls -R /app/storage/mirror/miku.voc/virtual/
+docker exec -it kaito.voc cat /app/storage/mirror/miku.voc/virtual/index.html
 ```
 
 ## 🛠️ Useful Commands
@@ -55,7 +55,7 @@ docker exec -it kaito.com cat /app/storage/mirror/miku.com/virtual/index.html
 | :--- | :--- |
 | View Logs | `docker-compose logs -f` |
 | Reset Lab (Wipe Volumes) | `docker-compose down -v` |
-| Shell into Kaito | `docker exec -it kaito.com sh` |
+| Shell into Kaito | `docker exec -it kaito.voc sh` |
 | Check Miku's Dashboard | Open `http://localhost:3000` in your browser |
 
 ## 🧪 Thesis Implications
