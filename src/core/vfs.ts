@@ -159,10 +159,10 @@ async function buildVfsNode(
           const { link, symlink: winSymlink } = await import("fs/promises");
           try {
             await link(targetPath, finalEntryPath);
-          } catch (err: any) {
+          } catch (err: unknown) {
             try {
               await winSymlink(targetPath, finalEntryPath, "file");
-            } catch (symErr: any) { }
+            } catch (symErr: unknown) { }
           }
         } else {
           const { symlink: nixSymlink, unlink } = await import("fs/promises");
