@@ -221,7 +221,7 @@ export async function startDaemon(
     log.info(`🌐 Web Gateway active on port ${port}`);
   }
 
-  // 3. LAN Discovery (mDNS)
+  // 5. LAN Discovery (mDNS)
   if ((mode === "both" || mode === "node") && withDiscovery && context.domain) {
     const { advertiseNode } = await import("../core/network");
     advertiseNode(context.domain, nodePort);
@@ -229,6 +229,23 @@ export async function startDaemon(
 
   log.info(`🌌 Neusnet Lifecycle [Mode: ${mode.toUpperCase()}] started.`);
   log.info(`📂 Storage root: ${storageRoot}`);
+
+  // 6. IPC Heartbeat
+  if (process.send) {
+    process.send({ type: "ready" });
+
+    setInterval(() => {
+      process.send!({
+        type: "status",
+        payload: {
+          uptime: process.uptime(),
+          memory: process.memoryUsage().heapUsed,
+          files: context.fileCount,
+          buckets: context.bucketCount
+        }
+      });
+    }, 5000); // 5-second heartbeats
+  }
 }
 
 /**
