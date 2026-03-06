@@ -12,6 +12,7 @@ export class ManagedProcess {
   private restartCount = 0;
   private maxRestarts = 5;
   private isShuttingDown = false;
+  private lastLoggedUptime = -1;
 
   constructor(
     private name: string,
@@ -61,13 +62,17 @@ export class ManagedProcess {
       case "ready":
         this.log.info(`✅ ${this.name} reported READY via IPC`);
         break;
-      case "status":
+      case "status": {
         const { uptime, buckets, files } = message.payload;
-        // Log a status summary every 60 seconds of uptime
-        if (Math.floor(uptime) % 60 === 0 && Math.floor(uptime) > 0) {
-          this.log.info(`📊 ${this.name} Stats: ${buckets} buckets, ${files} files (Uptime: ${Math.floor(uptime)}s)`);
+        const roundedUptime = Math.floor(uptime);
+
+        // Log a status summary every 600 seconds (10 minutes) of uptime
+        if (roundedUptime % 600 === 0 && roundedUptime > 0 && roundedUptime !== this.lastLoggedUptime) {
+          this.lastLoggedUptime = roundedUptime;
+          this.log.info(`📊 ${this.name} Stats: ${buckets} buckets, ${files} files (Uptime: ${roundedUptime}s)`);
         }
         break;
+      }
       case "log":
         this.log.info(`${this.envPrefix}${message.payload}`);
         break;
