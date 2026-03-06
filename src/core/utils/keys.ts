@@ -1,5 +1,8 @@
 import { join } from "path";
 import type { KeyOptions } from "../../types";
+import { Logger } from "../logger";
+
+const log = new Logger('keys');
 
 /**
  * Resolves the private key from the options or environment variables.
@@ -12,14 +15,14 @@ export async function resolvePrivateKey(options: KeyOptions): Promise<Uint8Array
   let privateKeyStr = options.key;
 
   if (privateKeyStr) {
-    console.log(`🛡️  Using private key from CLI flag.`);
+    log.info(`🛡️  Using private key from CLI flag.`);
   }
 
   if (!privateKeyStr) {
     const localKeyPath = join(options.storageRoot, "identity.key");
     const localKeyFile = Bun.file(localKeyPath);
     if (await localKeyFile.exists()) {
-      console.log(`🛡️  Using identity key from: ${localKeyPath}`);
+      log.info(`🛡️  Using identity key from: ${localKeyPath}`);
       privateKeyStr = (await localKeyFile.text()).trim();
     }
   }
