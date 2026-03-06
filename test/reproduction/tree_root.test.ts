@@ -9,13 +9,13 @@ describe("Path Resolution Edge Cases", () => {
   });
 
   it("should parse neus://domain/ correctly", () => {
-    const { virtualPath } = parseProtocolUri("neus://alice.com/");
+    const { virtualPath } = parseProtocolUri("neus://miku.com/");
     expect(virtualPath).toBe("/");
     expect(normalizePath(virtualPath)).toBe("");
   });
 
   it("should parse neus://domain correctly", () => {
-    const { virtualPath } = parseProtocolUri("neus://alice.com");
+    const { virtualPath } = parseProtocolUri("neus://miku.com");
     expect(virtualPath).toBe("/");
     expect(normalizePath(virtualPath)).toBe("");
   });
