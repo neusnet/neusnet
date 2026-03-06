@@ -2,52 +2,60 @@
 
 This directory contains the orchestration files to simulate a multi-node Neusnet network. This setup is designed to provide **network and filesystem isolation**, proving the protocol's ability to mirror data between distinct machines.
 
+## 🎭 Vocaloid Drama (Protocol Test Scenarios)
+
+The Lab is structured as a series of "lore" scenarios that serve as the **Acid Test** for Neusnet's integrity, security, and performance.
+
+### 1. The Chain of Trust (Verifying Multi-hop Mirroring)
+*   **Miku (`miku.voc`)**: The **Safe Source**. Hosts original content.
+*   **Kaito (`kaito.voc`)**: The **Safe Mirror**. Perfectly synchronizes from Miku.
+*   **Len (`len.voc`)**: The **Naive Peer**. Wonders if he can trust a mirror. He mirrors `miku.voc` data *from Kaito*.
+    *   **Goal**: Prove signatures remain valid even when the data is served by a secondary mirror.
+
+### 2. The Poisoned Cache (Verifying Signature Integrity)
+*   **Luka (`luka.voc`)**: The **Malicious Mirror**. Her rivalry with Miku for the Diva spotlight leads her to maliciously tamper with `miku.voc` data mirrored on her node.
+*   **Rin (`rin.voc`)**: The **Victim Peer**. Tries to mirror Miku's data from Luka, unaware of the sabotage.
+    *   **Outcome**: The client detects the signature mismatch and aborts:
+      `Error: ☠️ Poisoned Manifest Detected`.
+    *   **Goal**: Prove the Merkle-DAG + Ed25519 system prevents Man-in-the-Middle attacks and Diva-rivalry sabotage.
+
+### 3. The Immense Echo (Verifying Memory Management)
+*   **Teto (`teto.voc`)**: The **Large Source**. Much like her favorite baguette variety and body figure, her data footprint is unexpectedly substantial. She hosts "Immense Blobs" (artificially inflated large files).
+*   **Gumi (`gumi.voc`)**: The **Throttled Peer**. Tasked with mirroring Teto's "heaviest" datasets.
+    *   **Goal**: Prove the client manages memory throttling and stream-processing without triggering an Out-Of-Memory (OOM) crash when handling Teto's oversized payloads.
+
+---
+
 ## 🏗️ Architecture
 
-- **Miku (miku.voc)**: The source node. It runs the Neusnet daemon (`neus serve`) and manages its own independent storage volume.
-- **Kaito (kaito.voc)**: The mirror node. It starts as an empty node and connects to Miku over the internal Docker network (`neusnet`) to synchronize data.
+- **Protocol Ports**: All nodes listen on `22123` internally.
+- **Gateway Ports**: All nodes listen on `23221` internally.
+- **Isolation**: Each node has a unique volume under `./volumes/<name>.voc/`.
+
+---
 
 ## 🚀 Quick Start
 
-### 1. Spin up the Lab
+### 1. Spin up the Swarm
 From the project root:
 ```bash
 cd docker
-docker-compose up -d --build
+docker compose up -d --build
 ```
 
-### 2. Initialize Miku (Source)
-Miku needs an identity and some content to share.
+### 2. Initialize the Source Identity
 ```bash
-# Initialize identity
-docker exec -it miku.voc neus init --domain miku.voc
-
-# Create sample content
-docker exec -it miku.voc sh -c "mkdir -p /app/source && echo '<h1>Miku Protocol Node</h1>' > /app/source/index.html"
-
-# Publish the content to the literal domain root
-docker exec -it miku.voc neus publish /app/source --bucket site --root
+docker exec miku.voc neus init --domain miku.voc
+# Note: Get the public key for later mirroring
+docker exec miku.voc neus id
 ```
 
-### 3. Get Miku's Public Key
-Kaito needs Miku's public key to verify the manifest signature.
-```bash
-docker exec -it miku.voc neus id
-```
-*Note: Copy the `Public Key (Hex)` output.*
+### 3. Run the Drama Scripts
+You can manually trigger the scenarios:
+*   **Mirror Miku to Kaito**: `docker exec kaito.voc neus mirror miku.voc --peer miku:22123 --key <MIKU_KEY>`
+*   **Mirror from the Mirror (Len)**: `docker exec len.voc neus mirror miku.voc --peer kaito:22123 --key <MIKU_KEY>`
+...
 
-### 4. Mirror from Kaito (Mirror)
-Tell Kaito to mirror Miku's domain using her container name as the peer.
-```bash
-docker exec -it kaito.voc neus mirror miku.voc --peer miku:22123 --key <MIKU_PUBLIC_KEY_HEX>
-```
-
-### 5. Verify the Result
-Check Kaito's virtual filesystem to confirm the files were successfully synchronized and projected.
-```bash
-docker exec -it kaito.voc ls -R /app/storage/mirror/miku.voc/virtual/
-docker exec -it kaito.voc cat /app/storage/mirror/miku.voc/virtual/index.html
-```
 
 ## 🛠️ Useful Commands
 
