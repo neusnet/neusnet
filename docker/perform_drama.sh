@@ -70,7 +70,7 @@ echo -e "${GREEN}✅ Scenario 2 Complete: Sabotage detected by Rin.${NC}"
 echo -e "\n${YELLOW}🎬 Scenario 3: The Immense Echo (Teto -> Gumi)${NC}"
 
 echo "3.1 Teto generates her 'substantial' payload (500MB for demo)..."
-# 5GB might be too slow for a script, 500MB is enough to prove the stream/memory management
+# Note for Thesis: Bumping this to 10000 (10GB) proves OOM-resilience since memory is limited to 512MB
 docker exec teto.voc dd if=/dev/urandom of=/app/source/massive_baguette.bin bs=1M count=500
 docker exec teto.voc neus publish /app/source --bucket heavy --root
 
@@ -83,6 +83,19 @@ echo -e "${GREEN}✅ Scenario 3 Complete: Gumi managed the baguette payloads.${N
 # CLEANUP: Wiping the Stage
 # ---------------------------------------------------------
 echo -e "\n${BLUE}🧹 Step 4: Wiping the Stage (Cleanup)...${NC}"
+echo "Unsubscribing mirrors..."
+docker exec miku.voc neus unmirror miku.voc > /dev/null 2>&1
+docker exec kaito.voc neus unmirror miku.voc > /dev/null 2>&1
+docker exec len.voc neus unmirror miku.voc > /dev/null 2>&1
+docker exec luka.voc neus unmirror miku.voc > /dev/null 2>&1
+docker exec rin.voc neus unmirror miku.voc > /dev/null 2>&1
+docker exec teto.voc neus unmirror teto.voc > /dev/null 2>&1
+docker exec gumi.voc neus unmirror teto.voc > /dev/null 2>&1
+
+echo "Unpublishing sources..."
+docker exec miku.voc neus unpublish / > /dev/null 2>&1
+docker exec teto.voc neus unpublish / > /dev/null 2>&1
+
 echo "Removing lyrics from Miku..."
 docker exec miku.voc rm /app/source/world-is-mine-lyrics.txt
 
@@ -90,6 +103,7 @@ echo "Removing baguette payloads from Teto..."
 docker exec teto.voc rm /app/source/massive_baguette.bin
 
 echo "Clearing mirrored pools on peers (Kaito, Len, Luka, Rin, Gumi)..."
+docker exec miku.voc rm -rf /app/storage/mirror/
 docker exec kaito.voc rm -rf /app/storage/mirror/
 docker exec len.voc rm -rf /app/storage/mirror/
 docker exec luka.voc rm -rf /app/storage/mirror/
@@ -97,6 +111,7 @@ docker exec rin.voc rm -rf /app/storage/mirror/
 docker exec teto.voc rm -rf /app/storage/mirror/
 docker exec gumi.voc rm -rf /app/storage/mirror/
 
+docker exec miku.voc rm -rf /app/storage/pool/
 docker exec kaito.voc rm -rf /app/storage/pool/
 docker exec len.voc rm -rf /app/storage/pool/
 docker exec luka.voc rm -rf /app/storage/pool/
@@ -104,12 +119,6 @@ docker exec rin.voc rm -rf /app/storage/pool/
 docker exec teto.voc rm -rf /app/storage/pool/
 docker exec gumi.voc rm -rf /app/storage/pool/
 
-docker exec kaito.voc rm -rf /app/source/
-docker exec len.voc rm -rf /app/source/
-docker exec luka.voc rm -rf /app/source/
-docker exec rin.voc rm -rf /app/source/
-docker exec teto.voc rm -rf /app/source/
-docker exec gumi.voc rm -rf /app/source/
 
 echo -e "${GREEN}✅ Cleanup Complete: Disk space reclaimed.${NC}"
 
