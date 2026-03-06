@@ -188,7 +188,7 @@ export async function syncBucket(
   // 1. Resolve starting hash (Bucket Root or Sub-Path)
   let startHash = bucket.index_hash;
   if (options.targetPath) {
-    log.info(`  🧭 Navigating to: ${options.targetPath}`);
+    log.info(`🧭 Navigating to: ${options.targetPath}`);
     startHash = await resolvePathToHash(bucket.index_hash, options.targetPath, remoteUrl, storageRoot);
   }
 
@@ -233,7 +233,7 @@ export async function syncBucket(
         // If the server publishes a new version of a file, the blob hash changes
         // and the file will be downloaded otherwise it will be skipped
         if (!existsSync(entryPath)) {
-          log.info(`  ▲ Syncing: ${entry.name}`);
+          log.info(`▲ Syncing: ${entry.name}`);
           await downloadBlob(entryHash, remoteUrl, storageRoot);
           stats.synced++;
         }
