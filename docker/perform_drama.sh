@@ -11,6 +11,14 @@ NC='\033[0m' # No Color
 echo -e "${CYAN}🎭 Neusnet: The Vocaloid Swarm Drama Script${NC}"
 echo "=========================================="
 
+# 0. Initialize Swarm
+echo -e "\n${BLUE}Step 0: Initializing Vocaloid Identities...${NC}"
+for node in miku.voc kaito.voc len.voc teto.voc rin.voc luka.voc gumi.voc; do
+  echo "Initializing $node..."
+  # Use --force or similar if neus init supports it to avoid interactive prompts
+  docker exec $node neus init --domain $node > /dev/null 2>&1
+done
+
 # 1. Fetch Identities
 echo -e "\n${BLUE}Step 1: Synchronizing Identities...${NC}"
 MIKU_KEY=$(docker exec miku.voc neus id | grep "Public Key:" | awk '{print $4}')
