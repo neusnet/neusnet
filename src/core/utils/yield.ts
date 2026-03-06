@@ -18,9 +18,17 @@ import { getMemoryLimit } from "../config";
  * blocking synchronous GC to ensure O(1) memory safety is maintained.
  */
 export async function pressureRelief(): Promise<void> {
-  // Puts task at the end of the event loop queue, allowing other tasks to run
-  // This is important for long running tasks that would otherwise block the event loop
-  await new Promise(resolve => setTimeout(resolve, 0));
+  /**
+   * YIELD STRATEGY:
+   * 1. Scheduler.yield(): Modern approach for yielding control back to the event loop.
+   * 2. setTimeout(0): Macrotask fallback. Ensures I/O fairness and prevents event loop
+   *    starvation for networking/TCP stack during heavy Merkle-DAG construction.
+   */
+  if (typeof scheduler !== 'undefined') {
+    await scheduler.yield();
+  } else {
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
 
   // Check memory pressure
   const limit = getMemoryLimit();
