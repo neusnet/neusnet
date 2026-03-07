@@ -42,6 +42,20 @@ While this model is robust, it creates specific behaviors during frequent update
 | **Network Sync** | The entire file must be re-propagated to edge servers. | High Bandwidth Usage during the sync phase of a new version. |
 | **Deduplication** | Identical files with different names are stored twice. | Redundancy exists unless a global hash-to-path index is used. |
 
+ ---
+
+## 4. The Middle Ground: Client-Side Orchestration
+
+One of the most powerful justifications for atomic storage is that "Chunking" can always be added as a layer **on top** of Neusnet without complicating the core protocol.
+
+### The "Unix Philosophy" of Data
+If Neusnet handles the Distribution and Federation of atomic blobs perfectly, it doesn't need to understand the internal structure of those blobs. By pushing the "chunking" logic to the client-side or a separate utility, the core protocol remains clean, fast, and remarkably stable. A user could split a 10GB database into 100MB atomic blobs themselves before pushing to Neusnet. Neusnet sees 100 stable, independent blobs; it doesn't need to know they are related.
+
+### Why this is an Architectural "Win":
+- **Protocol Agnosticism**: Neusnet becomes a "dumb pipe" for smart data. Whether it's a 10MB image or a 100MB chunk of a massive SQL dump, the daemon treats them with the same priority and validation logic.
+- **Encryption at the Edge**: If the user chunks the file locally before publishing, they can also encrypt those chunks locally. Neusnet mirrors the encrypted blobs (**"Blind Mirroring"**), and the federation remains zero-knowledge.
+- **Parallelism for Free**: If a client splits a 1GB file into 10 chunks, it can push those 10 chunks to 10 different Neusnet nodes simultaneously. The protocol doesn't need a "multi-part upload" feature because every chunk is just a standard, independent blob.
+
 ---
 
 ## Design Philosophy
