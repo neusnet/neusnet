@@ -1,12 +1,28 @@
-# Neusnet
+<p align="center">
+  <img src="resources/img/neusnet-logo.png" width="400" alt="Neusnet Logo"><br>
+  <small><i>Note: The figure represents an 18th-century British Royal Navy Captain.</i></small>
+</p>
 
-**The Domain-Anchored Content Distribution Protocol**
+<h1 align="center">Neusnet</h1>
 
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Status: In Development](https://img.shields.io/badge/Status-In%20Development-orange.svg)]()
-[![Version: 1.0.0-alpha](https://img.shields.io/badge/Version-1.0.0--alpha-blue.svg)]()
+<p align="center">
+  <center><blockquote><i>"The world is hers, but she can share it with you."</i></blockquote></center>
+</p>
 
-> *Officially pronounced "neus" (like "news") — because information is meant to be shared, not gatekept.*
+<p align="center">
+  <strong>The Domain-Anchored Content Distribution Protocol</strong>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License">
+  <img src="https://img.shields.io/badge/Status-In_Development-orange.svg" alt="Status">
+  <img src="https://img.shields.io/badge/Version-1.0.0--alpha-blue.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Default_Port-22123-77dddd" alt="Default Port">
+</p>
+
+---
+
+*Officially pronounced "neus" (like "news") — because information is meant to be shared, not gatekept.*
 
 ---
 
@@ -340,3 +356,26 @@ Inspired by:
 ---
 
 **Neusnet: the preservation of knowledge is everyone's responsibility.**
+
+---
+
+## ⚓ Symbolism and Design Philosophy
+
+The Neusnet logo is not merely decorative; it is a visual representation of the protocol's architecture and the ethos of a modern, federated internet.
+
+### The Hero Pose: Triumph over the Dangers of the Sea
+The Captain’s triumphant stance represents the protocol's ability to successfully navigate the "dangerous seas" of the modern web — characterized by link rot, centralized gatekeeping, and data volatility. It signifies the safe traversal of precious cargo (archived data) through a "dangerous" network.
+
+### A New Era of Leadership: The Woman of Neusnet
+Choosing a woman as the figurehead represents a departure from the old guard of the internet. She symbolizes a new era of leadership and a new protocol designed for a decentralized, inclusive, and modern internet landscape. This aligns with the project's guiding slogan: *"The world is hers, but she can share it with you."*
+
+### The Royal Navy Captain: A Symbol of Authority
+The choice of a Royal Navy Captain is a deliberate nod to authority and trust. In the Neusnet protocol, this represents the trusted domains that serve as the anchor for identity and content distribution. It reflects a disciplined, orderly approach to data stewardship.
+
+### The Ship: Neusnet as the Vessel
+The ship represents Neusnet itself—the technological vessel that carries information across the federation. It is the infrastructure designed to ensure that data remains afloat and accessible, regardless of the turbulent conditions of individual server nodes.
+
+### The Woman: The Spirit and Philosophy
+The figure is the living spirit of the protocol. She embodies the philosophy that information is a resource meant to be shared. Her presence ensures that the technical layers of the protocol (the "Ship") remain dedicated to the human goal of free and resilient information exchange.
+
+---
