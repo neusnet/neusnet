@@ -229,43 +229,21 @@ User-facing structure uses symlinks:
 # - Standard file browsers work transparently
 ```
 
-### Merkle Tree for Large Files
+### Atomic File Storage
 
-Files larger than 10MB are chunked and organized in a Merkle tree:
+Neusnet implements an **Atomic File (Full Copy)** storage model. Unlike systems that shard files into fixed-size chunks or calculate binary deltas, Neusnet stores every file as a complete, distinct blob in the Content Pool.
 
-```
-                    Root Hash
-                   /          \
-              Hash_AB        Hash_CD
-              /    \         /     \
-          Hash_A Hash_B  Hash_C  Hash_D
-            |      |       |       |
-         Chunk1 Chunk2  Chunk3  Chunk4
-```
+For a detailed explanation of the rationale, including security, resiliency, and archival benefits, see [Atomic File Storage](./atomic-file-storage.md).
 
-**Chunk Size:** 5MB (configurable, Phase 1 default)
 
-**Benefits:**
-- Parallel downloads from multiple peers
-- Resume interrupted transfers
-- Verify chunks incrementally (don't need entire file)
-- Efficient updates (only changed chunks need re-download)
+**Key Properties:**
+- **Deterministic GC**: Reference counting is simple and risk-free.
+- **Sequential I/O**: High-speed reads optimized for modern hardware.
+- **Human-Readable Recovery**: Data remains recoverable directly from disk in case of database loss.
+- **WORM Optimized**: Perfect for archival workloads (Write Once, Read Many).
 
-**Merkle Metadata Storage:**
 
-```json
-{
-  "file_hash": "sha256:abcdef...",
-  "file_size": 52428800,
-  "chunk_size": 5242880,
-  "chunks": [
-    {"hash": "sha256:chunk1...", "offset": 0, "size": 5242880},
-    {"hash": "sha256:chunk2...", "offset": 5242880, "size": 5242880},
-    ...
-  ],
-  "merkle_root": "sha256:root..."
-}
-```
+
 
 ---
 
