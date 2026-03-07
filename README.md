@@ -1,24 +1,18 @@
-<p align="center">
+<div align="center">
   <img src="resources/img/neusnet-logo.png" width="400" alt="Neusnet Logo"><br>
-  <small><i>Note: The figure represents an 18th-century British Royal Navy Captain.</i></small>
-</p>
+  <small><i>Note: The figure represents an 18th-century British Royal Navy Captain.</i></small><br><br>
 
-<h1 align="center">Neusnet</h1>
+  <h1>Neusnet</h1>
 
-<p align="center">
-  <center><blockquote><i>"The world is hers, but she can share it with you."</i></blockquote></center>
-</p>
+  <i>"The world is hers, but she can share it with you."</i><br>
 
-<p align="center">
-  <strong>The Domain-Anchored Content Distribution Protocol</strong>
-</p>
+  <strong>The Domain-Anchored Content Distribution Protocol</strong><br><br>
 
-<p align="center">
   <img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License">
   <img src="https://img.shields.io/badge/Status-In_Development-orange.svg" alt="Status">
   <img src="https://img.shields.io/badge/Version-1.0.0--alpha-blue.svg" alt="Version">
   <img src="https://img.shields.io/badge/Default_Port-22123-77dddd" alt="Default Port">
-</p>
+</div>
 
 ---
 
@@ -355,10 +349,6 @@ Inspired by:
 
 ---
 
-**Neusnet: the preservation of knowledge is everyone's responsibility.**
-
----
-
 ## ⚓ Symbolism and Design Philosophy
 
 The Neusnet logo is not merely decorative; it is a visual representation of the protocol's architecture and the ethos of a modern, federated internet.
@@ -379,3 +369,5 @@ The ship represents Neusnet itself—the technological vessel that carries infor
 The figure is the living spirit of the protocol. She embodies the philosophy that information is a resource meant to be shared. Her presence ensures that the technical layers of the protocol (the "Ship") remain dedicated to the human goal of free and resilient information exchange.
 
 ---
+
+**Neusnet: the preservation of knowledge is everyone's responsibility.**
