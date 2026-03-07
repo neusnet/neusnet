@@ -208,14 +208,14 @@ export function getStyles(): string {
             border-radius: 20px;
             font-weight: 800;
             transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
-            box-shadow: 0 10px 30px rgba(0, 255, 204, 0.2);
+            box-shadow: 0 5px 12px rgba(0, 255, 204, 0.15);
             text-transform: uppercase;
             letter-spacing: 0.1em;
             font-size: 0.9rem;
         }
         .btn:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 20px 40px rgba(0, 255, 204, 0.4);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 255, 204, 0.35);
             filter: brightness(1.1);
         }
 
