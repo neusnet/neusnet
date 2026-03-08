@@ -63,12 +63,27 @@ export async function unpublishAction(
     // Edge Case: Unpublishing the bucket root itself.
     console.log(`${dim}└── ${reset}${teal}📦 Removing entire bucket [${bucket.id}]${reset}`);
 
-    // Register the entire bucket index as an orphan candidate
-    await gc.registerCandidates([{
-      hash: bucket.index_hash,
-      name: `Bucket: ${bucket.id}`,
-      size: bucket.total_size
-    }]);
+    // Recursive walk of the entire bucket
+    const { collectOrphanCandidates } = await import("../../core/gc");
+    const allCandidates = await collectOrphanCandidates(
+      bucket.index_hash,
+      storageRoot,
+      bucket.path, // Use bucket path as starting virtual path
+      {
+        onProgress: (event) => {
+          const marker = event.isLast ? "└── " : "├── ";
+          const icon = event.type === "directory" ? "📁" : "📄";
+          const status = ` ${red}[pruned]${reset}`;
+          const color = event.type === "directory" ? teal : "";
+          const name = event.type === "directory" ? `${event.name}/` : event.name;
+          console.log(`${dim}${event.indent}${marker}${reset}${color}${icon} ${name}${reset}${status}`);
+        }
+      }
+    );
+
+    if (allCandidates.length > 0) {
+      await gc.registerCandidates(allCandidates);
+    }
 
     manifest.content.buckets = manifest.content.buckets.filter(b => b.id !== bucket.id);
   } else {
