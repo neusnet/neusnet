@@ -280,6 +280,24 @@ program
     await unmirrorAction(domain, storageRoot);
   });
 
+program
+  .command("gc")
+  .description("Clean orphaned blobs from the storage pool (Defaults to Audit mode)")
+  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
+  .option("--dry-run", "Strictly simulate reclamation without updating the ledger", false)
+  .option("--prune", "Physically delete orphans and clean empty shards", false)
+  .option("--allow-incomplete", "Allow pruning even if Merkle-DAG is incomplete (DANGEROUS)", false)
+  .addHelpText('after', `
+Example:
+  $ neus gc              # Audit: Find orphans and update orphans.json
+  $ neus gc --dry-run    # Dry Run: See potential gains without changing disk state
+  $ neus gc --prune      # Prune: Permanently delete orphaned data
+`)
+  .action(async (options) => {
+    const { gcAction } = await import("./gc/gc");
+    await gcAction(options);
+  });
+
 program.parseAsync(process.argv).catch((err) => {
   if (err instanceof Error) {
     console.error(`❌ Error: ${err.message}`);

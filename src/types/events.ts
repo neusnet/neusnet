@@ -54,3 +54,14 @@ export type IPCMessage =
       files: number;
       buckets: number;
     }};
+
+
+/**
+ * Result of a garbage collection run.
+ */
+export interface GCResult {
+  liveHashes: number;
+  orphansFound: number;
+  bytesReclaimable: number;
+  filesDeleted: number;
+}
