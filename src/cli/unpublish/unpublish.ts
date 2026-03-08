@@ -117,19 +117,13 @@ export async function unpublishAction(
       await gc.registerCandidates(result.candidates);
     }
 
-    if (result.hash === null) {
-      // Index became empty, remove bucket
-      console.log(`${dim}└── ${reset}${teal}📦 Bucket [${bucket.id}] became empty, removing.${reset}`);
-      manifest.content.buckets = manifest.content.buckets.filter(b => b.id !== bucket.id);
-    } else {
-      // Update bucket pointer
-      const bInManifest = manifest.content.buckets.find(b => b.id === bucket.id);
-      if (bInManifest) {
-        bInManifest.index_hash = result.hash;
-        bInManifest.total_size = result.size;
-        bInManifest.file_count = result.count;
-        bInManifest.updated = new Date().toISOString();
-      }
+    // Update bucket pointer (even if empty, we keep the bucket 'skeleton' in manifest)
+    const bInManifest = manifest.content.buckets.find(b => b.id === bucket.id);
+    if (bInManifest) {
+      bInManifest.index_hash = result.hash!;
+      bInManifest.total_size = result.size;
+      bInManifest.file_count = result.count;
+      bInManifest.updated = new Date().toISOString();
     }
   }
 

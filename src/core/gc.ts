@@ -237,7 +237,7 @@ export class GarbageCollector {
       return this.reconcileTrusted(options);
     }
 
-    // HIGH-SPEED PATH: If we are pruning or simulating, and a ledger exists, use it.
+    // HIGH-SPEED PATH: If pruning or simulating, and a ledger exists, use it.
     if (options.prune || options.dryRun) {
       const ledgerPath = join(this.storageRoot, ORPHANS_FILENAME);
       if (existsSync(ledgerPath)) {
@@ -287,7 +287,7 @@ export class GarbageCollector {
     for (const cand of combinedPotential) {
       const cleanHash = sanitizeHash(cand.hash);
 
-      // If we are NOT in full trust mode, we re-verify against LiveSet
+      // If NOT in full trust mode, re-verify against LiveSet
       if (!options.trust) {
         if (!this.liveSet.size) {
             await this.collectLiveHashes();
@@ -320,17 +320,25 @@ export class GarbageCollector {
         }
       }
 
-      // Update the ledger: remove the pruned entries and move verified ones to orphans if not deleting
+      // Update the ledger: remove the pruned entries correctly using hash-based matching
       if (options.prune) {
-        data.candidates = candidates.filter(c => !verifiedOrphans.includes(c));
-        data.orphans = data.orphans?.filter((o: any) => {
-            const hash = typeof o === "string" ? o : o.hash;
-            return !verifiedOrphans.some(v => v.hash === hash);
-        }) || [];
-      }
+        const verifiedHashes = new Set(verifiedOrphans.map(v => sanitizeHash(v.hash)));
 
-      data.generated = new Date().toISOString();
-      await writeFile(ledgerPath, JSON.stringify(data, null, 2));
+        // Filter out everything that was just verified (and likely pruned)
+        data.candidates = (data.candidates || []).filter((c: OrphanCandidate) => !verifiedHashes.has(sanitizeHash(c.hash)));
+        data.orphans = (data.orphans || []).filter((o: any) => {
+            const h = sanitizeHash(typeof o === "string" ? o : o.hash);
+            return !verifiedHashes.has(h);
+        });
+
+        // If the ledger is now empty, delete it
+        if (data.candidates.length === 0 && (!data.orphans || data.orphans.length === 0)) {
+           try { await unlink(ledgerPath); } catch (e) {}
+        } else {
+          data.generated = new Date().toISOString();
+          await writeFile(ledgerPath, JSON.stringify(data, null, 2));
+        }
+      }
     }
 
     return result;

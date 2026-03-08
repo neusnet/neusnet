@@ -59,8 +59,8 @@ export async function gcAction(options: {
   const isPruning = options.prune || options.dryRun;
 
   // ZERO-LOOKUP LOGIC:
-  // If user explicitly asks to --trust the ledger, we skip EVERYTHING.
-  // Otherwise, we only skip discovery if the ledger is fresh AND contains no un-verified candidates.
+  // If user explicitly asks to --trust the ledger, skip EVERYTHING.
+  // Only skip discovery if the ledger is fresh AND contains no un-verified candidates.
   const skipDiscovery = options.trust || (ledgerExists && !isStale && !hasCandidates && isPruning);
 
   if (!skipDiscovery) {

@@ -1,7 +1,5 @@
-import { existsSync } from "fs";
 import type { BucketIndex, DirectoryEntry } from "../types";
 import { loadBucketIndex, storeJsonAsBlob } from "./storage";
-import { sanitizeHash } from "./hash";
 
 /**
  * THEORY OF OPERATION: Recursive Merkle-DAG Induction
@@ -27,13 +25,27 @@ import { sanitizeHash } from "./hash";
  * @returns The new root hash, size, and file count of the updated DAG
  */
 export async function updateMerkleDag(
-  rootHash: string,
+  rootHash: string | null,
   subPath: string,
   newNodeHash: string,
   storageRoot: string,
-  metadata: Partial<DirectoryEntry> = {}
+  metadata: Partial<DirectoryEntry> = {},
+  options: { bucketId?: string; path?: string } = {}
 ): Promise<{ hash: string; size: number; count: number }> {
-  const index = await loadBucketIndex(rootHash, storageRoot);
+  let index: BucketIndex;
+
+  if (!rootHash || rootHash === "") {
+    // START FROM VACUUM: In-memory index construction
+    const { createBucketIndex } = await import("./manifest");
+    index = createBucketIndex({
+      id: options.bucketId || "unknown",
+      path: options.path || "",
+      entries: []
+    });
+  } else {
+    index = await loadBucketIndex(rootHash, storageRoot);
+  }
+
   const pathParts = subPath.split("/").filter(Boolean);
 
   if (pathParts.length === 0) {
@@ -66,43 +78,32 @@ export async function updateMerkleDag(
     // RECURSION: need to go deeper
     let parentEntry = index.entries[entryIndex];
 
-    if (!parentEntry) {
-      // AUTO-CREATE MISSING DIRECTORY NODE
-      const { createBucketIndex } = await import("./manifest");
-      const { joinProtocolPaths } = await import("./utils/paths");
-
-      const childPath = joinProtocolPaths(index.path, currentPart);
-      const childSeed = createBucketIndex({ id: index.bucket_id, path: childPath, entries: [] });
-      const childHash = await storeJsonAsBlob(childSeed, storageRoot);
-
-      parentEntry = {
-        name: currentPart,
-        type: "directory",
-        hash: childHash,
-        size: 0,
-        count: 0,
-        modified: new Date().toISOString()
-      };
-    } else if (parentEntry.type !== "directory") {
+    if (parentEntry && parentEntry.type !== "directory") {
       throw new Error(`Path collision: ${currentPart} exists but is not a directory in DAG.`);
     }
 
+    // PASS NULL IF MISSING: instead of auto-creating physical placeholders
+    const { joinProtocolPaths } = await import("./utils/paths");
     const childResult = await updateMerkleDag(
-      parentEntry.hash,
+      parentEntry ? parentEntry.hash : null,
       remainingPath,
       newNodeHash,
       storageRoot,
-      metadata
+      metadata,
+      {
+        bucketId: index.bucket_id,
+        path: joinProtocolPaths(index.path, currentPart)
+      }
     );
 
     targetEntry = {
-      name: parentEntry.name,
-      type: parentEntry.type,
+      name: currentPart,
+      type: "directory",
       hash: childResult.hash,
       size: childResult.size,
       count: childResult.count,
       modified: new Date().toISOString(),
-      mime_type: parentEntry.mime_type
+      mime_type: parentEntry?.mime_type
     };
   }
 
