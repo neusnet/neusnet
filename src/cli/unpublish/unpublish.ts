@@ -56,17 +56,43 @@ export async function unpublishAction(
     .split("/")
     .filter(p => p !== "");
 
+  const { GarbageCollector } = await import("../../core/gc");
+  const gc = new GarbageCollector(storageRoot);
+
   if (pathParts.length === 0) {
     // Edge Case: Unpublishing the bucket root itself.
     console.log(`${dim}└── ${reset}${teal}📦 Removing entire bucket [${bucket.id}]${reset}`);
+
+    // Recursive walk of the entire bucket
+    const { collectOrphanCandidates } = await import("../../core/gc");
+    const allCandidates = await collectOrphanCandidates(
+      bucket.index_hash,
+      storageRoot,
+      bucket.path, // Use bucket path as starting virtual path
+      {
+        onProgress: (event) => {
+          const marker = event.isLast ? "└── " : "├── ";
+          const icon = event.type === "directory" ? "📁" : "📄";
+          const status = ` ${red}[pruned]${reset}`;
+          const color = event.type === "directory" ? teal : "";
+          const name = event.type === "directory" ? `${event.name}/` : event.name;
+          console.log(`${dim}${event.indent}${marker}${reset}${color}${icon} ${name}${reset}${status}`);
+        }
+      }
+    );
+
+    if (allCandidates.length > 0) {
+      await gc.registerCandidates(allCandidates);
+    }
+
     manifest.content.buckets = manifest.content.buckets.filter(b => b.id !== bucket.id);
   } else {
     // Recursive Pruning with Premium Trail
     const result = await unpublishPath(
-      bucket.index_hash, 
-      pathParts, 
-      storageRoot, 
-      bucket.id, 
+      bucket.index_hash,
+      pathParts,
+      storageRoot,
+      bucket.id,
       bucket.path,
       {
         onProgress: (event) => {
@@ -86,19 +112,18 @@ export async function unpublishAction(
       return false;
     }
 
-    if (result.hash === null) {
-      // Index became empty, remove bucket
-      console.log(`${dim}└── ${reset}${teal}📦 Bucket [${bucket.id}] became empty, removing.${reset}`);
-      manifest.content.buckets = manifest.content.buckets.filter(b => b.id !== bucket.id);
-    } else {
-      // Update bucket pointer
-      const bInManifest = manifest.content.buckets.find(b => b.id === bucket.id);
-      if (bInManifest) {
-        bInManifest.index_hash = result.hash;
-        bInManifest.total_size = result.size;
-        bInManifest.file_count = result.count;
-        bInManifest.updated = new Date().toISOString();
-      }
+    // Register detached candidates in the orphan ledger
+    if (result.candidates.length > 0) {
+      await gc.registerCandidates(result.candidates);
+    }
+
+    // Update bucket pointer (even if empty, keep the bucket 'skeleton' in manifest)
+    const bInManifest = manifest.content.buckets.find(b => b.id === bucket.id);
+    if (bInManifest) {
+      bInManifest.index_hash = result.hash!;
+      bInManifest.total_size = result.size;
+      bInManifest.file_count = result.count;
+      bInManifest.updated = new Date().toISOString();
     }
   }
 

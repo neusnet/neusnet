@@ -1,4 +1,5 @@
-import type { BucketIndex, DirectoryEntry, UnpublishProgressEvent } from "../types";
+import type { BucketIndex, DirectoryEntry, OrphanCandidate, UnpublishProgressEvent } from "../types";
+import { collectOrphanCandidates } from "./gc";
 import { getPoolPath, storeJsonAsBlob } from "./storage";
 import { joinProtocolPaths } from "./utils/paths";
 
@@ -22,8 +23,15 @@ export async function unpublishPath(
     indent?: string;
     onProgress?: (event: UnpublishProgressEvent) => void;
   } = {}
-): Promise<{ hash: string | null; size: number; count: number; modified: boolean }> {
+): Promise<{
+  hash: string | null;
+  size: number;
+  count: number;
+  modified: boolean;
+  candidates: OrphanCandidate[];
+}> {
   const { indent = "", onProgress } = options;
+  const candidates: OrphanCandidate[] = [];
 
   const [_, expectedHash] = currentHash.split(":");
   const indexPath = getPoolPath(expectedHash!, storageRoot);
@@ -37,7 +45,7 @@ export async function unpublishPath(
 
   if (!part) {
     const { size, count } = sumEntries(index.entries);
-    return { hash: currentHash, size, count, modified: false };
+    return { hash: currentHash, size, count, modified: false, candidates: [] };
   }
 
   const isTarget = pathParts.length === 1;
@@ -45,17 +53,23 @@ export async function unpublishPath(
 
   if (entryIndex === -1) {
     const { size, count } = sumEntries(index.entries);
-    return { hash: currentHash, size, count, modified: false };
+    return { hash: currentHash, size, count, modified: false, candidates: [] };
   }
 
   const entry = index.entries[entryIndex]!;
+  const childPath = joinProtocolPaths(virtualPath, entry.name);
 
   if (isTarget) {
-    // TARGET FOUND: Walk it for logging if it's a directory, then remove it
-    if (entry.type === "directory" && onProgress) {
-      await walkAndNotifyPruning(entry.hash, entry.name, indent, "", true, storageRoot, onProgress);
+    // TARGET FOUND: Walk it for logging and candidate collection
+    if (entry.type === "directory") {
+      const children = await collectOrphanCandidates(entry.hash, storageRoot, childPath, {
+        baseIndent: indent,
+        onProgress
+      });
+      candidates.push(...children);
     } else {
       onProgress?.({ type: entry.type, name: entry.name, status: "removed", indent, isLast: true });
+      candidates.push({ hash: entry.hash, name: childPath, size: entry.size });
     }
 
     index.entries.splice(entryIndex, 1);
@@ -63,20 +77,21 @@ export async function unpublishPath(
     // RECURSE DEEPER
     if (entry.type !== "directory") {
       const { size, count } = sumEntries(index.entries);
-      return { hash: currentHash, size, count, modified: false };
+      return { hash: currentHash, size, count, modified: false, candidates: [] };
     }
 
     const nextPath = joinProtocolPaths(virtualPath, part);
     const result = await unpublishPath(entry.hash, pathParts.slice(1), storageRoot, bucketId, nextPath, {
-      indent, // Maintain base indent? Traversal is usually displayed,
-              // but for unpublish, the focus is on the target's removal branch.
+      indent,
       onProgress
     });
 
     if (!result.modified) {
       const { size, count } = sumEntries(index.entries);
-      return { hash: currentHash, size, count, modified: false };
+      return { hash: currentHash, size, count, modified: false, candidates: [] };
     }
+
+    candidates.push(...result.candidates);
 
     if (result.hash === null) {
       index.entries.splice(entryIndex, 1);
@@ -93,7 +108,11 @@ export async function unpublishPath(
 
   const { size, count } = sumEntries(index.entries);
   const newHash = await storeJsonAsBlob(index, storageRoot);
-  return { hash: newHash, size, count, modified: true };
+
+  // The old index itself is now an orphan candidate
+  candidates.push({ hash: currentHash, name: virtualPath, size: (await indexFile.stat()).size });
+
+  return { hash: newHash, size, count, modified: true, candidates };
 }
 
 /**
@@ -107,39 +126,4 @@ export function sumEntries(entries: DirectoryEntry[]): { size: number; count: nu
     }),
     { size: 0, count: 0 }
   );
-}
-
-/**
- * Deep walk to notify what's being detached/removed.
- */
-async function walkAndNotifyPruning(
-  currentHash: string,
-  dirName: string,
-  baseIndent: string,
-  internalIndent: string,
-  isLastBranch: boolean,
-  storageRoot: string,
-  onProgress: (event: UnpublishProgressEvent) => void
-) {
-  const fullIndent = baseIndent + internalIndent;
-  onProgress({ type: "directory", name: dirName, status: "removed", indent: baseIndent + internalIndent, isLast: isLastBranch });
-
-  const nextInternalIndent = internalIndent + (isLastBranch ? "    " : "│   ");
-
-  const [_, expectedHash] = currentHash.split(":");
-  const indexPath = getPoolPath(expectedHash!, storageRoot);
-  const indexFile = Bun.file(indexPath);
-  if (!(await indexFile.exists())) return;
-
-  const index: BucketIndex = await indexFile.json();
-  for (let i = 0; i < index.entries.length; i++) {
-    const entry = index.entries[i]!;
-    const isLast = i === index.entries.length - 1;
-
-    if (entry.type === "directory") {
-      await walkAndNotifyPruning(entry.hash, entry.name, baseIndent, nextInternalIndent, isLast, storageRoot, onProgress);
-    } else {
-      onProgress({ type: "file", name: entry.name, status: "removed", indent: baseIndent + nextInternalIndent, isLast });
-    }
-  }
 }

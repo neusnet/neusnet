@@ -77,14 +77,11 @@ export async function publishFolder(
         index_hash: result.hash,
       };
     } else {
-      // Auto-Wrap
-      const { createBucketIndex } = await import("./manifest");
-      const { storeJsonAsBlob } = await import("./storage");
-
-      const seedRoot = createBucketIndex({ id: bucketId, path: bucketPath, entries: [] });
-      const seedHash = await storeJsonAsBlob(seedRoot, storageRoot);
-
-      const merged = await updateMerkleDag(seedHash, relativeSubPath, result.hash, storageRoot, { size: result.size, count: result.count });
+      // Noise-Free Auto-Wrap: Build from vacuum without physical seed
+      const merged = await updateMerkleDag(null, relativeSubPath, result.hash, storageRoot,
+        { size: result.size, count: result.count },
+        { bucketId, path: bucketPath }
+      );
 
       finalBucket = {
         id: bucketId,
