@@ -117,7 +117,7 @@ export async function unpublishAction(
       await gc.registerCandidates(result.candidates);
     }
 
-    // Update bucket pointer (even if empty, we keep the bucket 'skeleton' in manifest)
+    // Update bucket pointer (even if empty, keep the bucket 'skeleton' in manifest)
     const bInManifest = manifest.content.buckets.find(b => b.id === bucket.id);
     if (bInManifest) {
       bInManifest.index_hash = result.hash!;

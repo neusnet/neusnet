@@ -16,7 +16,7 @@ docker/
 dist/
 *.log
 
-# Local Storage (We want the container to have its own isolated storage)
+# Local Storage (container should have its own isolated storage)
 storage/
 mirror/
 virtual/
