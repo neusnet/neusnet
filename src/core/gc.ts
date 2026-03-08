@@ -468,9 +468,15 @@ export class GarbageCollector {
         else if (entry.isFile() && depth === 3) {
           if (!this.liveSet.has(entry.name)) {
             const fstat = await Bun.file(fullPath).stat();
+            const identifiedName = await this.identifyOrphan(entry.name, fstat.size);
+
             result.orphansFound++;
             result.bytesReclaimable += fstat.size;
-            result.orphans?.push({ hash: entry.name, size: fstat.size });
+            result.orphans?.push({
+              hash: entry.name,
+              size: fstat.size,
+              name: identifiedName
+            });
 
             if (options.prune) {
               await unlink(fullPath);
@@ -496,6 +502,35 @@ export class GarbageCollector {
     }
 
     return result;
+  }
+
+  /**
+   * Attempts to identify the protocol nature of an orphan blob.
+   * If it's a small JSON file, it might be a DirectoryIndex.
+   */
+  private async identifyOrphan(hash: string, size: number): Promise<string | undefined> {
+    if (size > 1024 * 100) return undefined; // Too large for a protocol index
+
+    try {
+      const cleanHash = sanitizeHash(hash);
+      const fullPath = getPoolPath(cleanHash, this.storageRoot);
+      const file = Bun.file(fullPath);
+
+      const content = await file.text();
+      if (!content.trim().startsWith('{')) return undefined;
+
+      const data = JSON.parse(content);
+      if (data.bucket_id && data.path !== undefined && Array.isArray(data.entries)) {
+        const b = data.bucket_id;
+        const p = data.path;
+        // Avoid redundant prefixing: If path already includes bucket_id, use path directly
+        if (p === b || p.startsWith(b + "/")) return p;
+        return joinProtocolPaths(b, p);
+      }
+    } catch (e) {
+      // Not a valid JSON or not an index node
+    }
+    return undefined;
   }
 
   /**
