@@ -36,8 +36,17 @@ To ensure high performance across massive storage pools (multi-petabyte scale), 
 | Mode | Destruction | Performance | Description |
 | :--- | :--- | :--- | :--- |
 | **Audit** | None | O(N) Crawl | Performs a full scan of the pool. Generates the `orphans.json` ledger. |
-| **Dry Run** | None | O(Orphans) | Instantly simulates potential gains by reading the existing ledger. |
+| **Trust** | None | O(1) Ledger | Performs zero lookups; trusts the existing ledger as-is for instant reporting. |
+| **Dry Run** | None | O(Orphans) | Simulates potential gains by reading the existing ledger and re-verifying against the Live Set. |
 | **Prune** | Physical | O(Orphans) | Permanently deletes hashes listed in the ledger and cleans empty shards. |
+
+### 🚀 Proactive Candidate Seeding
+To maintain high responsiveness without requiring frequent full-pool crawls, Neusnet employs **Proactive Seeding**.
+
+- When a directory is **Unpublished**, the system walks the detached Merkle branch and registers all orphaned hashes (and their friendly names) as "Candidates" in the ledger.
+- When a domain is **Unmirrored**, its entire manifest structure is similarly converted into "Candidates."
+
+Running `neus gc --trust` will then perform an **Instant Reconciliation** based purely on these candidates and existing orphans, skipping the Merkle-DAG discovery phase entirely.
 
 ### 🛡️ Safety Enforcement: State Parity Sensing
 The GC is protected by two layers of safety to prevent "The Destructive Reaper" effect:

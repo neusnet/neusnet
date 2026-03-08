@@ -12,6 +12,7 @@ export async function gcAction(options: {
   storage: string;
   dryRun?: boolean;
   prune?: boolean;
+  trust?: boolean;
   allowIncomplete?: boolean;
 }) {
   const storageRoot = expandTilde(options.storage);
@@ -21,6 +22,7 @@ export async function gcAction(options: {
   const reset = "\x1b[0m";
   const yellow = "\x1b[33m";
   const red = "\x1b[31m";
+  const dim = "\x1b[2m";
   const bold = "\x1b[1m";
 
   // 1. Banner & Storage context
@@ -28,35 +30,69 @@ export async function gcAction(options: {
   console.log(`Pool: ${storageRoot}`);
   console.log("-----------------------------------------");
 
-  // 2. Discovery & Safety
+  // 2. State Sensing & Discovery
   let ledgerExists = existsSync(join(storageRoot, ORPHANS_FILENAME));
-  const isPruning = options.prune || options.dryRun;
+  const ledgerPath = join(storageRoot, ORPHANS_FILENAME);
+  let isStale = false;
+  let ledgerGenerated = 0;
+  let hasCandidates = false;
 
-  if (isPruning && ledgerExists) {
-    console.log(`${yellow}${bold}📜 Ledger Mode:${reset} Using pre-audited orphans list.`);
-  } else {
-    // 2. Discovery
-    process.stdout.write("🔍 Discovering live hashes... ");
-    const count = await gc.collectLiveHashes();
-    console.log(`${count} hashes tracked.`);
+  if (ledgerExists) {
+    try {
+      const data = await Bun.file(ledgerPath).json();
+      ledgerGenerated = new Date(data.generated).getTime();
+      hasCandidates = (data.candidates && data.candidates.length > 0);
 
-    // 3. Safety check
-    if (!gc.isComplete) {
-      console.log(`${yellow}⚠️ Warning: Merkle-DAG is incomplete (missing structural nodes).${reset}`);
-
-      // Per protocol safety: Block pruning if incomplete unless overridden
-      if (options.prune && !options.allowIncomplete) {
-        console.log(`${red}❌ Safety Block: Cannot safely prune an incomplete pool.${reset}`);
-        console.log(`Use --allow-incomplete to override (DANGEROUS).`);
-        return;
+      const manifestPaths = await gc.getManifestPaths();
+      for (const path of manifestPaths) {
+        const stats = await Bun.file(path).stat();
+        if (stats.mtime.getTime() > ledgerGenerated) {
+          isStale = true;
+          break;
+        }
       }
+    } catch (e) {
+      isStale = true;
     }
   }
 
-  // 4. Action (USE AWAIT INSTEAD OF .THEN)
+  const isPruning = options.prune || options.dryRun;
+
+  // ZERO-LOOKUP LOGIC:
+  // If user explicitly asks to --trust the ledger, we skip EVERYTHING.
+  // Otherwise, we only skip discovery if the ledger is fresh AND contains no un-verified candidates.
+  const skipDiscovery = options.trust || (ledgerExists && !isStale && !hasCandidates && isPruning);
+
+  if (!skipDiscovery) {
+    process.stdout.write("🔍 Discovering live hashes... ");
+    await gc.collectLiveHashes((c) => {
+      process.stdout.write(`\r🔍 Discovering live hashes... ${c} tracked`);
+    });
+    console.log("");
+
+    if (!gc.isComplete) {
+      console.log(`${yellow}⚠️ Warning: Merkle-DAG is incomplete.${reset}`);
+      if (options.prune && !options.allowIncomplete) {
+        console.log(`${red}❌ Safety Block: Cannot safely prune an incomplete pool.${reset}`);
+        return;
+      }
+    }
+  } else {
+    if (options.trust) {
+      console.log(`${yellow}${bold}🛡️ Trusted Mode:${reset} Relying entirely on existing ledger.`);
+    } else {
+      console.log("🔍 State is fresh. Ready.");
+    }
+  }
+
+  // 4. Action
   const actionLabel = options.prune ? "Pruning" : (options.dryRun ? "Simulating" : "Auditing");
   process.stdout.write(`🧹 ${actionLabel} physical pool... `);
-  const result = await gc.reconcile({ prune: options.prune, dryRun: options.dryRun });
+  const result = await gc.reconcile({
+    prune: options.prune,
+    dryRun: options.dryRun,
+    trust: options.trust
+  });
   console.log("Done.");
 
   // 5. Final Report
@@ -66,11 +102,28 @@ export async function gcAction(options: {
   console.log(`   Live Hashes:       ${result.liveHashes}`);
   console.log(`   Orphans Found:     ${result.orphansFound}`);
   console.log(`   Bytes Reclaimable: ${bytesFormatted}`);
+
+  // Preview orphans if not pruning
+  if (!options.prune && result.orphans && result.orphans.length > 0) {
+    console.log(`\n   ${bold}Orphan Preview:${reset}`);
+    const limit = 15;
+    const preview = result.orphans.slice(0, limit);
+    for (const orphan of preview) {
+      const sizeStr = formatBytes(orphan.size).padStart(10);
+      const namePart = orphan.name ? `  ${dim}(${orphan.name})${reset}` : "";
+      console.log(`   ${teal}${sizeStr}${reset}  ${orphan.hash}${namePart}`);
+    }
+    if (result.orphans.length > limit) {
+      console.log(`   ... and ${result.orphans.length - limit} more orphans.`);
+    }
+  }
+
   if (options.prune) {
     console.log(`${teal}   Files Deleted:     ${result.filesDeleted}${reset}`);
     console.log(`\n✨ Pool is now synchronized with protocol state.`);
   } else {
-    console.log(`\nAudit complete. Orphan ledger saved to:`);
+    const action = options.dryRun ? "Dry run" : "Audit";
+    console.log(`\n${action} complete. Orphan ledger saved to:`);
     console.log(`${yellow}${join(storageRoot, ORPHANS_FILENAME)}${reset}`);
     console.log(`\n${bold}Hint:${reset} Small orphans are usually stale Directory Indices ("Protocol Ghosts").`);
     console.log(`They are safe to prune; they are just immutable footprints of previous edits.`);

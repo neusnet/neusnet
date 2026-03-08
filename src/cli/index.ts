@@ -279,17 +279,19 @@ program
     const storageRoot = expandTilde(options.storage);
     await unmirrorAction(domain, storageRoot);
   });
-
+""
 program
   .command("gc")
   .description("Clean orphaned blobs from the storage pool (Defaults to Audit mode)")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .option("--dry-run", "Strictly simulate reclamation without updating the ledger", false)
   .option("--prune", "Physically delete orphans and clean empty shards", false)
+  .option("--trust", "Trust the existing orphan ledger without further lookups", false)
   .option("--allow-incomplete", "Allow pruning even if Merkle-DAG is incomplete (DANGEROUS)", false)
   .addHelpText('after', `
 Example:
   $ neus gc              # Audit: Find orphans and update orphans.json
+  $ neus gc --trust      # Trusted Audit: Trust orphans.json (Zero Merkle lookups)
   $ neus gc --dry-run    # Dry Run: See potential gains without changing disk state
   $ neus gc --prune      # Prune: Permanently delete orphaned data
 `)

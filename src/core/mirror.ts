@@ -2,16 +2,16 @@ import { existsSync } from "fs";
 import { mkdir } from "fs/promises";
 import { dirname, join } from "path";
 import type { Bucket, BucketIndex, DirectoryEntry, Manifest } from "../types";
+import { sanitizeHash } from "./hash";
 import { verifySignature } from "./keys";
+import { Logger } from "./logger";
 import { canonicalStringify } from "./manifest";
 import { getPoolPath, loadBucketIndex } from "./storage";
-import { sanitizeHash } from "./hash";
 import { yieldEvery, yieldEverySize } from "./utils/yield";
-import { Logger } from "./logger";
 
 const log = new Logger("mirror");
 
-import { SPEC_VERSION, MANIFEST_PATH } from "./constants";
+import { MANIFEST_PATH } from "./constants";
 
 /**
  * Fetches and verifies a remote manifest.
@@ -73,6 +73,9 @@ export async function saveMirroredManifest(
   await Bun.write(path, JSON.stringify(manifest, null, 2));
 }
 
+import { GarbageCollector, collectOrphanCandidates } from "./gc";
+import { loadManifest } from "./manifest";
+
 /**
  * Removes all persistent mirrored data for a domain.
  * This includes the manifest and the virtual tree projection.
@@ -86,6 +89,30 @@ export async function removeMirroredData(
   storageRoot: string
 ): Promise<void> {
   const domainDir = join(storageRoot, "mirror", domain);
+  const manifestPath = join(domainDir, "neusnet.manifest.json");
+
+  // Proactive GC Seeding
+  if (existsSync(manifestPath)) {
+    try {
+      const manifest = await loadManifest(manifestPath, domain);
+      if (manifest) {
+        const gc = new GarbageCollector(storageRoot);
+        const allCandidates = [];
+
+        for (const bucket of manifest.content.buckets) {
+          const candidates = await collectOrphanCandidates(bucket.index_hash, storageRoot, `Mirror:${domain}/${bucket.id}`);
+          allCandidates.push(...candidates);
+        }
+
+        if (allCandidates.length > 0) {
+          await gc.registerCandidates(allCandidates);
+        }
+      }
+    } catch (e) {
+      log.warn(`Could not seed GC ledger during unmirror: ${(e as Error).message}`);
+    }
+  }
+
   const { rm } = await import("fs/promises");
 
   if (existsSync(domainDir)) {

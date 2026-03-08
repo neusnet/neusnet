@@ -119,3 +119,13 @@ export interface KeyOptions {
   /** Root directory for storage (to find identity.key) */
   storageRoot: string;
 }
+
+/**
+ * Represents a file that has been detached from a manifest
+ * but not yet verified as an orphan across all domains.
+ */
+export interface OrphanCandidate {
+  hash: string;
+  name: string;
+  size: number;
+}

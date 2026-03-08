@@ -64,4 +64,5 @@ export interface GCResult {
   orphansFound: number;
   bytesReclaimable: number;
   filesDeleted: number;
+  orphans?: Array<{ hash: string; size: number; name?: string }>;
 }

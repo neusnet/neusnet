@@ -56,17 +56,28 @@ export async function unpublishAction(
     .split("/")
     .filter(p => p !== "");
 
+  const { GarbageCollector } = await import("../../core/gc");
+  const gc = new GarbageCollector(storageRoot);
+
   if (pathParts.length === 0) {
     // Edge Case: Unpublishing the bucket root itself.
     console.log(`${dim}└── ${reset}${teal}📦 Removing entire bucket [${bucket.id}]${reset}`);
+
+    // Register the entire bucket index as an orphan candidate
+    await gc.registerCandidates([{
+      hash: bucket.index_hash,
+      name: `Bucket: ${bucket.id}`,
+      size: bucket.total_size
+    }]);
+
     manifest.content.buckets = manifest.content.buckets.filter(b => b.id !== bucket.id);
   } else {
     // Recursive Pruning with Premium Trail
     const result = await unpublishPath(
-      bucket.index_hash, 
-      pathParts, 
-      storageRoot, 
-      bucket.id, 
+      bucket.index_hash,
+      pathParts,
+      storageRoot,
+      bucket.id,
       bucket.path,
       {
         onProgress: (event) => {
@@ -84,6 +95,11 @@ export async function unpublishAction(
     if (!result.modified) {
       console.warn(`\n⚠️  Resource not found: ${virtualLocation}`);
       return false;
+    }
+
+    // Register detached candidates in the orphan ledger
+    if (result.candidates.length > 0) {
+      await gc.registerCandidates(result.candidates);
     }
 
     if (result.hash === null) {
