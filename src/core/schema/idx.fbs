@@ -1,0 +1,27 @@
+// Neusnet Protocol: Binary Shard Schema (FlatBuffers)
+// Defines the structure for high-speed Merkle directory indexing.
+
+namespace Neusnet;
+
+enum EntryType: byte {
+  File = 0,
+  Directory = 1
+}
+
+table DirectoryEntry {
+  name: string (required);
+  type: EntryType;
+  hash: string (required);
+  size: long;
+  count: int;
+  mime_type: string;
+  modified: string (required);
+}
+
+table BucketIndex {
+  bucket_id: string (required);
+  path: string (required);
+  entries: [DirectoryEntry];
+}
+
+root_type BucketIndex;
