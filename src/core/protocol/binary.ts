@@ -73,7 +73,7 @@ export function encodeBucketIndex(index: BucketIndex): Uint8Array {
  * Decodes a binary FlatBuffer into a logic-friendly BucketIndex.
  *
  * Technical Note: This performs a 'shallow' conversion. In a high-traffic
- * scenario, we would use more granular accessors to avoid any object creation.
+ *  scenario use a more granular accessors to avoid any object creation.
  *
  * @param data The binary FlatBuffer to decode.
  * @returns The decoded BucketIndex.
