@@ -1,5 +1,5 @@
-import { type BucketIndex, type DirectoryEntry } from "../..";
 import * as flatbuffers from "flatbuffers";
+import { type BucketIndex, type DirectoryEntry } from "../..";
 
 /**
  * Neusnet Binary Protocol constants (derived from idx.fbs)
@@ -47,7 +47,7 @@ export function encodeBucketIndex(index: BucketIndex): Uint8Array {
   }
 
   // 2. Create the entries vector MANUALLY (we're not using OS kernel lib)
-  // In v25, use startVector(4 bytes per offset, length, 4-byte alignment)
+  // Use startVector(4 bytes per offset, length, 4-byte alignment)
   builder.startVector(4, entryOffsets.length, 4);
   for (let i = 0; i < entryOffsets.length; i++) {
     builder.addOffset(entryOffsets[i]!);
