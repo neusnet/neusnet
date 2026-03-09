@@ -84,7 +84,7 @@ export function renderExplorer(
       }).join("")}
         </div>
         <footer>
-            <span class="footer-info">Node ID: ${domain} &bull; Neusnet v1.0-Alpha</span> &bull;
+            <span class="footer-info">Node ID: ${domain} &bull; Neusnet v1.0-Alpha</span>
             <span class="miku-quote">"The world is hers, but she can share it with you."</span>
         </footer>
     </div>

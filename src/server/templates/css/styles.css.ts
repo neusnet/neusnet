@@ -93,9 +93,9 @@ export function getStyles(): string {
         }
 
         .error-page h1 {
-            font-size: 8rem;
+            font-size: 3.5rem;
             margin: 0;
-            line-height: 1;
+            line-height: 1.2;
             background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
@@ -381,12 +381,12 @@ export function getStyles(): string {
             text-shadow: 0 0 10px rgba(0, 255, 204, 0.2);
         }
 
-        .explorer-page .miku-quote {
+        .explorer-page .miku-quote,
+        .error-page .miku-quote {
             text-transform: none;
             letter-spacing: normal;
-            color: rgba(0, 255, 204, 0.2);
-            margin-left: 10px;
-            text-shadow: 0 0 8px rgba(0, 255, 204, 0.1);
+            color: rgba(0, 255, 204, 0.4);
+            text-shadow: 0 0 10px rgba(0, 255, 204, 0.1);
         }
 
         .miku-quote:hover {
@@ -401,7 +401,12 @@ export function getStyles(): string {
         }
 
         .explorer-page footer,
-        .dashboard-page footer {
+        .dashboard-page footer,
+        .error-page footer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
             text-align: center;
             text-transform: uppercase;
             letter-spacing: 0.1em;

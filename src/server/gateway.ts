@@ -4,6 +4,7 @@ import { getCanonicalPath, getVirtualPathFromUri } from "../core/utils/paths";
 import type { Manifest, ServerContext } from "../types";
 import { renderDashboard } from "./templates/dashboard.template";
 import { renderExplorer } from "./templates/explorer.template";
+import { renderError } from "./templates/error.template";
 
 export async function handleGatewayRequest(
   request: Request,
@@ -37,14 +38,21 @@ export async function handleGatewayRequest(
       internalPath = resolution.internalPath;
 
       if (targetManifest) {
-        const resolved = await resolveProtocolPath(targetManifest, internalPath, storageRoot);
-        if (resolved) {
-          finalMeta = {
-            hash: resolved.hash.replace("sha256:", ""),
-            mime_type: resolved.mime_type,
-            size: resolved.size,
-            file_name: resolved.path.split("/").pop()!
-          };
+        try {
+          const resolved = await resolveProtocolPath(targetManifest, internalPath, storageRoot);
+          if (resolved) {
+            finalMeta = {
+              hash: resolved.hash.replace("sha256:", ""),
+              mime_type: resolved.mime_type,
+              size: resolved.size,
+              file_name: resolved.path.split("/").pop()!
+            };
+          }
+        } catch (err: any) {
+          return new Response(
+            renderError("Data Inconsistency", "Could not resolve file path.", err.message, context.domain),
+            { status: 500, headers: { "Content-Type": "text/html" } }
+          );
         }
       }
     }
@@ -71,9 +79,16 @@ export async function handleGatewayRequest(
     if (!contents || contents.size === 0) {
       const resolution = resolveManifestForPath(context, canonicalPath);
       if (resolution.manifest) {
-        const entries = await resolveDirectoryListing(resolution.manifest, resolution.internalPath, storageRoot);
-        if (entries) {
-          lazyEntries = entries;
+        try {
+          const entries = await resolveDirectoryListing(resolution.manifest, resolution.internalPath, storageRoot);
+          if (entries) {
+            lazyEntries = entries;
+          }
+        } catch (err: any) {
+          return new Response(
+            renderError("Merkle Tree Broken", "A required shard is missing from the local pool.", err.message, context.domain),
+            { status: 500, headers: { "Content-Type": "text/html" } }
+          );
         }
       }
     }
