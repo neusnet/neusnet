@@ -116,12 +116,16 @@ export function decodeBucketIndex(data: Uint8Array): BucketIndex {
         return o === 0 ? "" : buf.__string(entryPos + o) as string;
       };
 
+      const typeOff = getEntryOff(VOFFSET_ENTRY_TYPE);
+      const sizeOff = getEntryOff(VOFFSET_ENTRY_SIZE);
+      const countOff = getEntryOff(VOFFSET_ENTRY_COUNT);
+
       entries.push({
         name: readEntryString(VOFFSET_ENTRY_NAME),
-        type: buf.readInt8(entryPos + getEntryOff(VOFFSET_ENTRY_TYPE)) === 1 ? "directory" : "file",
+        type: typeOff === 0 || buf.readInt8(entryPos + typeOff) === 0 ? "file" : "directory",
         hash: readEntryString(VOFFSET_ENTRY_HASH),
-        size: Number(buf.readInt64(entryPos + getEntryOff(VOFFSET_ENTRY_SIZE))),
-        count: buf.readInt32(entryPos + getEntryOff(VOFFSET_ENTRY_COUNT)),
+        size: sizeOff === 0 ? 0 : Number(buf.readInt64(entryPos + sizeOff)),
+        count: countOff === 0 ? 0 : buf.readInt32(entryPos + countOff),
         mime_type: readEntryString(VOFFSET_ENTRY_MIME) || undefined,
         modified: readEntryString(VOFFSET_ENTRY_MODIFIED)
       });
