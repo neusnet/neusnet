@@ -6,7 +6,7 @@ Neusnet uses a hierarchical sharding strategy to ensure that manifests remain li
 ## High-Level Structure
 1.  **Root Manifest**: Contains metadata, the domain signature, and a list of **Buckets**.
 2.  **Bucket**: A logical partition of the domain (e.g., `music`, `photos`).
-3.  **Bucket Index (Shard)**: A separate JSON blob stored in the content-addressable pool. It contains the actual list of files and their hashes for that specific bucket.
+3.  **Bucket Index (Shard)**: A separate binary blob stored in the content-addressable pool. It contains the actual list of files and their hashes for that specific bucket. (See [Binary Indices](binary-indices.md)).
 
 ## Why Sharding?
 Instead of a single 50MB manifest, a Neusnet node serves a small 5KB Root Manifest. If a user only wants a file from the `music` bucket, the node only needs to retrieve the specific `music` index shard.

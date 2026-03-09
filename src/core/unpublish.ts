@@ -1,6 +1,6 @@
 import type { BucketIndex, DirectoryEntry, OrphanCandidate, UnpublishProgressEvent } from "../types";
 import { collectOrphanCandidates } from "./gc";
-import { getPoolPath, storeJsonAsBlob } from "./storage";
+import { getPoolPath, loadBucketIndex, commitBucketIndex } from "./storage";
 import { joinProtocolPaths } from "./utils/paths";
 
 /**
@@ -40,7 +40,7 @@ export async function unpublishPath(
     throw new Error(`Corrupt DAG: Index ${currentHash} missing from pool.`);
   }
 
-  const index: BucketIndex = await indexFile.json();
+  const index = await loadBucketIndex(currentHash, storageRoot);
   const part = pathParts[0];
 
   if (!part) {
@@ -107,7 +107,7 @@ export async function unpublishPath(
   }
 
   const { size, count } = sumEntries(index.entries);
-  const newHash = await storeJsonAsBlob(index, storageRoot);
+  const newHash = await commitBucketIndex(index, storageRoot);
 
   // The old index itself is now an orphan candidate
   candidates.push({ hash: currentHash, name: virtualPath, size: (await indexFile.stat()).size });

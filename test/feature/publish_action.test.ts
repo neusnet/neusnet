@@ -3,6 +3,7 @@ import { existsSync } from "fs";
 import { mkdir, readFile, rm, writeFile } from "fs/promises";
 import { join } from "path";
 import { publishAction } from "../../src/cli/publish/publish";
+import { decodeBucketIndex } from "../../src/core/protocol/binary";
 
 describe("CLI Publish Action", () => {
   const TEST_ROOT = "/tmp/test-publish-action";
@@ -64,7 +65,7 @@ describe("CLI Publish Action", () => {
     );
     expect(existsSync(shardedPath)).toBe(true);
 
-    const indexContent = JSON.parse(await readFile(shardedPath, "utf-8"));
+    const indexContent = decodeBucketIndex(new Uint8Array(await readFile(shardedPath)));
     expect(indexContent.entries.length).toBe(2);
     const entryNames = indexContent.entries.map((e: any) => e.name);
     expect(entryNames).toContain("index.html");
@@ -107,13 +108,13 @@ describe("CLI Publish Action", () => {
       rootHash.substring(4, 6),
       rootHash
     );
-    const rootIndex = JSON.parse(await readFile(rootIndexPath, "utf-8"));
+    const rootIndex = decodeBucketIndex(new Uint8Array(await readFile(rootIndexPath)));
 
     const v1Entry = rootIndex.entries.find((e: any) => e.name === "v1");
     expect(v1Entry).toBeDefined();
 
     // Now get v1's index to find assets
-    const v1Hash = v1Entry.hash.split(":")[1];
+    const v1Hash = v1Entry!.hash.split(":")[1]!;
     const v1IndexPath = join(
       TEST_STORAGE,
       "pool",
@@ -123,15 +124,15 @@ describe("CLI Publish Action", () => {
       v1Hash.substring(4, 6),
       v1Hash
     );
-    const v1Index = JSON.parse(await readFile(v1IndexPath, "utf-8"));
+    const v1Index = decodeBucketIndex(new Uint8Array(await readFile(v1IndexPath)));
 
     const assetsEntry = v1Index.entries.find((e: any) => e.name === "assets");
     expect(assetsEntry).toBeDefined();
-    expect(assetsEntry.type).toBe("directory");
-    expect(assetsEntry.hash).toBeDefined();
+    expect(assetsEntry!.type).toBe("directory");
+    expect(assetsEntry!.hash).toBeDefined();
 
     // 5. Verify the assets index blob exists
-    const aHash = assetsEntry.hash.split(":")[1];
+    const aHash = assetsEntry!.hash.split(":")[1]!;
     const assetsIndexPath = join(
       TEST_STORAGE,
       "pool",
@@ -143,7 +144,7 @@ describe("CLI Publish Action", () => {
     );
     expect(existsSync(assetsIndexPath)).toBe(true);
 
-    const assetsIndex = JSON.parse(await readFile(assetsIndexPath, "utf-8"));
+    const assetsIndex = decodeBucketIndex(new Uint8Array(await readFile(assetsIndexPath)));
     expect(assetsIndex.entries.find((e: any) => e.name === "logo.png")).toBeDefined();
   });
 

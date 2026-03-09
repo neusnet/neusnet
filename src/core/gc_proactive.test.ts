@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from "fs";
 import { join } from "path";
 import { ORPHANS_FILENAME } from "./constants";
 import { GarbageCollector } from "./gc";
-import { storeJsonAsBlob } from "./storage";
+import { commitBucketIndex } from "./storage";
 import { unpublishPath } from "./unpublish";
 
 const TEST_STORAGE = join(import.meta.dir, "../../tmp/test-gc-proactive");
@@ -34,6 +34,8 @@ describe("Proactive GC Ledger Integration", () => {
     writeFileSync(join(shard2, "22222222222222222222222222222222222222222222222222222222"), "content2");
 
     const index = {
+      bucket_id: "test-bucket",
+      path: "/",
       version: "1.0",
       entries: [
         { name: "file1.txt", hash: file1Hash, size: 8, type: "file", modified: new Date().toISOString(), count: 1 },
@@ -41,7 +43,7 @@ describe("Proactive GC Ledger Integration", () => {
       ]
     };
 
-    const indexHash = await storeJsonAsBlob(index, TEST_STORAGE);
+    const indexHash = await commitBucketIndex(index as any, TEST_STORAGE);
 
     // 2. Unpublish file1.txt
     const gc = new GarbageCollector(TEST_STORAGE);

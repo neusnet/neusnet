@@ -31,3 +31,5 @@ In `src/core/manifest.ts`, a recursive sorter is implemented that:
 
 ## Why this matters
 The `content` of a Manifest is signed using Ed25519. If a relay or a peer re-orders the keys in the JSON (which many libraries do automatically), the signature verification will fail, even if no data was changed. Determinism is the foundation of the protocol's trust model.
+
+**Note on Shards**: This canonicalization only applies to the **Root Manifest**. Directory indices (shards) have transitioned to a [Binary Index](binary-indices.md) format using FlatBuffers, which are binary-deterministic by design.

@@ -1,5 +1,5 @@
 import type { BucketIndex, DirectoryEntry } from "../types";
-import { loadBucketIndex, storeJsonAsBlob } from "./storage";
+import { loadBucketIndex, commitBucketIndex } from "./storage";
 
 /**
  * THEORY OF OPERATION: Recursive Merkle-DAG Induction
@@ -125,6 +125,6 @@ export async function updateMerkleDag(
     newTotalCount += e.count;
   }
 
-  const newHash = await storeJsonAsBlob(index, storageRoot);
+  const newHash = await commitBucketIndex(index, storageRoot);
   return { hash: newHash, size: newTotalSize, count: newTotalCount };
 }

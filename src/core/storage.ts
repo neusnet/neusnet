@@ -10,18 +10,15 @@
  * 3. This distributes files across 16.7 million possible subdirectories (256^3),
  *    ensuring that no single folder ever contains enough files to slow down
  *    the OS filesystem's inode lookups.
- *
- * All functions in this module (storeContent, storeJsonAsBlob) automatically
- * handle this sharding transparently.
  */
 
 import { copyFile, mkdir } from 'fs/promises';
 import { dirname, join } from 'path';
 import type { BucketIndex, FileMetadata } from '../types';
 import { calculateHash, sanitizeHash } from './hash';
-import { canonicalStringify } from './manifest';
 import { getPoolPath } from './utils/sharding';
 import { yieldEverySize } from './utils/yield';
+import { decodeBucketIndex, encodeBucketIndex } from './protocol/binary';
 
 export { getPoolPath } from './utils/sharding';
 
@@ -41,7 +38,9 @@ export async function loadBucketIndex(hash: string, storageRoot: string): Promis
     throw new Error(`Protocol Violation: Missing manifest shard ${hash}`);
   }
 
-  return await file.json();
+  // Binary indexes
+  const buffer = new Uint8Array(await file.arrayBuffer());
+  return decodeBucketIndex(buffer);
 }
 
 /**
@@ -118,17 +117,26 @@ export async function storeContent(
 }
 
 /**
- * Stores a JSON object as a blob in the Neusnet content pool.
+ * Persists a BucketIndex into the Content-Addressable Pool (CAS).
  *
- * @param obj - The JSON object to store.
- * @param storageRoot - The root directory of the Neusnet storage (e.g., ~/neus | /var/pool/neus).
- * @returns A Promise that resolves to the hash of the JSON object.
+ * THEORY OF OPERATION:
+ * 1. ENCODE: Serializes the in-memory BucketIndex into a binary FlatBuffer.
+ * 2. HASH: Calculates the SHA-256 fingerprint of the binary blob.
+ * 3. SHARD: Atomic-writes the blob to the triple-sharded pool directory.
+ *
+ * This function marks the point where a directory's state becomes "Immutable"
+ * and "Content-Addressed." The returned hash becomes the pointer for its parent
+ * Merkle index.
+ *
+ * @param index - The in-memory BucketIndex object to serialize.
+ * @param storageRoot - The root directory of Neusnet storage.
+ * @returns A Promise resolving to the prefixed 'sha256:' content hash.
  */
-export async function storeJsonAsBlob<T>(
-  obj: T,
+export async function commitBucketIndex(
+  index: BucketIndex,
   storageRoot: string,
 ): Promise<string> {
-  const content = canonicalStringify(obj);
+  const content = encodeBucketIndex(index);
   const hash = calculateHash(content);
   const poolPath = getPoolPath(hash, storageRoot);
 

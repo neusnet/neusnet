@@ -18,4 +18,6 @@ Example for hash `1081b97f8183e0b9...`:
 3.  **Scalability**: By splitting hashes into subdirectories, it is ensured that no single folder contains more than 256 entries, keeping directory lookups extremely fast on any OS (Linux, Windows, macOS).
 
 ## Handling Manifests
-The local node tracks its own identity and mirrors in the root of the storage directory as `neusnet.manifest.json`. This is the "Entry Point" for the local node's discovery.
+The local node tracks its own identity and mirrors in the root of the storage directory as `neusnet.manifest.json`. 
+
+**The Pool Content**: Note that the sharded pool contains both raw content files and [Binary Merkle Shards](binary-indices.md). Because both are content-addressed, they share the same storage structure.

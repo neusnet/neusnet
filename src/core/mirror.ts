@@ -149,7 +149,7 @@ export async function resolvePathToHash(
     }
 
     const indexFile = Bun.file(poolPath);
-    const index: BucketIndex = await indexFile.json();
+    const index = await loadBucketIndex(cleanHash, storageRoot);
     const entry = index.entries.find(e => e.name === part);
 
     if (!entry) {

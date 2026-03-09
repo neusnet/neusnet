@@ -520,23 +520,16 @@ export class GarbageCollector {
     if (size > 1024 * 100) return undefined; // Too large for a protocol index
 
     try {
-      const cleanHash = sanitizeHash(hash);
-      const fullPath = getPoolPath(cleanHash, this.storageRoot);
-      const file = Bun.file(fullPath);
-
-      const content = await file.text();
-      if (!content.trim().startsWith('{')) return undefined;
-
-      const data = JSON.parse(content);
-      if (data.bucket_id && data.path !== undefined && Array.isArray(data.entries)) {
-        const b = data.bucket_id;
-        const p = data.path;
+      const index = await loadBucketIndex(hash, this.storageRoot);
+      if (index.bucket_id && index.path !== undefined && Array.isArray(index.entries)) {
+        const b = index.bucket_id;
+        const p = index.path;
         // Avoid redundant prefixing: If path already includes bucket_id, use path directly
         if (p === b || p.startsWith(b + "/")) return p;
         return joinProtocolPaths(b, p);
       }
     } catch (e) {
-      // Not a valid JSON or not an index node
+      // Not a valid protocol index node (could be a file blob)
     }
     return undefined;
   }

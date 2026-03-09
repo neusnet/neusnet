@@ -1,4 +1,5 @@
 import { getStyles } from "./css/styles.css";
+import { renderFooter } from "./parts/footer";
 
 export function renderExplorer(
   decodedPath: string,
@@ -83,10 +84,7 @@ export function renderExplorer(
                 </div>`;
       }).join("")}
         </div>
-        <footer>
-            <span class="footer-info">Node ID: ${domain} &bull; Neusnet v1.0-Alpha</span> &bull;
-            <span class="miku-quote">"The world is hers, but she can share it with you."</span>
-        </footer>
+        ${renderFooter(`Node ID: ${domain} &bull; Neusnet v1.0-Alpha`, true)}
     </div>
 
     <script>
