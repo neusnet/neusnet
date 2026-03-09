@@ -1,6 +1,6 @@
 <div align="center">
   <img src="resources/img/neusnet-logo.png" width="400" alt="Neusnet Logo"><br>
-  <small><i>Note: The figure represents an 18th-century British Royal Navy Captain.</i></small><br><br>
+  <small><i>Note: The figure represents an 17th-century British Royal Navy Captain.</i></small><br><br>
 
   <h1>Neusnet</h1>
 
