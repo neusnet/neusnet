@@ -4,6 +4,7 @@ import { mkdir, readFile, rm, writeFile } from "fs/promises";
 import { join } from "path";
 import { publishAction } from "../../src/cli/publish/publish";
 import { unpublishAction } from "../../src/cli/unpublish/unpublish";
+import { decodeBucketIndex } from "../../src/core/protocol/binary";
 
 describe("CLI Unpublish Action", () => {
   const TEST_ROOT = "/tmp/test-unpublish-action";
@@ -53,8 +54,7 @@ describe("CLI Unpublish Action", () => {
     // Verify index content
     const hash = bucket.index_hash.split(":")[1];
     const indexPath = getShardedPath(TEST_STORAGE, hash);
-    const index = JSON.parse(await readFile(indexPath, "utf-8"));
-
+    const index = decodeBucketIndex(new Uint8Array(await readFile(indexPath)));
     expect(index.entries.find((e: any) => e.name === "index.html")).toBeUndefined();
     expect(index.entries.find((e: any) => e.name === "images")).toBeDefined();
   });
@@ -72,7 +72,7 @@ describe("CLI Unpublish Action", () => {
     expect(bucket.file_count).toBe(1);
 
     const hash = bucket.index_hash.split(":")[1];
-    const index = JSON.parse(await readFile(getShardedPath(TEST_STORAGE, hash), "utf-8"));
+    const index = decodeBucketIndex(new Uint8Array(await readFile(getShardedPath(TEST_STORAGE, hash))));
     expect(index.entries.find((e: any) => e.name === "images")).toBeUndefined();
     expect(index.entries.find((e: any) => e.name === "index.html")).toBeDefined();
   });
@@ -89,11 +89,11 @@ describe("CLI Unpublish Action", () => {
 
     // Check nested index
     const rootHash = bucket.index_hash.split(":")[1];
-    const rootIndex = JSON.parse(await readFile(getShardedPath(TEST_STORAGE, rootHash), "utf-8"));
+    const rootIndex = decodeBucketIndex(new Uint8Array(await readFile(getShardedPath(TEST_STORAGE, rootHash))));
     const imgEntry = rootIndex.entries.find((e: any) => e.name === "images");
 
-    const imgHash = imgEntry.hash.split(":")[1];
-    const imgIndex = JSON.parse(await readFile(getShardedPath(TEST_STORAGE, imgHash), "utf-8"));
+    const imgHash = imgEntry!.hash.split(":")[1]!;
+    const imgIndex = decodeBucketIndex(new Uint8Array(await readFile(getShardedPath(TEST_STORAGE, imgHash))));
 
     expect(imgIndex.entries.find((e: any) => e.name === "miku.png")).toBeUndefined();
     expect(imgIndex.entries.find((e: any) => e.name === "rin.png")).toBeDefined();

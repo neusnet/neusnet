@@ -5,7 +5,8 @@ import { ingestFolder } from "../../src/core/ingest";
 import { generateKeyPair } from "../../src/core/keys";
 import { createManifest } from "../../src/core/manifest";
 import { resolveProtocolPath } from "../../src/core/resolve";
-import { getPoolPath } from "../../src/core/storage";
+import { getPoolPath, loadBucketIndex } from "../../src/core/storage";
+import { encodeBucketIndex } from "../../src/core/protocol/binary";
 
 describe("Merkle DAG Integrity", () => {
   const testRoot = "./test-integrity-root";
@@ -54,20 +55,17 @@ describe("Merkle DAG Integrity", () => {
     // - Peek into Root Index to find 'media' hash
     // - Peek into 'media' Index to find 'photos' hash
     // - Rewrite 'photos' blob with fake content
-
-    const [_, rootHash] = result.hash.split(":");
-    const rootIndex = await Bun.file(getPoolPath(rootHash!, storageRoot)).json();
+    const rootIndex = await loadBucketIndex(result.hash, storageRoot);
     const mediaEntry = rootIndex.entries.find((e: any) => e.name === "media");
-    const [__, mediaHash] = mediaEntry.hash.split(":");
-
-    const mediaIndex = await Bun.file(getPoolPath(mediaHash, storageRoot)).json();
+    const mediaIndex = await loadBucketIndex(mediaEntry!.hash, storageRoot);
     const photosEntry = mediaIndex.entries.find((e: any) => e.name === "photos");
-    const [___, photosHash] = photosEntry.hash.split(":");
+    const [___, photosHash] = photosEntry!.hash.split(":");
 
-    const photosIndexPath = getPoolPath(photosHash, storageRoot);
+    const photosIndexPath = getPoolPath(photosHash!, storageRoot);
 
     // Mangle the photos index to claim a different file hash
-    await Bun.write(photosIndexPath, JSON.stringify({
+    // Mangle the photos index using binary encoder
+    const mangledContent = encodeBucketIndex({
       bucket_id: bucketId,
       path: "/media/photos",
       entries: [
@@ -76,10 +74,12 @@ describe("Merkle DAG Integrity", () => {
           type: "file",
           hash: "sha256:corrupted-file-hash",
           size: 1234,
+          count: 1, // count is required
           modified: new Date().toISOString()
         }
       ]
-    }));
+    });
+    await Bun.write(photosIndexPath, mangledContent);
 
     // 6. Attempt resolution
     // The resolver now verifies the hash of each index blob during traversal.

@@ -2,7 +2,7 @@ import { readdir } from "fs/promises";
 import { join } from "path";
 import type { DirectoryEntry, IngestProgressEvent } from "../types";
 import { createBucketIndex } from "./manifest";
-import { storeContent, storeJsonAsBlob } from "./storage";
+import { storeContent, commitBucketIndex } from "./storage";
 import { joinProtocolPaths } from "./utils/paths";
 
 import { pressureRelief, yieldEvery } from "./utils/yield";
@@ -122,7 +122,7 @@ export async function ingestFolder(
     entries: directoryEntries,
   });
 
-  const indexHash = await storeJsonAsBlob(index, storageRoot);
+  const indexHash = await commitBucketIndex(index, storageRoot);
   return { hash: indexHash, size: totalSize, count: totalCount };
 }
 
