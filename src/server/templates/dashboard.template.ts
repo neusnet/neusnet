@@ -1,6 +1,7 @@
 import { formatBytes } from "../../core/utils/format";
 import type { ServerContext } from "../../types";
 import { getStyles } from "./css/styles.css";
+import { renderFooter } from "./parts/footer";
 
 export function renderDashboard(context: ServerContext): string {
   const fileCount = context.fileCount;
@@ -47,9 +48,7 @@ export function renderDashboard(context: ServerContext): string {
 
             <a href="/neus/" class="btn">Launch Gateway Explorer</a>
         </div>
-        <footer>
-            <span class="footer-info">Neusnet Gateway &bull; Node Id: ${context.domain}</span>
-        </footer>
+        ${renderFooter(`Neusnet Gateway &bull; Node Id: ${context.domain}`)}
     </div>
 </body>
 </html>
