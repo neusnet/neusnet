@@ -5,7 +5,7 @@ import { type BucketIndex, type DirectoryEntry } from "../..";
  * Neusnet Binary Protocol: Robust Manual Implementation
  *
  * To ensure 100% reliability and compatibility with Bun's BigInt support
- * without version mismatch risks, we use a strongly-typed manual approach.
+ * without version mismatch risks, a strongly-typed manual approach was adopted.
  *
  * Field IDs match src/core/schema/idx.fbs exactly.
  */
