@@ -71,7 +71,7 @@ export async function publishFolder(
       finalBucket = {
         id: bucketId,
         path: bucketPath,
-        description: "Published via Neusnet",
+        description: "Published via Neusnet CLI",
         total_size: result.size,
         file_count: result.count,
         index_hash: result.hash,
@@ -86,7 +86,7 @@ export async function publishFolder(
       finalBucket = {
         id: bucketId,
         path: bucketPath,
-        description: "Published via Neusnet",
+        description: "Published via Neusnet CLI",
         total_size: merged.size,
         file_count: merged.count,
         index_hash: merged.hash,
