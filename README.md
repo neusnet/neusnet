@@ -265,6 +265,7 @@ Any domain owner can publish content. No paywalls or algorithms are required. Di
 ## Documentation
 
 - **[Manifesto](./MANIFESTO.md)** - The vision and philosophy
+- **[Future Outlook](./docs/future/ipv6-and-nat-death.md)** - IPv6 and the End-to-End Internet
 - **[Technical Specification](./docs/architecture/technical-spec.md)** - Architecture and protocol details
 
 ---

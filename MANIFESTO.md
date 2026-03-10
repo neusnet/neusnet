@@ -196,6 +196,9 @@ The r/selfhosted community has 500,000+ members. People are already running serv
 ### 5. **Trust in Platforms Is Collapsing**
 Content disappears. Accounts get banned. Terms change. People want ownership.
 
+### 6. **The Return of the End-to-End Internet**
+IPv6 is restoring the original "flat" architecture of the internet by eliminating the technical limitations of NAT. See the **[Future Outlook](./docs/future/ipv6-and-nat-death.md)** for how this enables every machine to become a first-class edge server.
+
 **The conditions are right. The technology is ready. Someone just needs to build it.**
 
 ---
