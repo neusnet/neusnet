@@ -38,7 +38,12 @@ describe("Security Vulnerabilities (Regression Tests)", () => {
 
   test("VALID HASH: should allow valid SHA-256 strings", () => {
     const validHash = "a".repeat(64);
+    const path = getPoolPath(validHash, storageRoot);
+
+    // Normalize slashes for cross-platform assertion readability
+    const normalizedPath = path.replace(/\\/g, "/");
+
     expect(() => getPoolPath(validHash, storageRoot)).not.toThrow();
-    expect(getPoolPath(validHash, storageRoot)).toContain("pool/sha256/aa/aa/aa/");
+    expect(normalizedPath).toContain("/pool/sha256/aa/aa/aa/");
   });
 });
