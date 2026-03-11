@@ -22,7 +22,7 @@ To use the `bun gen:proto` script, you must have the FlatBuffers compiler instal
 
 - **Ubuntu/Debian**: `sudo apt install flatbuffers-compiler`
 - **macOS**: `brew install flatbuffers`
-- **Windows**: `winget install -e --id Google.FlatBuffers`
+- **Windows**: `winget install --id Google.FlatBuffers`
 
 ## 🔄 Workflow
 When the protocol needs to be updated:
