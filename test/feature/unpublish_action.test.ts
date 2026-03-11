@@ -4,7 +4,7 @@ import { mkdir, readFile, rm, writeFile } from "fs/promises";
 import { join } from "path";
 import { publishAction } from "../../src/cli/publish/publish";
 import { unpublishAction } from "../../src/cli/unpublish/unpublish";
-import { decodeBucketIndex } from "../../src/core/protocol/binary";
+import { decodeBucketIndex } from "../../src/core/flatbuffers/codec";
 
 describe("CLI Unpublish Action", () => {
   const TEST_ROOT = "/tmp/test-unpublish-action";

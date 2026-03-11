@@ -6,7 +6,7 @@ import { generateKeyPair } from "../../src/core/keys";
 import { createManifest } from "../../src/core/manifest";
 import { resolveProtocolPath } from "../../src/core/resolve";
 import { getPoolPath, loadBucketIndex } from "../../src/core/storage";
-import { encodeBucketIndex } from "../../src/core/protocol/binary";
+import { encodeBucketIndex } from "../../src/core/flatbuffers/codec";
 
 describe("Merkle DAG Integrity", () => {
   const testRoot = "./test-integrity-root";

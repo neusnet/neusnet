@@ -96,6 +96,7 @@ Traditional Centralized Web:     Neusnet Cooperative Federation:
 ### Prerequisites
 
 - **Bun** (Node.js/npm compatible runtime)
+- **flatc** (FlatBuffers Compiler - required for protocol development)
 - A domain name (for publishing)
 - Basic command line knowledge
 
