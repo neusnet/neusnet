@@ -3,7 +3,7 @@ import { existsSync } from "fs";
 import { mkdir, readFile, rm, writeFile } from "fs/promises";
 import { join } from "path";
 import { publishAction } from "../../src/cli/publish/publish";
-import { decodeBucketIndex } from "../../src/core/protocol/binary";
+import { decodeBucketIndex } from "../../src/core/flatbuffers/codec";
 
 describe("CLI Publish Action", () => {
   const TEST_ROOT = "/tmp/test-publish-action";

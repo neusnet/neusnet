@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdir, rm } from "fs/promises";
 import { createBucketIndex } from "../../src/core/manifest";
 import { getPoolPath, commitBucketIndex } from "../../src/core/storage";
-import { decodeBucketIndex } from "../../src/core/protocol/binary";
+import { decodeBucketIndex } from "../../src/core/flatbuffers/codec";
 import type { BucketIndex } from "../../src/types/protocol";
 
 describe("Merkle Sharding Architecture", () => {

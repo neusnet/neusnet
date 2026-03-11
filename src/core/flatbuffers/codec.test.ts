@@ -1,6 +1,6 @@
-import { expect, test, describe } from "bun:test";
-import { encodeBucketIndex, decodeBucketIndex } from "./binary";
+import { describe, expect, test } from "bun:test";
 import type { BucketIndex } from "../../types/protocol";
+import { decodeBucketIndex, encodeBucketIndex } from "./codec";
 
 describe("Binary Protocol (FlatBuffers)", () => {
   test("Round-trip: Encode and Decode a complex BucketIndex", () => {
@@ -83,7 +83,7 @@ describe("Binary Protocol (FlatBuffers)", () => {
     };
 
     const decoded = decodeBucketIndex(encodeBucketIndex(original));
-    
+
     expect(decoded.bucket_id).toBe("unicode-bucket-🚀");
     expect(decoded.entries[0]?.name).toBe("miku-🎤.png");
     expect(decoded.entries[0]?.size).toBe(0);

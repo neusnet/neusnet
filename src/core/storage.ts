@@ -15,10 +15,10 @@
 import { copyFile, mkdir } from 'fs/promises';
 import { dirname, join } from 'path';
 import type { BucketIndex, FileMetadata } from '../types';
-import { calculateHash, sanitizeHash } from './hash';
+import { decodeBucketIndex, encodeBucketIndex } from './flatbuffers/codec';
+import { calculateHash } from './hash';
 import { getPoolPath } from './utils/sharding';
 import { yieldEverySize } from './utils/yield';
-import { decodeBucketIndex, encodeBucketIndex } from './protocol/binary';
 
 export { getPoolPath } from './utils/sharding';
 
