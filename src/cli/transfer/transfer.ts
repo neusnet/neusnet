@@ -2,12 +2,12 @@ import { resolveTxt } from "dns/promises";
 import { existsSync } from "fs";
 import { mkdir } from "fs/promises";
 import { dirname, join, relative } from "path";
+import { MANIFEST_PATH } from "../../core/constants";
 import { verifySignature } from "../../core/keys";
 import { canonicalStringify } from "../../core/manifest";
-import { parseProtocolUri, resolveProtocolPath, resolveAllByPrefix } from "../../core/resolve";
+import { parseProtocolUri } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
 import { normalizePath } from "../../core/utils/paths";
-import { MANIFEST_PATH } from "../../core/constants";
 import type { FileMetadata, Manifest } from "../../types";
 
 /**
@@ -68,14 +68,26 @@ export async function transferAction(
   }
 
   // 2. Fetch Remote Manifest
-  const manifestUrl = `http://${targetHost}:${protocolPort}${MANIFEST_PATH}`;
+  let baseUrl = targetHost;
+  if (!baseUrl.includes("://")) {
+    baseUrl = `http://${baseUrl}`;
+  }
+
+  // If the host doesn't already have a port, append the default protocol port
+  const urlObj = new URL(baseUrl);
+  if (!urlObj.port && !targetHost.includes(":")) {
+    urlObj.port = protocolPort.toString();
+  }
+
+  const manifestUrl = new URL(MANIFEST_PATH, urlObj.href).href;
   let manifest: Manifest;
   try {
     const response = await fetch(manifestUrl);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     manifest = (await response.json()) as Manifest;
   } catch (err) {
-    console.error(`❌ Failed to fetch manifest:`, (err as Error).message);
+    console.error(`❌ Failed to fetch manifest [${manifestUrl}]:`, (err as Error).message);
+    if (process.env.NODE_ENV === 'test') throw err;
     process.exit(1);
   }
 
@@ -93,15 +105,112 @@ export async function transferAction(
     console.log(`✅ Manifest signature verified.`);
   }
 
-  // 4. Resolve Paths
+  // 4. Resolve & Transfer
   const filesToTransfer: { meta: FileMetadata; virtualPath: string }[] = [];
-  const singleFile = await resolveProtocolPath(manifest, virtualPath, storageRoot);
 
-  if (singleFile) {
-    filesToTransfer.push({ meta: singleFile, virtualPath });
-  } else {
-    const prefixFiles = await resolveAllByPrefix(manifest, virtualPath, storageRoot);
-    filesToTransfer.push(...prefixFiles);
+  const ensureRemoteBlob = async (hash: string) => {
+    const cleanHash = hash.replace("sha256:", "");
+    const localPoolPath = getPoolPath(cleanHash, storageRoot);
+    if (!existsSync(localPoolPath)) {
+      const blobUrl = new URL(`/neus/sha256/${cleanHash}`, urlObj.href).href;
+      const resp = await fetch(blobUrl);
+      if (!resp.ok) throw new Error(`Blob fetch failed: HTTP ${resp.status} for ${cleanHash}`);
+      await mkdir(dirname(localPoolPath), { recursive: true });
+      await Bun.write(localPoolPath, await resp.arrayBuffer());
+    }
+    return localPoolPath;
+  };
+
+  // Traversal & Discovery
+  const walkRemoteDir = async (indexHash: string, currentPath: string) => {
+    await ensureRemoteBlob(indexHash);
+    const { loadBucketIndex } = await import("../../core/storage");
+    const index = await loadBucketIndex(indexHash, storageRoot);
+
+    for (const entry of index.entries) {
+      const entryPath = join(currentPath, entry.name).replace(/\\/g, "/");
+      if (entry.type === "file") {
+        filesToTransfer.push({
+          meta: {
+            path: entryPath,
+            hash: entry.hash,
+            size: entry.size,
+            mime_type: entry.mime_type || "application/octet-stream",
+            modified: entry.modified
+          },
+          virtualPath: entryPath
+        });
+      } else {
+        await walkRemoteDir(entry.hash, entryPath);
+      }
+    }
+  };
+
+  const traverseToPath = async (rootHash: string, parts: string[]): Promise<string | null> => {
+    let currentHash = rootHash;
+    for (let i = 0; i < parts.length; i++) {
+        const part = parts[i];
+        await ensureRemoteBlob(currentHash);
+        const { loadBucketIndex } = await import("../../core/storage");
+        const index = await loadBucketIndex(currentHash, storageRoot);
+        const entry = index.entries.find(e => e.name === part);
+
+        if (!entry) return null;
+
+        if (i === parts.length - 1) {
+            if (entry.type === "file") {
+                filesToTransfer.push({
+                  meta: {
+                    path: virtualPath,
+                    hash: entry.hash,
+                    size: entry.size,
+                    mime_type: entry.mime_type || "application/octet-stream",
+                    modified: entry.modified
+                  },
+                  virtualPath
+                });
+                return null; // Done
+            }
+            return entry.hash; // Return folder hash for walking
+        }
+
+        if (entry.type !== "directory") return null;
+        currentHash = entry.hash;
+    }
+    return currentHash;
+  };
+
+  // 1. Find Bucket
+  const normSearchPath = normalizePath(virtualPath);
+  const sortedBuckets = [...manifest.content.buckets].sort((a, b) => b.path.length - a.path.length);
+  const bucket = sortedBuckets.find(b => {
+    const bp = normalizePath(b.path);
+    return bp === "" || normSearchPath === bp || normSearchPath.startsWith(bp + "/");
+  });
+
+  if (!bucket) {
+    console.error(`❌ No bucket found for path '${virtualPath}'`);
+    process.exit(1);
+  }
+
+  // 2. Resolve
+  const { stripBucketPrefix } = await import("../../core/utils/paths");
+  const relativePath = stripBucketPrefix(normSearchPath, bucket.path);
+  const parts = relativePath.split("/").filter(Boolean);
+
+  try {
+    if (parts.length === 0) {
+        // Root of the bucket
+        await walkRemoteDir(bucket.index_hash, bucket.path ? `/${bucket.path}` : "/");
+    } else {
+        const folderHash = await traverseToPath(bucket.index_hash, parts);
+        if (folderHash) {
+            await walkRemoteDir(folderHash, `/${normSearchPath}`);
+        }
+    }
+  } catch (err) {
+    console.error(`❌ Resolution failed:`, (err as Error).message);
+    process.exit(1);
   }
 
   if (filesToTransfer.length === 0) {
@@ -112,29 +221,13 @@ export async function transferAction(
   // 5. Download & Extract
   console.log(`🚀 Transferring ${filesToTransfer.length} files...`);
 
-  const searchPathNorm = normalizePath(virtualPath);
-  const pathParts = searchPathNorm.split("/").filter(Boolean);
+  const pathParts = normSearchPath.split("/").filter(Boolean);
   const parentPath = pathParts.slice(0, -1).join("/");
 
   for (const item of filesToTransfer) {
-    const cleanHash = item.meta.hash.replace("sha256:", "");
-    const localPoolPath = getPoolPath(cleanHash, storageRoot);
+    const localPoolPath = await ensureRemoteBlob(item.meta.hash);
 
-    // Ensure it's in the pool first
-    if (!existsSync(localPoolPath)) {
-      const blobUrl = `http://${targetHost}:${protocolPort}/neus/sha256/${cleanHash}`;
-      try {
-        const response = await fetch(blobUrl);
-        const buffer = await response.arrayBuffer();
-        await mkdir(dirname(localPoolPath), { recursive: true });
-        await Bun.write(localPoolPath, buffer);
-      } catch (err) {
-        console.error(`    ❌ Download failed for ${item.virtualPath}`);
-        continue;
-      }
-    }
-
-    // Determine Destination Path (Symmetrical with export)
+    // Determine Destination Path
     const itemVirtualPath = normalizePath(item.virtualPath);
     const relPath = parentPath ? relative(parentPath, itemVirtualPath) : itemVirtualPath;
     let targetPath = join(baseDestination, relPath);
