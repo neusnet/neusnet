@@ -279,45 +279,77 @@ export async function syncBucket(
  * @param storageRoot The root directory of the local storage.
  * @returns A promise that resolves when the blob is downloaded.
  */
-async function downloadBlob(
+export async function downloadBlob(
   hash: string,
   remoteUrl: string,
   storageRoot: string,
 ): Promise<void> {
   const url = `${remoteUrl}/neus/sha256/${hash}`;
-  const response = await fetch(url);
-
-  if (!response.ok) {
-    throw new Error(`Failed to download blob ${hash}: HTTP ${response.status}`);
-  }
-
   const poolPath = getPoolPath(hash, storageRoot);
 
   // Guardrail: Ensure parent shard directories exist (sha256/ab/cd/ef/)
   await mkdir(dirname(poolPath), { recursive: true });
 
-  // HARDENED I/O: Manual Chunked Flushing
-  // This ensures that buffering is limited to a few KB in RAM at a time.
-  // Explicit waiting is performed for the disk to consume the chunk before reading more from the network.
-  if (!response.body) throw new Error(`Blob ${hash} has no content body`);
+  const maxRetries = 3;
+  let attempt = 0;
+  const { createWriteStream } = await import("fs");
 
-  const writer = Bun.file(poolPath).writer();
-  let downloadedSize = 0;
-  let lastYieldSize = 0;
+  while (attempt < maxRetries) {
+    attempt++;
+    let downloadedSize = 0;
+    if (existsSync(poolPath)) {
+      downloadedSize = Bun.file(poolPath).size;
+    }
 
-  for await (const chunk of response.body) {
-    writer.write(chunk);
-    downloadedSize += chunk.length;
+    try {
+      const headers: Record<string, string> = {};
+      if (downloadedSize > 0) {
+        headers["Range"] = `bytes=${downloadedSize}-`;
+        log.info(`Resuming ${hash} from byte ${downloadedSize}`);
+      }
 
-    // STREAMING CONTROL: Standard protocol relief via utility
-    const nextYieldSize = await yieldEverySize(downloadedSize, lastYieldSize);
-    if (nextYieldSize !== lastYieldSize) {
-      writer.flush();
-      lastYieldSize = nextYieldSize;
+      const response = await fetch(url, { headers });
+
+      if (!response.ok && response.status !== 206) {
+        throw new Error(`Failed to download blob ${hash}: HTTP ${response.status}`);
+      }
+
+      const append = response.status === 206;
+      if (!append && downloadedSize > 0) {
+        downloadedSize = 0; // Server didn't honor Range, restart
+      }
+
+      if (!response.body) throw new Error(`Blob ${hash} has no content body`);
+
+      // HARDENED I/O: Manual Chunked Flushing
+      const writer = createWriteStream(poolPath, { flags: append ? "a" : "w" });
+      let currentDownloaded = 0;
+      let lastYieldSize = 0;
+
+      for await (const chunk of response.body) {
+        if (!writer.write(chunk)) {
+          await new Promise(r => writer.once('drain', r));
+        }
+        currentDownloaded += chunk.length;
+
+        // STREAMING CONTROL: Standard protocol relief via utility
+        const nextYieldSize = await yieldEverySize(currentDownloaded, lastYieldSize);
+        if (nextYieldSize !== lastYieldSize) {
+          lastYieldSize = nextYieldSize;
+        }
+      }
+      writer.end();
+      await new Promise(resolve => writer.on("finish", resolve));
+
+      // Hint GC to clean up the stream objects immediately
+      Bun.gc(false);
+      return; // Success!
+    } catch (err: any) {
+      if (attempt >= maxRetries) {
+        throw err;
+      }
+      log.warn(`Retry ${attempt}/${maxRetries} for ${hash}: ${err.message}`);
+      await new Promise(res => setTimeout(res, 50 * attempt));
     }
   }
-  writer.end();
-
-  // Hint GC to clean up the stream objects immediately
-  Bun.gc(false);
 }
