@@ -13,6 +13,7 @@ describe("Transfer Action", () => {
   let resolveTxtSpy: any;
   let fetchSpy: any;
   let originalEnv: any;
+  let loadIndexSpy: any;
   
   beforeEach(() => {
     // Save process env
@@ -37,6 +38,8 @@ describe("Transfer Action", () => {
     resolveTxtSpy.mockRestore();
     fetchSpy.mockRestore();
     process.env.NODE_ENV = originalEnv;
+    // Restore storage mocks
+    if (loadIndexSpy) loadIndexSpy.mockRestore();
   });
 
   test("uses DNS TXT records to resolve identity when no key or peer is provided", async () => {
@@ -156,7 +159,7 @@ describe("Transfer Action", () => {
     };
 
     // 3. Mock the FlatBuffer index resolution so it returns our JSON objects directly
-    spyOn(storage, "loadBucketIndex").mockImplementation(async (hash: string) => {
+    loadIndexSpy = spyOn(storage, "loadBucketIndex").mockImplementation(async (hash: string) => {
       if (hash === mockContentHash) return mockIndex;
       if (hash === mockFolderHash) return mockFolderIndex;
       throw new Error("Index not found in mock store for hash: " + hash);

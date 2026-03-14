@@ -10,6 +10,8 @@ import * as storage from "./storage";
 describe("Resilient Sync Engine (mirror.ts)", () => {
   const testDir = join(import.meta.dir, "../../test/mirror-temp");
   let fetchSpy: any;
+  let loadIndexSpy: any;
+  let getPoolPathSpy: any;
 
   beforeEach(async () => {
     await mkdir(testDir, { recursive: true });
@@ -19,6 +21,8 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
   afterEach(async () => {
     await rm(testDir, { recursive: true, force: true });
     if (fetchSpy) fetchSpy.mockRestore();
+    if (loadIndexSpy) loadIndexSpy.mockRestore();
+    if (getPoolPathSpy) getPoolPathSpy.mockRestore();
   });
 
   test("Retry Loop: retries blob downloads on network failure", async () => {
@@ -126,7 +130,7 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
      const subHash = "b".repeat(64);
      const fileHash = "c".repeat(64);
 
-     spyOn(storage, "loadBucketIndex").mockImplementation(async (hash: string) => {
+     loadIndexSpy = spyOn(storage, "loadBucketIndex").mockImplementation(async (hash: string) => {
        if (hash === rootHash) {
          return {
            entries: [{ name: "folder", type: "directory", hash: subHash, size: 50, count: 1, modified: "2026-03-14T00:00:00Z" }]
@@ -141,7 +145,7 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
      });
 
      // Mock downloadBlob to just create empty files indicating success
-     spyOn(storage, "getPoolPath"); // Keep it functional
+     getPoolPathSpy = spyOn(storage, "getPoolPath"); // Keep it functional
      
      const downloads: string[] = [];
      fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (url: string) => {
