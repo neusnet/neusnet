@@ -125,7 +125,7 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
   });
 
   test("resolvePathToHash and syncBucket navigate virtual structure", async () => {
-     // We will mock loadBucketIndex
+     // Mock loadBucketIndex
      const rootHash = "a".repeat(64);
      const subHash = "b".repeat(64);
      const fileHash = "c".repeat(64);

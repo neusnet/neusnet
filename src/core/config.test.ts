@@ -42,7 +42,7 @@ describe("Configuration Engine", () => {
 
   test("loads configuration from file properly without overwriting existing env", async () => {
     const cwd = process.cwd();
-    // Temporarily mock process.cwd to be inside our testDir so findProjectRoot uses it
+    // Temporarily mock process.cwd to be inside the testDir so findProjectRoot uses it
     const originalCwd = process.cwd;
     process.cwd = () => testDir;
 
@@ -59,7 +59,7 @@ OTHER_VAR="quotes"
 
       // Pre-set a variable
       process.env.OTHER_VAR = "pre-set";
-      // Clear out vars we want to load
+      // Clear out the variables to be loaded
       delete process.env.NEUS_PORT;
       delete process.env.NEUS_STORAGE;
 

@@ -39,7 +39,7 @@ describe("Merkle DAG Traversal Edge Cases", () => {
     expect(deepIndex.entries[1]?.name).toBe("nested");
   });
 
-  // We only replace the directory root, no weird implicit file collisions, since the underlying `updateMerkleDag` enforces directory type structure in the base case anyway.
+  // Only replace the directory root to avoid implicit file collisions, since the underlying `updateMerkleDag` enforces directory type structure in the base case anyway.
   test("handles empty path parts (replacing root)", async () => {
      // Create a real root first so it loads without error
      const res1 = await updateMerkleDag(null, "folder", h1, testDir, { size: 10, count: 1 });

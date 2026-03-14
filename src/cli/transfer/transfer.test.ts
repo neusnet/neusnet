@@ -158,7 +158,7 @@ describe("Transfer Action", () => {
       ]
     };
 
-    // 3. Mock the FlatBuffer index resolution so it returns our JSON objects directly
+    // 3. Mock the FlatBuffer index resolution so it returns the JSON objects directly
     loadIndexSpy = spyOn(storage, "loadBucketIndex").mockImplementation(async (hash: string) => {
       if (hash === mockContentHash) return mockIndex;
       if (hash === mockFolderHash) return mockFolderIndex;
@@ -186,7 +186,7 @@ describe("Transfer Action", () => {
     await mkdir(storeDir, { recursive: true });
 
     // 5. Run transferAction
-    // We are looking for neus://valid.com/folder/hello.txt
+    // Looking for neus://valid.com/folder/hello.txt
     await transferAction("neus://valid.com/folder/hello.txt", storeDir, { output: outDir });
 
     // 6. Verify file was written
