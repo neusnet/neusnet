@@ -55,7 +55,7 @@ describe("CLI Transfer Action", () => {
     const mikuPort = mikuServer.port;
 
     // 4. Kaito transfers from Miku's peer using --peer localhost:PORT
-    // We mock the process.exit since the CLI tool uses it on failure
+    // Mock the process.exit since the CLI tool uses it on failure
     const originalExit = process.exit;
     let exitCode: number | undefined;
     (process.exit as any) = (code?: number) => { exitCode = code; };
