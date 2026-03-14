@@ -1,6 +1,6 @@
 import type { BucketIndex, FileMetadata } from "../../types";
 import { calculateFileHash } from "../hash";
-import { getPoolPath } from "../storage";
+import { getPoolPath, loadBucketIndex } from "../storage";
 import { joinProtocolPaths } from "./paths";
 
 /**
@@ -44,7 +44,7 @@ export async function walkDir(
     return;
   }
 
-  const index: BucketIndex = await indexFile.json();
+  const index: BucketIndex = await loadBucketIndex(expectedHash!, storageRoot);
 
   for (const entry of index.entries) {
     const entryPath = joinProtocolPaths(currentVirtualPath, entry.name);

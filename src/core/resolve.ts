@@ -187,7 +187,9 @@ export async function resolveAllByPrefix(
     }
     // Case B: Deep Search (e.g. searching "/docs/api" while bucket is at "/docs")
     // Traversal is first performed to the specific sub-folder, followed by a directory walk.
-    else if (normalizedSearchPath === normalizedBucketPath || normalizedSearchPath.startsWith(normalizedBucketPath + "/")) {
+    else if (normalizedSearchPath === normalizedBucketPath || 
+             normalizedBucketPath === "" || 
+             normalizedSearchPath.startsWith(normalizedBucketPath + "/")) {
       const relativePath = stripBucketPrefix(normalizedSearchPath, normalizedBucketPath);
       const parts = relativePath.split("/").filter(part => part !== "");
 
