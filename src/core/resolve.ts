@@ -71,8 +71,7 @@ async function levelTraversal(
     // MERKLE INTEGRITY CHECK: Verify blob matches its content hash
     const actualHash = await calculateFileHash(indexPath);
     if (actualHash !== cleanHash) {
-      console.error(`🚨 Merkle Integrity Violation: Expected ${cleanHash}, got ${actualHash}`);
-      return null;
+      throw new Error(`Merkle Integrity Violation: Expected ${cleanHash}, got ${actualHash}`);
     }
 
     const index = await loadBucketIndex(cleanHash, storageRoot);

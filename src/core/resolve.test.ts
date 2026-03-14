@@ -226,7 +226,29 @@ describe("resolveProtocolPath", () => {
     expect(result).not.toBeNull();
     expect(result!.mime_type).toBe("application/octet-stream");
   });
+
+  test("throws when pool shard content does not match its address hash (Merkle integrity violation)", async () => {
+    // 1. Write a real index so commitBucketIndex gives us a content-derived hash
+    const goodIndex: BucketIndex = { bucket_id: "b1", path: "/", entries: [] };
+    const realHash = await putIndex(goodIndex, testDir); // hash matches content
+    const cleanHash = realHash.replace("sha256:", "");
+
+    // 2. Overwrite the pool file with different (tampered) content.
+    //    The path address stays the same but the content no longer hashes to cleanHash.
+    const { getPoolPath } = await import("./storage");
+    const poolPath = getPoolPath(cleanHash, testDir);
+    await Bun.write(poolPath, "tampered content that does not match the hash");
+
+    // 3. Build a manifest pointing at that (now-corrupt) root index
+    const manifest = makeManifest(realHash);
+
+    // 4. resolveProtocolPath must throw — not return null — so the gateway
+    //    renders a 500 "Data Inconsistency" page instead of a silent 404.
+    await expect(resolveProtocolPath(manifest, "/file.txt", testDir))
+      .rejects.toThrow("Merkle Integrity Violation");
+  });
 });
+
 
 // ---------------------------------------------------------------------------
 // resolveDirectoryListing
@@ -434,4 +456,29 @@ describe("crawlMerkleDag", () => {
     // The directory map uses the absolute virtualPath + entry.name
     expect(context.directories.has("/sub")).toBe(true);
   });
+
+  test("stops crawling when pool shard content does not match its address hash (Merkle integrity violation)", async () => {
+    // 1. Commit a real index to get a content-derived address
+    const goodIndex: BucketIndex = { bucket_id: "b1", path: "/", entries: [] };
+    const realHash = await putIndex(goodIndex, testDir);
+    const cleanHash = realHash.replace("sha256:", "");
+
+    // 2. Overwrite the pool file with tampered content
+    const { getPoolPath } = await import("./storage");
+    const poolPath = getPoolPath(cleanHash, testDir);
+    await Bun.write(poolPath, "tampered — this no longer hashes to the address");
+
+    const context: ServerContext = {
+      domain: "test.local",
+      bucketCount: 0, totalSize: 0, fileCount: 0,
+      subscriptions: null,
+      manifests: new Map(), hashes: new Map(), paths: new Map(), directories: new Map()
+    };
+
+    // 3. crawlMerkleDag detects the mismatch and aborts — context stays empty
+    await crawlMerkleDag(cleanHash, "/", context, testDir);
+    expect(context.paths.size).toBe(0);
+    expect(context.hashes.size).toBe(0);
+  });
 });
+

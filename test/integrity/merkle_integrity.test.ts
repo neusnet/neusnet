@@ -82,10 +82,10 @@ describe("Merkle DAG Integrity", () => {
     await Bun.write(photosIndexPath, mangledContent);
 
     // 6. Attempt resolution
-    // The resolver now verifies the hash of each index blob during traversal.
-    // Since the 'photos' index was mangled, the hash check fails and returns null.
-    const corruptedMeta = await resolveProtocolPath(manifest, "/media/photos/vacation.jpg", storageRoot);
-
-    expect(corruptedMeta).toBeNull();
+    // The resolver verifies the hash of each index blob during traversal.
+    // Since the 'photos' index was mangled, the integrity check throws — not
+    // returns null — so callers can distinguish corruption from "not found".
+    await expect(resolveProtocolPath(manifest, "/media/photos/vacation.jpg", storageRoot))
+      .rejects.toThrow("Merkle Integrity Violation");
   });
 });
