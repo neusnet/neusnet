@@ -1,3 +1,6 @@
+# Hydra Persistence: The Architecture of Indestructible Knowledge
+
+## 1. The Alexandria Principle
 Neusnet is designed based on the **"Alexandria Principle"**: That information of historical or scientific value must not be dependent on a single point of failure. While the World Wide Web treats URLs as semi-permanent shortcuts to a server, Neusnet treats Domains as **Authoritative Signed Beacons** for content that exists independently in a Content-Addressable Federated Federation.
 
 ---
