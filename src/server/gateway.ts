@@ -3,8 +3,8 @@ import { getPoolPath } from "../core/storage";
 import { getCanonicalPath, getVirtualPathFromUri } from "../core/utils/paths";
 import type { Manifest, ServerContext } from "../types";
 import { renderDashboard } from "./templates/dashboard.template";
-import { renderExplorer } from "./templates/explorer.template";
 import { renderError } from "./templates/error.template";
+import { renderExplorer } from "./templates/explorer.template";
 
 export async function handleGatewayRequest(
   request: Request,
@@ -121,9 +121,12 @@ export async function handleGatewayRequest(
                   const fileData = await Bun.file(poolPath).arrayBuffer();
                   const size = fileData.byteLength;
 
-                  const escapedPath = (canonicalPath === "/" ? "" : canonicalPath).replace(/^\//, "").replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                  const name = item.virtualPath.replace(new RegExp(`^/` + escapedPath + `/?`), "");
-                  const header = generateTarHeader(name, size);
+                  // Remove the root path from the virtual path to get the content path
+                  const relativePath = canonicalPath.split("/").slice(1).join("/");
+                  const contentPath = item.virtualPath.split(relativePath).splice(1).join("/");
+                  const cleanContentPath = contentPath.replace(/^\//, "");
+
+                  const header = generateTarHeader(cleanContentPath, size);
 
                   controller.enqueue(header);
                   controller.enqueue(new Uint8Array(fileData));
