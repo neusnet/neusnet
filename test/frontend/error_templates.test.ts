@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { render404 } from "./templates/404.template";
-import { renderError } from "./templates/error.template";
+import { render404 } from "../../src/server/templates/404.template";
+import { renderError } from "../../src/server/templates/error.template";
 
 describe("Server Error Templates", () => {
   // -------------------------------------------------------------------
