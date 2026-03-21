@@ -1,10 +1,222 @@
 import { resolveDirectoryListing, resolveProtocolPath } from "../core/resolve";
 import { getPoolPath } from "../core/storage";
 import { getCanonicalPath, getVirtualPathFromUri } from "../core/utils/paths";
-import type { Manifest, ServerContext } from "../types";
+import type { DirectoryEntry, ExplorerItem, Manifest, PathMeta, ServerContext } from "../types";
 import { renderDashboard } from "./templates/dashboard.template";
 import { renderError } from "./templates/error.template";
 import { renderExplorer } from "./templates/explorer.template";
+
+/**
+ * Renders the node dashboard for the root path.
+ */
+function handleDashboard(context: ServerContext): Response {
+  const html = renderDashboard(context);
+  return new Response(html, { headers: { "Content-Type": "text/html" } });
+}
+
+/**
+ * Resolves file metadata for a given canonical path.
+ * Checks the context cache first, then falls back to lazy Merkle traversal.
+ *
+ * @returns The resolved metadata, an error Response, or null if not found.
+ */
+async function resolveFileMeta(
+  context: ServerContext,
+  canonicalPath: string,
+  storageRoot: string
+): Promise<{ meta: PathMeta | null; error: Response | null }> {
+  const cached = context.paths.get(canonicalPath);
+  if (cached) return { meta: cached, error: null };
+
+  const resolution = resolveManifestForPath(context, canonicalPath);
+  if (!resolution.manifest) return { meta: null, error: null };
+
+  try {
+    const resolved = await resolveProtocolPath(resolution.manifest, resolution.internalPath, storageRoot);
+    if (!resolved) return { meta: null, error: null };
+
+    return {
+      meta: {
+        hash: resolved.hash.replace("sha256:", ""),
+        mime_type: resolved.mime_type,
+        size: resolved.size,
+        file_name: resolved.path.split("/").pop()!
+      },
+      error: null
+    };
+  } catch (err: any) {
+    return {
+      meta: null,
+      error: new Response(
+        renderError("Data Inconsistency", "Could not resolve file path.", err.message, context.domain),
+        { status: 500, headers: { "Content-Type": "text/html" } }
+      )
+    };
+  }
+}
+
+/**
+ * Serves a file blob from the pool when metadata is available.
+ *
+ * @returns A Response if the file exists in the pool, null otherwise.
+ */
+async function serveFile(meta: PathMeta, storageRoot: string): Promise<Response | null> {
+  const poolPath = getPoolPath(meta.hash, storageRoot);
+  const file = Bun.file(poolPath);
+  if (!(await file.exists())) return null;
+
+  return new Response(file, {
+    headers: {
+      "Content-Type": meta.mime_type,
+      "X-Content-Type-Options": "nosniff",
+      "Content-Disposition": `inline; filename="${encodeURIComponent(meta.file_name)}"; filename*=UTF-8''${encodeURIComponent(meta.file_name)}`
+    },
+    status: 200
+  });
+}
+
+/**
+ * Resolves directory contents for a given canonical path.
+ * Checks the context cache first, then falls back to lazy Merkle listing.
+ *
+ * @returns Contents, lazy entries, an error Response, or null values if not found.
+ */
+async function resolveDirectory(
+  context: ServerContext,
+  canonicalPath: string,
+  storageRoot: string
+): Promise<{ contents: Set<string> | undefined; lazyEntries: DirectoryEntry[] | null; error: Response | null }> {
+  const contents = context.directories.get(canonicalPath);
+  if (contents && contents.size > 0) {
+    return { contents, lazyEntries: null, error: null };
+  }
+
+  const resolution = resolveManifestForPath(context, canonicalPath);
+  if (!resolution.manifest) {
+    return { contents, lazyEntries: null, error: null };
+  }
+
+  try {
+    const entries = await resolveDirectoryListing(resolution.manifest, resolution.internalPath, storageRoot);
+    return { contents, lazyEntries: entries, error: null };
+  } catch (err: any) {
+    return {
+      contents: undefined,
+      lazyEntries: null,
+      error: new Response(
+        renderError("Merkle Tree Broken", "A required shard is missing from the local pool.", err.message, context.domain),
+        { status: 500, headers: { "Content-Type": "text/html" } }
+      )
+    };
+  }
+}
+
+/**
+ * Streams all files under a canonical path as a USTAR TAR archive.
+ *
+ * @returns A streaming TAR Response, or null if no files are found.
+ */
+async function handleFolderDownload(
+  canonicalPath: string,
+  context: ServerContext,
+  storageRoot: string
+): Promise<Response | null> {
+  const { resolveAllByPrefix } = await import("../core/resolve");
+  const { loadManifest } = await import("../core/manifest");
+  const manifestPath = `${storageRoot}/neusnet.manifest.json`;
+  const manifest = await loadManifest(manifestPath, context.domain);
+
+  if (!manifest) return null;
+
+  const files = await resolveAllByPrefix(manifest, canonicalPath, storageRoot);
+  if (files.length === 0) return null;
+
+  const folderName = canonicalPath.split("/").pop()! || "root";
+
+  const stream = new ReadableStream({
+    async start(controller) {
+      const { generateTarHeader, generateTarPadding, generateTarFooter } = await import("../core/utils/tar");
+
+      for (const item of files) {
+        const poolPath = getPoolPath(item.meta.hash.replace("sha256:", ""), storageRoot);
+        const fileData = await Bun.file(poolPath).arrayBuffer();
+        const size = fileData.byteLength;
+
+        // Remove the root path from the virtual path to get the content path.
+        const relativePath = canonicalPath.split("/").slice(1).join("/");
+        const contentPath = item.virtualPath.split(relativePath).splice(1).join("/");
+        const cleanContentPath = contentPath.replace(/^\//, "");
+
+        const header = generateTarHeader(cleanContentPath, size);
+        controller.enqueue(header);
+        controller.enqueue(new Uint8Array(fileData));
+        controller.enqueue(generateTarPadding(size));
+      }
+
+      controller.enqueue(generateTarFooter());
+      controller.close();
+    }
+  });
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "application/x-tar",
+      "Content-Disposition": `attachment; filename="${encodeURIComponent(folderName)}.tar"; filename*=UTF-8''${encodeURIComponent(folderName)}.tar`
+    }
+  });
+}
+
+/**
+ * Maps directory contents or lazy entries to explorer items and renders the explorer UI.
+ */
+function renderDirectory(
+  canonicalPath: string,
+  context: ServerContext,
+  contents: Set<string> | undefined,
+  lazyEntries: DirectoryEntry[] | null
+): Response {
+  const items: ExplorerItem[] = (lazyEntries || Array.from(contents || [])).map(item => {
+    if (typeof item === "string") {
+      const isDir = item.endsWith("/");
+      const fullPath = (canonicalPath === "/" ? "" : canonicalPath) + "/" + item;
+      const meta = context.paths.get(fullPath);
+
+      return {
+        name: item,
+        isDir,
+        hash: meta?.hash,
+        protocolPath: `neus://${context.domain}${fullPath.replace(/\/+$/, "")}${isDir ? "/" : ""}`
+      };
+    } else {
+      const isDir = item.type === "directory";
+      const prefix = canonicalPath === "/" ? "" : canonicalPath;
+      const fullPath = prefix + "/" + item.name;
+
+      return {
+        name: item.name + (isDir ? "/" : ""),
+        isDir,
+        hash: item.hash.replace("sha256:", ""),
+        protocolPath: `neus://${context.domain}${fullPath}${isDir ? "/" : ""}`
+      };
+    }
+  }).sort((a, b) => {
+    // 1. Reserved: 'mirror' always on top
+    if (a.name === "mirror/") return -1;
+    if (b.name === "mirror/") return 1;
+
+    // 2. Directories first, then alphabetical
+    if (a.isDir && !b.isDir) return -1;
+    if (!a.isDir && b.isDir) return 1;
+    return a.name.localeCompare(b.name);
+  });
+
+  const html = renderExplorer(canonicalPath, items, context.domain);
+  return new Response(html, { headers: { "Content-Type": "text/html" } });
+}
+
+// ---------------------------------------------------------------------------
+// Main request dispatcher
+// ---------------------------------------------------------------------------
 
 export async function handleGatewayRequest(
   request: Request,
@@ -13,193 +225,56 @@ export async function handleGatewayRequest(
 ): Promise<Response | null> {
   const url = new URL(request.url);
 
-  // 1. Handle the root (node dashboard)
-  if (url.pathname === "/") {
-    const html = renderDashboard(context);
+  // 1. Dashboard
+  if (url.pathname === "/") return handleDashboard(context);
 
-    return new Response(html, { headers: { "Content-Type": "text/html" } });
+  // 2. /neus/ namespace only
+  if (!url.pathname.startsWith("/neus/")) return null;
+
+  const virtualPath = getVirtualPathFromUri(url);
+  const canonicalPath = getCanonicalPath(virtualPath);
+
+  // 3. File resolution (cache → lazy Merkle traversal)
+  const { meta, error: fileError } = await resolveFileMeta(context, canonicalPath, storageRoot);
+  if (fileError) return fileError;
+  if (meta) {
+    const fileResponse = await serveFile(meta, storageRoot);
+    if (fileResponse) return fileResponse;
   }
 
-  // 2. The /neus Gateway
-  if (url.pathname.startsWith("/neus/")) {
-    const virtualPath = getVirtualPathFromUri(url);
-    const canonicalPath = getCanonicalPath(virtualPath);
+  // 4. Directory resolution (cache → lazy listing)
+  const { contents, lazyEntries, error: dirError } = await resolveDirectory(context, canonicalPath, storageRoot);
+  if (dirError) return dirError;
 
-    const pathMeta = context.paths.get(canonicalPath);
-    let finalMeta = pathMeta;
-    let targetManifest: Manifest | null = null;
-    let internalPath = canonicalPath;
+  if (contents || lazyEntries || canonicalPath === "/") {
+    // Enforce trailing slash for directory URLs
+    if (!url.pathname.endsWith("/")) return Response.redirect(url.href + "/", 301);
 
-    // --- LAZY RESOLUTION STRATEGY ---
-    // If not in cache (Map is empty in Lazy Mode), resolve from disk
-    if (!finalMeta) {
-      const resolution = resolveManifestForPath(context, canonicalPath);
-      targetManifest = resolution.manifest;
-      internalPath = resolution.internalPath;
-
-      if (targetManifest) {
-        try {
-          const resolved = await resolveProtocolPath(targetManifest, internalPath, storageRoot);
-          if (resolved) {
-            finalMeta = {
-              hash: resolved.hash.replace("sha256:", ""),
-              mime_type: resolved.mime_type,
-              size: resolved.size,
-              file_name: resolved.path.split("/").pop()!
-            };
-          }
-        } catch (err: any) {
-          return new Response(
-            renderError("Data Inconsistency", "Could not resolve file path.", err.message, context.domain),
-            { status: 500, headers: { "Content-Type": "text/html" } }
-          );
-        }
-      }
+    // Folder download
+    if (url.searchParams.get("download") === "1") {
+      const downloadResponse = await handleFolderDownload(canonicalPath, context, storageRoot);
+      if (downloadResponse) return downloadResponse;
     }
 
-    if (finalMeta) {
-      const poolPath = getPoolPath(finalMeta.hash, storageRoot);
-      const file = Bun.file(poolPath);
-      if (await file.exists()) {
-        return new Response(file, {
-          headers: {
-            "Content-Type": finalMeta.mime_type,
-            "X-Content-Type-Options": "nosniff",
-            "Content-Disposition": `inline; filename="${encodeURIComponent(finalMeta.file_name)}"; filename*=UTF-8''${encodeURIComponent(finalMeta.file_name)}`
-          },
-          status: 200
-        });
-      }
-    }
-
-    // 3. Directory explorer
-    let contents = context.directories.get(canonicalPath);
-    let lazyEntries: any[] | null = null;
-
-    if (!contents || contents.size === 0) {
-      const resolution = resolveManifestForPath(context, canonicalPath);
-      if (resolution.manifest) {
-        try {
-          const entries = await resolveDirectoryListing(resolution.manifest, resolution.internalPath, storageRoot);
-          if (entries) {
-            lazyEntries = entries;
-          }
-        } catch (err: any) {
-          return new Response(
-            renderError("Merkle Tree Broken", "A required shard is missing from the local pool.", err.message, context.domain),
-            { status: 500, headers: { "Content-Type": "text/html" } }
-          );
-        }
-      }
-    }
-
-    if (contents || lazyEntries || canonicalPath === "/") {
-      if (!url.pathname.endsWith("/")) {
-        return Response.redirect(url.href + "/", 301);
-      }
-
-      // --- Folder Download Feature ---
-      if (url.searchParams.get("download") === "1") {
-        const { resolveAllByPrefix } = await import("../core/resolve");
-        const { loadManifest } = await import("../core/manifest");
-        const manifestPath = `${storageRoot}/neusnet.manifest.json`;
-        const manifest = await loadManifest(manifestPath, context.domain);
-
-        if (manifest) {
-          const files = await resolveAllByPrefix(manifest, canonicalPath, storageRoot);
-          if (files.length > 0) {
-            const folderName = canonicalPath.split("/").pop()! || "root";
-
-            // ReadableStream to generate the TAR format on the fly
-            // TAR uses 512-byte blocks. [Header] [Content] [Padding]
-            const stream = new ReadableStream({
-              async start(controller) {
-                const { generateTarHeader, generateTarPadding, generateTarFooter } = await import("../core/utils/tar");
-
-                for (const item of files) {
-                  const poolPath = getPoolPath(item.meta.hash.replace("sha256:", ""), storageRoot);
-                  const fileData = await Bun.file(poolPath).arrayBuffer();
-                  const size = fileData.byteLength;
-
-                  // Remove the root path from the virtual path to get the content path
-                  const relativePath = canonicalPath.split("/").slice(1).join("/");
-                  const contentPath = item.virtualPath.split(relativePath).splice(1).join("/");
-                  const cleanContentPath = contentPath.replace(/^\//, "");
-
-                  const header = generateTarHeader(cleanContentPath, size);
-
-                  controller.enqueue(header);
-                  controller.enqueue(new Uint8Array(fileData));
-                  controller.enqueue(generateTarPadding(size));
-                }
-
-                controller.enqueue(generateTarFooter());
-                controller.close();
-              }
-            });
-
-            return new Response(stream, {
-              headers: {
-                "Content-Type": "application/x-tar",
-                // RFC 5987: support non-ASCII folder names in attachment filename
-                "Content-Disposition": `attachment; filename="${encodeURIComponent(folderName)}.tar"; filename*=UTF-8''${encodeURIComponent(folderName)}.tar`
-              }
-            });
-          }
-        }
-      }
-
-      const items = (lazyEntries || Array.from(contents || [])).map(item => {
-        if (typeof item === "string") {
-          // Legacy/Stitching item
-          const isDir = item.endsWith("/");
-          const fullPath = (canonicalPath === "/" ? "" : canonicalPath) + "/" + item;
-          const meta = context.paths.get(fullPath);
-
-          return {
-            name: item,
-            isDir,
-            hash: meta?.hash,
-            protocolPath: `neus://${context.domain}${fullPath.replace(/\/+$/, "")}${isDir ? "/" : ""}`
-          };
-        } else {
-            // LazyEntry (DirectoryEntry)
-            const isDir = item.type === "directory";
-            const prefix = canonicalPath === "/" ? "" : canonicalPath;
-            const fullPath = prefix + "/" + item.name;
-
-            return {
-                name: item.name + (isDir ? "/" : ""),
-                isDir,
-                hash: item.hash.replace("sha256:", ""),
-                protocolPath: `neus://${context.domain}${fullPath}${isDir ? "/" : ""}`
-            };
-        }
-      }).sort((a, b) => {
-          // 1. Reserved: 'mirror' always on top
-          if (a.name === "mirror/") return -1;
-          if (b.name === "mirror/") return 1;
-
-          // 2. Directories first, then alphabetical
-          if (a.isDir && !b.isDir) return -1;
-          if (!a.isDir && b.isDir) return 1;
-          return a.name.localeCompare(b.name);
-      });
-
-      const html = renderExplorer(canonicalPath, items, context.domain);
-
-      return new Response(html, { headers: { "Content-Type": "text/html" } });
-    }
-
+    // Directory explorer
+    return renderDirectory(canonicalPath, context, contents, lazyEntries);
   }
 
   return null;
 }
 
+// ---------------------------------------------------------------------------
+// Private resolver utility
+// ---------------------------------------------------------------------------
+
 /**
- * Internal helper to resolve the appropriate manifest and internal path for a given virtual path.
+ * Resolves the appropriate manifest and internal path for a given virtual path.
+ * Mirrors under /mirror/<domain>/ are mapped to their respective manifests.
  */
-function resolveManifestForPath(context: ServerContext, virtualPath: string): { manifest: Manifest | null, internalPath: string } {
+function resolveManifestForPath(
+  context: ServerContext,
+  virtualPath: string
+): { manifest: Manifest | null; internalPath: string } {
   const parts = virtualPath.replace(/^\/+/, "").split("/");
 
   // 1. Check for mirrored domain namespacing
