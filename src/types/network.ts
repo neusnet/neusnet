@@ -27,3 +27,23 @@ export interface ServerContext {
   paths: Map<string, { hash: string; mime_type: string; size: number; file_name: string }>;
   directories: Map<string, Set<string>>;
 }
+
+/**
+ * Metadata shape for a resolved file path, as stored in context.paths.
+ */
+export type PathMeta = {
+  hash: string;
+  mime_type: string;
+  size: number;
+  file_name: string
+};
+
+/**
+ * A normalized item ready for the explorer template.
+ */
+export type ExplorerItem = {
+  name: string;
+  isDir: boolean;
+  hash: string | undefined;
+  protocolPath: string
+};
