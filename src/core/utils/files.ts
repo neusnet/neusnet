@@ -76,3 +76,41 @@ export async function walkDir(
 export async function ensureDirectory(path: string) {
   await mkdir(dirname(path), { recursive: true });
 }
+
+/**
+ * Copies a file locally while reporting progress.
+ * Useful for extracting large files from the pool to the destination directory.
+ * 
+ * @param source Path to the source file
+ * @param destination Path to the destination file
+ * @param onProgress Callback invoked periodically with the number of bytes copied
+ */
+export async function copyFileWithProgress(
+  source: string,
+  destination: string,
+  onProgress?: (bytesCopied: number) => void
+): Promise<void> {
+  const { createReadStream, createWriteStream } = await import("node:fs");
+  const reader = createReadStream(source);
+  const writer = createWriteStream(destination);
+  
+  let extracted = 0;
+  let lastUpdateAt = 0;
+  
+  await new Promise<void>((resolve, reject) => {
+    reader.on("data", (chunk: Buffer) => {
+      extracted += chunk.length;
+      const now = Date.now();
+      if (lastUpdateAt === 0 || now - lastUpdateAt > 100) {
+        lastUpdateAt = now;
+        onProgress?.(extracted);
+      }
+    });
+    
+    writer.on("finish", resolve);
+    writer.on("error", reject);
+    reader.on("error", reject);
+    
+    reader.pipe(writer);
+  });
+}

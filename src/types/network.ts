@@ -66,3 +66,15 @@ export interface DownloadProgress {
   total: number;
   transferredInSession: number; // For speed calculation
 }
+
+/**
+ * Tracks overall session progress for UI updates during multi-file transfers.
+ */
+export interface SessionStatus {
+  currentFile: string;
+  filesDone: number;
+  totalFiles: number;
+  bytesDone: number;
+  totalBytes: number;
+  startTime: number;
+}

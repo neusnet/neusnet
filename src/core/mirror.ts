@@ -213,12 +213,13 @@ export async function syncBucket(
   remoteUrl: string,
   storageRoot: string,
   options: {
-    onProgress?: (progress: DownloadProgress & { hash: string }) => void,
+    onProgress?: (progress: DownloadProgress & { hash: string }, totalBytesDone: number) => void,
     targetPath?: string
   } = {}
 ): Promise<{ synced: number, total: number }> {
   const bucketName = bucket.id;
   const stats = { synced: 0, total: 0 };
+  let bytesDone = 0;
 
   // 1. Recursive Traversal starting from bucket.index_hash
   const queue: { hash: string; path: string }[] = [{ hash: bucket.index_hash, path: "" }];
@@ -252,9 +253,10 @@ export async function syncBucket(
       } else {
         if (!existsSync(getPoolPath(entry.hash, storageRoot))) {
           await downloadBlob(entry.hash, remoteUrl, storageRoot, {
-            onProgress: (p) => options.onProgress?.({ ...p, hash: sanitizeHash(entry.hash) })
+            onProgress: (p) => options.onProgress?.({ ...p, hash: sanitizeHash(entry.hash) }, bytesDone)
           });
           stats.synced++;
+          bytesDone += entry.size;
         }
       }
 
@@ -397,22 +399,51 @@ async function streamToFile(
 ): Promise<void> {
   const { createWriteStream } = await import("node:fs");
   const writer = createWriteStream(path, { flags: options.append ? "a" : "w" });
-  let transferredInSession = 0;
+  const reader = response.body?.getReader();
+  if (!reader) {
+    throw new Error("Response body is not readable");
+  }
 
-  for await (const chunk of response.body as any) {
-    if (!writer.write(chunk)) {
-      await new Promise(r => writer.once('drain', r));
+  let transferredInSession = 0;
+  let lastUpdateAt = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      if (!writer.write(value)) {
+        await new Promise(r => writer.once('drain', r));
+      }
+
+      transferredInSession += value.length;
+      const now = Date.now();
+
+      // Update at most every 100ms, but ALWAYS on the first chunk
+      if (lastUpdateAt === 0 || now - lastUpdateAt > 100) {
+        lastUpdateAt = now;
+        options.onProgress?.({
+          downloaded: options.existingSize + transferredInSession,
+          total: options.totalSize,
+          transferredInSession
+        });
+      }
     }
 
-    transferredInSession += chunk.length;
-
+    // Final update to ensure 100% is displayed
     options.onProgress?.({
       downloaded: options.existingSize + transferredInSession,
       total: options.totalSize,
       transferredInSession
     });
   }
+  finally {
+    writer.end();
+    reader.releaseLock();
+  }
 
-  writer.end();
-  return new Promise((resolve) => writer.on("finish", resolve));
+  return new Promise((resolve, reject) => {
+    writer.on("finish", resolve);
+    writer.on("error", reject);
+  });
 }
