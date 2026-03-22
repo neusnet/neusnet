@@ -59,15 +59,28 @@ export async function publishAction(
       const dim = "\x1b[2m";
       const marker = event.isLast ? "└── " : "├── ";
       const icon = event.type === "directory" ? "📁" : "📄";
-      const name = event.type === "directory" ? `${event.name}/` : event.name;
       const color = event.type === "directory" ? teal : "";
+
+      let displayName = event.type === "directory" ? `${event.name}/` : event.name;
+
+      // Truncate long filenames based on terminal width to prevent line wrapping issues with \r
+      if (event.type === "file") {
+        const cols = process.stdout.columns || 80;
+        const progressLen = 30; // Max expected length for "   ⏳ 100% (9999.9/9999.9 MB) [✓]"
+        const overhead = event.indent.length + 4 + 3 + progressLen; // indent + pointer + icon + spaces
+
+        if (displayName.length + overhead > cols) {
+          const allowed = Math.max(5, cols - overhead - 3);
+          displayName = displayName.substring(0, allowed) + "...";
+        }
+      }
 
       if (event.status === "discovered") {
         if (event.type === "directory") {
-          console.log(`${dim}${event.indent}${marker}${reset}${color}${icon} ${name}${reset}`);
+          console.log(`${dim}${event.indent}${marker}${reset}${color}${icon} ${displayName}${reset}`);
         } else {
           // Print base tree leaf, but no newline yet (wait for processing/stored)
-          process.stdout.write(`\r\x1b[K${dim}${event.indent}${marker}${reset}${icon} ${name}`);
+          process.stdout.write(`\r\x1b[K${dim}${event.indent}${marker}${reset}${icon} ${displayName}`);
         }
       } else if (event.status === "processing" && event.type === "file") {
         const percent = event.totalBytes ? Math.floor((event.bytesDone! / event.totalBytes) * 100) : 0;
@@ -75,10 +88,10 @@ export async function publishAction(
         const mbTotal = (event.totalBytes! / (1024 * 1024)).toFixed(1);
 
         // Rewrite the entire line to keep the tree structure intact while appending the animated progress
-        process.stdout.write(`\r\x1b[K${dim}${event.indent}${marker}${reset}${icon} ${name}   ⏳ ${percent}% (${mbDone}/${mbTotal} MB)`);
+        process.stdout.write(`\r\x1b[K${dim}${event.indent}${marker}${reset}${icon} ${displayName}   ⏳ ${percent}% (${mbDone}/${mbTotal} MB)`);
       } else if (event.status === "stored" && event.type === "file") {
         // Final rewrite to lock in the success mark
-        process.stdout.write(`\r\x1b[K${dim}${event.indent}${marker}${reset}${icon} ${name} ${green}[✓]${reset}\n`);
+        process.stdout.write(`\r\x1b[K${dim}${event.indent}${marker}${reset}${icon} ${displayName} ${green}[✓]${reset}\n`);
       }
     }
   });
