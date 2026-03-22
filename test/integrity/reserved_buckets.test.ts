@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { publishFolder } from "../../src/core/publish";
+import { publishObject } from "../../src/core/publish";
 
 describe("Reserved Buckets", () => {
   const testRoot = join(process.cwd(), "test-reserved");
@@ -28,7 +28,7 @@ describe("Reserved Buckets", () => {
     const dummyKey = new Uint8Array(32).fill(1);
 
     try {
-      await publishFolder(sourceDir, {
+      await publishObject(sourceDir, "directory", {
         domain: "test.local",
         privateKey: dummyKey,
         storageRoot: storageRoot,
@@ -45,7 +45,7 @@ describe("Reserved Buckets", () => {
   test("should allow publishing to non-reserved buckets", async () => {
     const dummyKey = new Uint8Array(32).fill(1);
 
-    const result = await publishFolder(sourceDir, {
+    const result = await publishObject(sourceDir, "directory", {
       domain: "test.local",
       privateKey: dummyKey,
       storageRoot: storageRoot,
@@ -56,5 +56,25 @@ describe("Reserved Buckets", () => {
 
     expect(result.hash).toBeDefined();
     expect(existsSync(join(storageRoot, "neusnet.manifest.json"))).toBe(true);
+  });
+
+  test("should block publishing a single file to 'mirror' bucket", async () => {
+    const dummyKey = new Uint8Array(32).fill(1);
+    const filePath = join(sourceDir, "standalone.iso");
+    await Bun.write(filePath, "iso content");
+
+    try {
+      await publishObject(filePath, "file", {
+        domain: "test.local",
+        privateKey: dummyKey,
+        storageRoot: storageRoot,
+        bucketId: "mirror", // Reserved
+        virtualPath: "/mirror",
+        ignoreList: new Set()
+      });
+      throw new Error("Should have failed");
+    } catch (err: any) {
+      expect(err.message).toContain("Protocol Violation: 'mirror' is a reserved bucket name");
+    }
   });
 });

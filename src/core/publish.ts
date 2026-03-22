@@ -1,6 +1,6 @@
 import { join } from "path";
 import type { Bucket, IngestProgressEvent, PublishResult } from "../types";
-import { ingestFolderWorker } from "./ingest";
+import { ingestObjectWorker } from "./ingest";
 import { canonicalStringify, createManifest, loadManifest } from "./manifest";
 import { updateMerkleDag } from "./merkle";
 
@@ -12,8 +12,9 @@ import { updateMerkleDag } from "./merkle";
  * @param options - The options for publishing.
  * @returns The result of the publish operation.
  */
-export async function publishFolder(
-  folderPath: string,
+export async function publishObject(
+  objectPath: string,
+  objectType: "file" | "directory",
   options: {
     domain: string;
     privateKey: Uint8Array;
@@ -26,7 +27,17 @@ export async function publishFolder(
     relativeSubPath?: string;
   }
 ): Promise<PublishResult> {
-  const { domain, privateKey, storageRoot, bucketId, virtualPath, ignoreList, onProgress, bucketPath = "", relativeSubPath = "" } = options;
+  const {
+    domain,
+    privateKey,
+    storageRoot,
+    bucketId,
+    virtualPath,
+    ignoreList,
+    onProgress,
+    bucketPath = "",
+    relativeSubPath = "",
+  } = options;
 
   // 1. PROTOCOL GUARDRAIL: Reserved Buckets
   if (bucketId.toLowerCase() === "mirror") {
@@ -34,7 +45,15 @@ export async function publishFolder(
   }
 
   // 2. INGESTION: Discovery and storage phase
-  const result = await ingestFolderWorker(folderPath, bucketId, storageRoot, virtualPath, ignoreList, { onProgress });
+  const result = await ingestObjectWorker(
+    objectPath,
+    objectType,
+    bucketId,
+    storageRoot,
+    virtualPath,
+    ignoreList,
+    { onProgress }
+  );
 
   // 2. LOAD MANIFEST
   const manifestPath = join(storageRoot, "neusnet.manifest.json");
@@ -56,7 +75,13 @@ export async function publishFolder(
         updated: new Date().toISOString()
       };
     } else {
-      const merged = await updateMerkleDag(existingBucket.index_hash, relativeSubPath, result.hash, storageRoot, { size: result.size, count: result.count });
+      const merged = await updateMerkleDag(
+        existingBucket.index_hash,
+        relativeSubPath,
+        result.hash,
+        storageRoot,
+        { size: result.size, count: result.count }
+      );
       finalBucket = {
         ...existingBucket,
         total_size: merged.size,
