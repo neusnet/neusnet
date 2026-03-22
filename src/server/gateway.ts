@@ -1,5 +1,6 @@
 import { resolveDirectoryListing, resolveProtocolPath } from "../core/resolve";
 import { getPoolPath } from "../core/storage";
+import { respondWithFile } from "../core/utils/network";
 import { getCanonicalPath, getVirtualPathFromUri } from "../core/utils/paths";
 import type { DirectoryEntry, ExplorerItem, Manifest, PathMeta, ServerContext } from "../types";
 import { renderDashboard } from "./templates/dashboard.template";
@@ -60,18 +61,19 @@ async function resolveFileMeta(
  *
  * @returns A Response if the file exists in the pool, null otherwise.
  */
-async function serveFile(meta: PathMeta, storageRoot: string): Promise<Response | null> {
+async function serveFile(
+  request: Request,
+  meta: PathMeta,
+  storageRoot: string
+): Promise<Response | null> {
   const poolPath = getPoolPath(meta.hash, storageRoot);
   const file = Bun.file(poolPath);
   if (!(await file.exists())) return null;
 
-  return new Response(file, {
-    headers: {
-      "Content-Type": meta.mime_type,
-      "X-Content-Type-Options": "nosniff",
-      "Content-Disposition": `inline; filename="${encodeURIComponent(meta.file_name)}"; filename*=UTF-8''${encodeURIComponent(meta.file_name)}`
-    },
-    status: 200
+  return respondWithFile(request, file, {
+    mimeType: meta.mime_type,
+    fileName: meta.file_name,
+    disposition: "inline" // gateway/dashboard (previews)
   });
 }
 
@@ -238,7 +240,7 @@ export async function handleGatewayRequest(
   const { meta, error: fileError } = await resolveFileMeta(context, canonicalPath, storageRoot);
   if (fileError) return fileError;
   if (meta) {
-    const fileResponse = await serveFile(meta, storageRoot);
+    const fileResponse = await serveFile(request, meta, storageRoot);
     if (fileResponse) return fileResponse;
   }
 

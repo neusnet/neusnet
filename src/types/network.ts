@@ -47,3 +47,13 @@ export type ExplorerItem = {
   hash: string | undefined;
   protocolPath: string
 };
+
+/**
+ * Represents the parsed information about a range request.
+ */
+export interface RangeInfo {
+  start: number;
+  end: number;
+  length: number;
+  contentRange: string;
+}

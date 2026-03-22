@@ -47,10 +47,8 @@ export async function startNode(
       hostname: hostname,
       idleTimeout: 255,
       async fetch(request: Request) {
-        const url = new URL(request.url);
-
         // Protocol requests
-        const protocolResponse = await handleProtocolRequest(url, safeContext, storageRoot);
+        const protocolResponse = await handleProtocolRequest(request, safeContext, storageRoot);
         if (protocolResponse) return protocolResponse;
 
         return new Response("Not found", { status: 404 });
