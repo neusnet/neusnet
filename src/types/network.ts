@@ -57,3 +57,12 @@ export interface RangeInfo {
   length: number;
   contentRange: string;
 }
+
+/**
+ * Tracks download progress for UI updates.
+ */
+export interface DownloadProgress {
+  downloaded: number;
+  total: number;
+  transferredInSession: number; // For speed calculation
+}

@@ -1,3 +1,5 @@
+import { mkdir } from "fs/promises";
+import { dirname } from "path";
 import type { BucketIndex, FileMetadata } from "../../types";
 import { calculateFileHash } from "../hash";
 import { getPoolPath, loadBucketIndex } from "../storage";
@@ -64,4 +66,13 @@ export async function walkDir(
       await walkDir(entry.hash, entryPath, storageRoot, results);
     }
   }
+}
+
+/**
+ * Ensures that the directory containing the given path exists.
+ *
+ * @param path The path to the file.
+ */
+export async function esnureDirectory(path: string) {
+  await mkdir(dirname(path), { recursive: true });
 }

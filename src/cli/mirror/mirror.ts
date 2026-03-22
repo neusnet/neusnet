@@ -113,7 +113,16 @@ export async function mirrorAction(
         console.log(`🪣  Syncing bucket: ${bucket.id} (${bucket.path || "/"})`);
       }
 
-      const { synced, total } = await syncBucket(bucket, remoteUrl, storageRoot, { targetPath: syncSubPath });
+      const { synced, total } = await syncBucket(domain, bucket, remoteUrl, storageRoot, {
+        targetPath: syncSubPath,
+        onProgress: (p) => {
+          const percent = Math.floor((p.downloaded / p.total) * 100);
+          const downloadedMB = (p.downloaded / (1024 * 1024)).toFixed(1);
+          const totalMB = (p.total / (1024 * 1024)).toFixed(1);
+          process.stdout.write(`\r   ⏳ Syncing ${p.hash.slice(0, 8)}: ${percent}% (${downloadedMB}/${totalMB} MB)`);
+        }
+      });
+      process.stdout.write("\n");
       totalSynced += synced;
       totalAnnounced += total;
 
