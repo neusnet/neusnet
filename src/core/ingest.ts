@@ -88,7 +88,7 @@ export async function ingestObject(
         // PROCESS DIRECTORY: RECURSE
         const child = await ingestObject(
           fullPath,
-          objectType,
+          "directory",
           bucketId,
           storageRoot,
           nextVirtual,
