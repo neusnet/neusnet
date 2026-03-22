@@ -13,9 +13,9 @@ export function renderProgressBar(
   sessionBytesDone: number = 0,
   options: { barLength?: number } = {}
 ): void {
-  const percent = Math.floor((p.downloaded / p.total) * 100);
+  const percent = p.total > 0 ? Math.floor((p.downloaded / p.total) * 100) : 100;
   const barLength = options.barLength || 25;
-  const filled = Math.floor(percent / (100 / barLength));
+  const filled = Math.max(0, Math.min(Math.floor(percent / (100 / barLength)), barLength));
   const bar = "#".repeat(filled).padEnd(barLength, "-");
 
   const totalTransferred = sessionBytesDone + p.transferredInSession;
@@ -35,7 +35,7 @@ export function renderProgressBar(
 export function renderSessionProgress(s: SessionStatus): void {
   const percent = s.totalBytes > 0 ? Math.floor((s.bytesDone / s.totalBytes) * 100) : 100;
   const barLength = 20; // Slightly shorter for density
-  const filled = Math.floor(percent / (100 / barLength));
+  const filled = Math.max(0, Math.min(Math.floor(percent / (100 / barLength)), barLength));
   const bar = "#".repeat(filled).padEnd(barLength, "-");
 
   const elapsed = (Date.now() - s.startTime) / 1000;
