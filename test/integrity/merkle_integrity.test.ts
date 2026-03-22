@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdir, rm } from "fs/promises";
 import { join } from "path";
-import { ingestFolder } from "../../src/core/ingest";
+import { encodeBucketIndex } from "../../src/core/flatbuffers/codec";
+import { ingestObject } from "../../src/core/ingest";
 import { generateKeyPair } from "../../src/core/keys";
 import { createManifest } from "../../src/core/manifest";
 import { resolveProtocolPath } from "../../src/core/resolve";
 import { getPoolPath, loadBucketIndex } from "../../src/core/storage";
-import { encodeBucketIndex } from "../../src/core/flatbuffers/codec";
 
 describe("Merkle DAG Integrity", () => {
   const testRoot = "./test-integrity-root";
@@ -33,7 +33,7 @@ describe("Merkle DAG Integrity", () => {
     const ignoreList = new Set<string>();
     const bucketId = "vault";
     // Ingest 'source' as the bucket root
-    const result = await ingestFolder(sourceFolder, bucketId, storageRoot, "/", ignoreList);
+    const result = await ingestObject(sourceFolder, "directory", bucketId, storageRoot, "/", ignoreList);
 
     // 3. Create Manifest pointing to 'source' as "/"
     const keys = generateKeyPair();

@@ -2,7 +2,7 @@ import { readdir } from "fs/promises";
 import { join } from "path";
 import type { DirectoryEntry, IngestProgressEvent } from "../types";
 import { createBucketIndex } from "./manifest";
-import { storeContent, commitBucketIndex } from "./storage";
+import { commitBucketIndex, storeContent } from "./storage";
 import { joinProtocolPaths } from "./utils/paths";
 
 import { pressureRelief, yieldEvery } from "./utils/yield";
@@ -20,10 +20,10 @@ import { pressureRelief, yieldEvery } from "./utils/yield";
  *    a `BucketIndex` object is created containing their names and hashes.
  * 4. This `BucketIndex` is itself JSON-serialized, hashed, and stored in the pool.
  *
- * This recursive assembly ensures that the final hash returned by 'ingestFolder'
+ * This recursive assembly ensures that the final hash returned by 'ingestObject'
  * represents the CRYPTOGRAPHIC STATE of the entire folder tree.
  *
- * @param folderPath - The local OS path to the folder to ingest.
+ * @param objectPath - The local OS path to the folder to ingest.
  * @param bucketId - The ID of the target bucket.
  * @param storageRoot - The root directory of the Neusnet storage pool.
  * @param virtualPath - The virtual path this folder represents within the protocol.
@@ -31,8 +31,9 @@ import { pressureRelief, yieldEvery } from "./utils/yield";
  * @param options - Optional progress callback and indentation.
  * @returns An object containing the final Merkle root hash, total size and file count.
  */
-export async function ingestFolder(
-  folderPath: string,
+export async function ingestObject(
+  objectPath: string,
+  objectType: "file" | "directory",
   bucketId: string,
   storageRoot: string,
   virtualPath: string,
@@ -43,76 +44,101 @@ export async function ingestFolder(
   } = {}
 ): Promise<{ hash: string; size: number; count: number }> {
   const { indent = "", onProgress } = options;
-  const entries = await readdir(folderPath, { withFileTypes: true });
-
-  // Entries are filtered initially to ensure correct handling of tree "last child" markers.
-  const filteredEntries = entries.filter(entry => {
-    if (entry.name.startsWith(".")) return false;
-    if (ignoreList.has(entry.name.toLocaleLowerCase())) return false;
-    return true;
-  });
-
   const directoryEntries: DirectoryEntry[] = [];
   let totalSize = 0;
   let totalCount = 0;
 
-  for (const [i, entry] of filteredEntries.entries()) {
-    const isLast = i === filteredEntries.length - 1;
-    const fullPath = join(folderPath, entry.name);
-    const stats = await Bun.file(fullPath).stat();
+  if (objectType === "file") {
+    const stats = await Bun.file(objectPath).stat();
+    const meta = await storeContent(objectPath, storageRoot, objectPath.split("/").pop()!);
 
-    if (entry.isDirectory()) {
-      // Notify discovery phase
-      onProgress?.({ type: "directory", name: entry.name, status: "discovered", indent, isLast });
+    directoryEntries.push({
+      name: objectPath.split("/").pop()!,
+      type: "file",
+      hash: meta.hash,
+      size: meta.size,
+      count: 1,
+      mime_type: Bun.file(objectPath).type,
+      modified: stats.mtime.toISOString(),
+    });
 
-      const nextIndent = indent + (isLast ? "    " : "│   ");
-      const nextVirtual = joinProtocolPaths(virtualPath, entry.name);
+    totalSize += meta.size;
+    totalCount = 1;
+  } else {
+    const entries = await readdir(objectPath, { withFileTypes: true });
+    // Entries are filtered initially to ensure correct handling of tree "last child" markers.
+    const filteredEntries = entries.filter(entry => {
+      if (entry.name.startsWith(".")) return false;
+      if (ignoreList.has(entry.name.toLocaleLowerCase())) return false;
+      return true;
+    });
 
-      // PROCESS DIRECTORY: RECURSE
-      const child = await ingestFolder(fullPath, bucketId, storageRoot, nextVirtual, ignoreList, {
-        indent: nextIndent,
-        onProgress
-      });
+    for (const [i, entry] of filteredEntries.entries()) {
+      const isLast = i === filteredEntries.length - 1;
+      const fullPath = join(objectPath, entry.name);
+      const stats = await Bun.file(fullPath).stat();
 
-      // RELIEF: Yield and GC hint after every directory finished
-      await pressureRelief();
+      if (entry.isDirectory()) {
+        // Notify discovery phase
+        onProgress?.({ type: "directory", name: entry.name, status: "discovered", indent, isLast });
 
-      directoryEntries.push({
-        name: entry.name,
-        type: "directory",
-        hash: child.hash,
-        size: child.size,
-        count: child.count,
-        modified: stats.mtime.toISOString(),
-      });
-      totalSize += child.size;
-      totalCount += child.count;
-    } else {
-      // Notify entry discovery
-      onProgress?.({ type: "file", name: entry.name, status: "discovered", indent, isLast });
+        const nextIndent = indent + (isLast ? "    " : "│   ");
+        const nextVirtual = joinProtocolPaths(virtualPath, entry.name);
 
-      // PROCESS FILE: Hash the content and store in pool
-      const file = Bun.file(fullPath);
-      const meta = await storeContent(fullPath, storageRoot, entry.name);
+        // PROCESS DIRECTORY: RECURSE
+        const child = await ingestObject(
+          fullPath,
+          objectType,
+          bucketId,
+          storageRoot,
+          nextVirtual,
+          ignoreList,
+          {
+            indent: nextIndent,
+            onProgress
+          }
+        );
 
-      // Notify storage completion
-      onProgress?.({ type: "file", name: entry.name, status: "stored", indent, isLast });
+        // RELIEF: Yield and GC hint after every directory finished
+        await pressureRelief();
 
-      directoryEntries.push({
-        name: entry.name,
-        type: "file",
-        hash: meta.hash,
-        size: meta.size,
-        count: 1,
-        mime_type: file.type,
-        modified: stats.mtime.toISOString(),
-      });
-      totalSize += meta.size;
-      totalCount += 1;
+        directoryEntries.push({
+          name: entry.name,
+          type: "directory",
+          hash: child.hash,
+          size: child.size,
+          count: child.count,
+          modified: stats.mtime.toISOString(),
+        });
+        totalSize += child.size;
+        totalCount += child.count;
+      } else {
+        // Notify entry discovery
+        onProgress?.({ type: "file", name: entry.name, status: "discovered", indent, isLast });
+
+        // PROCESS FILE: Hash the content and store in pool
+        const file = Bun.file(fullPath);
+        const meta = await storeContent(fullPath, storageRoot, entry.name);
+
+        // Notify storage completion
+        onProgress?.({ type: "file", name: entry.name, status: "stored", indent, isLast });
+
+        directoryEntries.push({
+          name: entry.name,
+          type: "file",
+          hash: meta.hash,
+          size: meta.size,
+          count: 1,
+          mime_type: file.type,
+          modified: stats.mtime.toISOString(),
+        });
+        totalSize += meta.size;
+        totalCount += 1;
+      }
+
+      // YIELDING: Periodically yield via utility
+      await yieldEvery(i);
     }
-
-    // YIELDING: Periodically yield via utility
-    await yieldEvery(i);
   }
 
   // Create and store the index for this directory
@@ -137,8 +163,9 @@ export async function ingestFolder(
  * @param options - Optional progress callback and indentation.
  * @returns An object containing the final Merkle root hash, total size and file count.
  */
-export async function ingestFolderWorker(
-  folderPath: string,
+export async function ingestObjectWorker(
+  objectPath: string,
+  objectType: "file" | "directory",
   bucketId: string,
   storageRoot: string,
   virtualPath: string,
@@ -176,7 +203,8 @@ export async function ingestFolderWorker(
 
     // Send the job to the worker
     worker.postMessage({
-      folderPath,
+      objectPath,
+      objectType,
       bucketId,
       storageRoot,
       virtualPath,

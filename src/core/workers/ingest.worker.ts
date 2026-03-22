@@ -1,9 +1,10 @@
 declare var self: Worker;
-import { ingestFolder } from "../ingest";
+import { ingestObject } from "../ingest";
 
 self.onmessage = async (event: MessageEvent) => {
   const {
-    folderPath,
+    objectPath,
+    objectType,
     bucketId,
     storageRoot,
     virtualPath,
@@ -12,8 +13,9 @@ self.onmessage = async (event: MessageEvent) => {
   } = event.data;
 
   try {
-    const result = await ingestFolder(
-      folderPath,
+    const result = await ingestObject(
+      objectPath,
+      objectType,
       bucketId,
       storageRoot,
       virtualPath,

@@ -1,5 +1,5 @@
 import { getPublicKey } from "../../core/keys";
-import { publishFolder } from "../../core/publish";
+import { publishObject } from "../../core/publish";
 import { getIgnoreList } from "../../core/utils/files";
 import { resolveIdentity } from "../../core/utils/id";
 import { resolvePrivateKey } from "../../core/utils/keys";
@@ -9,7 +9,7 @@ import { joinProtocolPaths, normalizePath } from "../../core/utils/paths";
  * The main entry point for the publish action.
  */
 export async function publishAction(
-  folder: string,
+  objectPath: string,
   options: {
     bucket: string,
     path: string,
@@ -41,9 +41,12 @@ export async function publishAction(
   const green = "\x1b[32m";
 
   // 3. CORE PUBLISH: Merkle-DAG assembly and Manifest update
-  console.log(`\n${teal}📂 Ingesting folder: ${folder}${reset}`);
-  
-  const result = await publishFolder(folder, {
+  console.log(`\n${teal}📦 Ingesting object: ${objectPath}${reset}`);
+
+  const stats = await Bun.file(objectPath).stat();
+  const objectType = stats.isDirectory() ? "directory" : "file";
+
+  const result = await publishObject(objectPath, objectType, {
     domain,
     privateKey,
     storageRoot: options.storageRoot,

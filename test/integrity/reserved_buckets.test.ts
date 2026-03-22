@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { publishFolder } from "../../src/core/publish";
+import { publishObject } from "../../src/core/publish";
 
 describe("Reserved Buckets", () => {
   const testRoot = join(process.cwd(), "test-reserved");
@@ -28,7 +28,7 @@ describe("Reserved Buckets", () => {
     const dummyKey = new Uint8Array(32).fill(1);
 
     try {
-      await publishFolder(sourceDir, {
+      await publishObject(sourceDir, "directory", {
         domain: "test.local",
         privateKey: dummyKey,
         storageRoot: storageRoot,
@@ -45,7 +45,7 @@ describe("Reserved Buckets", () => {
   test("should allow publishing to non-reserved buckets", async () => {
     const dummyKey = new Uint8Array(32).fill(1);
 
-    const result = await publishFolder(sourceDir, {
+    const result = await publishObject(sourceDir, "directory", {
       domain: "test.local",
       privateKey: dummyKey,
       storageRoot: storageRoot,

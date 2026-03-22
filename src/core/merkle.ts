@@ -1,5 +1,5 @@
 import type { BucketIndex, DirectoryEntry } from "../types";
-import { loadBucketIndex, commitBucketIndex } from "./storage";
+import { commitBucketIndex, loadBucketIndex } from "./storage";
 
 /**
  * THEORY OF OPERATION: Recursive Merkle-DAG Induction
