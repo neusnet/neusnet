@@ -61,6 +61,7 @@ export async function storeContent(
   filePath: string,
   storageRoot: string,
   virtualPath: string,
+  onProgress?: (bytesRead: number, totalSize: number) => void
 ): Promise<FileMetadata> {
   const tmpDir = join(storageRoot, "tmp");
   await mkdir(tmpDir, { recursive: true });
@@ -74,12 +75,20 @@ export async function storeContent(
   const stream = sourceFile.stream();
 
   let lastYieldSize = 0;
+  let lastUpdateAt = 0;
+
   // Single-pass: Hash while writing
   for await (const chunk of stream) {
     hasher.update(chunk);
     writer.write(chunk);
     writer.flush(); // Force immediate dump to OS disk buffer
     size += chunk.length;
+
+    const now = Date.now();
+    if (lastUpdateAt === 0 || now - lastUpdateAt > 100) {
+      lastUpdateAt = now;
+      onProgress?.(size, sourceFile.size);
+    }
 
     // YIELDING: Standard protocol relief via utility
     lastYieldSize = await yieldEverySize(size, lastYieldSize);

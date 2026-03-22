@@ -22,10 +22,19 @@ type EntriesResult = { entries: DirectoryEntry[]; size: number; count: number };
 async function ingestSingleFile(
   objectPath: string,
   storageRoot: string,
+  options: IngestOptions = {}
 ): Promise<EntriesResult> {
+  const { indent = "", onProgress } = options;
   const name = objectPath.split("/").pop()!;
+
+  onProgress?.({ type: "file", name, status: "discovered", indent, isLast: true });
+
   const stats = await Bun.file(objectPath).stat();
-  const meta = await storeContent(objectPath, storageRoot, name);
+  const meta = await storeContent(objectPath, storageRoot, name, (bytesDone, totalBytes) => {
+    onProgress?.({ type: "file", name, status: "processing", indent, isLast: true, bytesDone, totalBytes });
+  });
+
+  onProgress?.({ type: "file", name, status: "stored", indent, isLast: true });
 
   return {
     entries: [{
@@ -107,7 +116,9 @@ async function ingestDirectory(
 
       // PROCESS FILE: Hash the content and store in pool
       const file = Bun.file(fullPath);
-      const meta = await storeContent(fullPath, storageRoot, entry.name);
+      const meta = await storeContent(fullPath, storageRoot, entry.name, (bytesDone, totalBytes) => {
+        onProgress?.({ type: "file", name: entry.name, status: "processing", indent, isLast, bytesDone, totalBytes });
+      });
 
       onProgress?.({ type: "file", name: entry.name, status: "stored", indent, isLast });
 
@@ -166,7 +177,7 @@ export async function ingestObject(
   options: IngestOptions = {},
 ): Promise<IngestResult> {
   const { entries, size, count } = objectType === "file"
-    ? await ingestSingleFile(objectPath, storageRoot)
+    ? await ingestSingleFile(objectPath, storageRoot, options)
     : await ingestDirectory(objectPath, bucketId, storageRoot, virtualPath, ignoreList, options);
 
   const index = createBucketIndex({ id: bucketId, path: virtualPath, entries });

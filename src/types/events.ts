@@ -26,9 +26,11 @@ export interface PublishResult {
 export interface IngestProgressEvent {
   type: "directory" | "file";
   name: string;
-  status: "discovered" | "stored";
+  status: "discovered" | "processing" | "stored";
   indent: string;
   isLast: boolean;
+  bytesDone?: number;
+  totalBytes?: number;
 }
 
 /**

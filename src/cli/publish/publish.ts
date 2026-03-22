@@ -66,10 +66,19 @@ export async function publishAction(
         if (event.type === "directory") {
           console.log(`${dim}${event.indent}${marker}${reset}${color}${icon} ${name}${reset}`);
         } else {
-          process.stdout.write(`${dim}${event.indent}${marker}${reset}${icon} ${name}`);
+          // Print base tree leaf, but no newline yet (wait for processing/stored)
+          process.stdout.write(`\r\x1b[K${dim}${event.indent}${marker}${reset}${icon} ${name}`);
         }
+      } else if (event.status === "processing" && event.type === "file") {
+        const percent = event.totalBytes ? Math.floor((event.bytesDone! / event.totalBytes) * 100) : 0;
+        const mbDone = (event.bytesDone! / (1024 * 1024)).toFixed(1);
+        const mbTotal = (event.totalBytes! / (1024 * 1024)).toFixed(1);
+
+        // Rewrite the entire line to keep the tree structure intact while appending the animated progress
+        process.stdout.write(`\r\x1b[K${dim}${event.indent}${marker}${reset}${icon} ${name}   ⏳ ${percent}% (${mbDone}/${mbTotal} MB)`);
       } else if (event.status === "stored" && event.type === "file") {
-        process.stdout.write(` ${green}[✓]${reset}\n`);
+        // Final rewrite to lock in the success mark
+        process.stdout.write(`\r\x1b[K${dim}${event.indent}${marker}${reset}${icon} ${name} ${green}[✓]${reset}\n`);
       }
     }
   });
