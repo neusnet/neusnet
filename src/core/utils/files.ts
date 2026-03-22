@@ -73,6 +73,6 @@ export async function walkDir(
  *
  * @param path The path to the file.
  */
-export async function esnureDirectory(path: string) {
+export async function ensureDirectory(path: string) {
   await mkdir(dirname(path), { recursive: true });
 }

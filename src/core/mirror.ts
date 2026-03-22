@@ -74,8 +74,9 @@ export async function saveMirroredManifest(
 
 import { GarbageCollector, collectOrphanCandidates } from "./gc";
 import { loadManifest } from "./manifest";
-import { esnureDirectory } from "./utils/files";
+import { ensureDirectory } from "./utils/files";
 import { getCanonicalPath } from "./utils/paths";
+import { sanitizeHash } from "./hash";
 
 /**
  * Removes all persistent mirrored data for a domain.
@@ -225,15 +226,14 @@ export async function syncBucket(
 
   while (queue.length > 0) {
     const { hash, path } = queue.shift()!;
-    const cleanHash = hash.replace("sha256:", "");
 
     // 1. Ensure the index blob is downloaded locally
-    if (!existsSync(getPoolPath(cleanHash, storageRoot))) {
-      await downloadBlob(cleanHash, remoteUrl, storageRoot);
+    if (!existsSync(getPoolPath(hash, storageRoot))) {
+      await downloadBlob(hash, remoteUrl, storageRoot);
     }
 
     // 2. Load the index locally
-    const index = await loadBucketIndex(cleanHash, storageRoot);
+    const index = await loadBucketIndex(hash, storageRoot);
 
     for (const entry of index.entries) {
       const entryPath = join(path, entry.name);
@@ -250,11 +250,9 @@ export async function syncBucket(
       if (entry.type === "directory") {
         queue.push({ hash: entry.hash, path: entryPath });
       } else {
-        const cleanHash = entry.hash.replace("sha256:", "");
-
-        if (!existsSync(getPoolPath(cleanHash, storageRoot))) {
-          await downloadBlob(cleanHash, remoteUrl, storageRoot, {
-            onProgress: (p) => options.onProgress?.({ ...p, hash: cleanHash })
+        if (!existsSync(getPoolPath(entry.hash, storageRoot))) {
+          await downloadBlob(entry.hash, remoteUrl, storageRoot, {
+            onProgress: (p) => options.onProgress?.({ ...p, hash: sanitizeHash(entry.hash) })
           });
           stats.synced++;
         }
@@ -286,11 +284,11 @@ export async function downloadBlob(
     maxRetries?: number
   } = {}
 ) {
-  const url = `${remoteUrl}/neus/sha256/${hash}`;
+  const url = `${remoteUrl}/neus/sha256/${sanitizeHash(hash)}`;
   const poolPath = getPoolPath(hash, storageRoot);
   const maxRetries = options.maxRetries || 5;
 
-  await esnureDirectory(poolPath);
+  await ensureDirectory(poolPath);
 
   let attempt = 0;
   while (attempt < maxRetries) {
