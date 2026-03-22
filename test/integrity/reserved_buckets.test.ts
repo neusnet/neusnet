@@ -57,4 +57,24 @@ describe("Reserved Buckets", () => {
     expect(result.hash).toBeDefined();
     expect(existsSync(join(storageRoot, "neusnet.manifest.json"))).toBe(true);
   });
+
+  test("should block publishing a single file to 'mirror' bucket", async () => {
+    const dummyKey = new Uint8Array(32).fill(1);
+    const filePath = join(sourceDir, "standalone.iso");
+    await Bun.write(filePath, "iso content");
+
+    try {
+      await publishObject(filePath, "file", {
+        domain: "test.local",
+        privateKey: dummyKey,
+        storageRoot: storageRoot,
+        bucketId: "mirror", // Reserved
+        virtualPath: "/mirror",
+        ignoreList: new Set()
+      });
+      throw new Error("Should have failed");
+    } catch (err: any) {
+      expect(err.message).toContain("Protocol Violation: 'mirror' is a reserved bucket name");
+    }
+  });
 });
