@@ -8,6 +8,8 @@ import { canonicalStringify } from "../../core/manifest";
 import { parseProtocolUri } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
 import { normalizePath } from "../../core/utils/paths";
+import { downloadBlob } from "../../core/mirror";
+import { sanitizeHash } from "../../core/hash";
 import type { FileMetadata, Manifest } from "../../types";
 
 /**
@@ -109,14 +111,19 @@ export async function transferAction(
   const filesToTransfer: { meta: FileMetadata; virtualPath: string }[] = [];
 
   const ensureRemoteBlob = async (hash: string) => {
-    const cleanHash = hash.replace("sha256:", "");
-    const localPoolPath = getPoolPath(cleanHash, storageRoot);
+    const cleanHash = sanitizeHash(hash);
+    const localPoolPath = getPoolPath(hash, storageRoot);
+    
     if (!existsSync(localPoolPath)) {
-      const blobUrl = new URL(`/neus/sha256/${cleanHash}`, urlObj.href).href;
-      const resp = await fetch(blobUrl);
-      if (!resp.ok) throw new Error(`Blob fetch failed: HTTP ${resp.status} for ${cleanHash}`);
-      await mkdir(dirname(localPoolPath), { recursive: true });
-      await Bun.write(localPoolPath, await resp.arrayBuffer());
+      await downloadBlob(hash, urlObj.href, storageRoot, {
+        onProgress: (p) => {
+          const percent = Math.floor((p.downloaded / p.total) * 100);
+          const downloadedMB = (p.downloaded / (1024 * 1024)).toFixed(1);
+          const totalMB = (p.total / (1024 * 1024)).toFixed(1);
+          process.stdout.write(`\r   ⏳ Downloading ${cleanHash.slice(0, 8)}: ${percent}% (${downloadedMB}/${totalMB} MB)`);
+        }
+      });
+      process.stdout.write("\n");
     }
     return localPoolPath;
   };
