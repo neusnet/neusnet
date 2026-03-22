@@ -73,10 +73,10 @@ export async function saveMirroredManifest(
 }
 
 import { GarbageCollector, collectOrphanCandidates } from "./gc";
+import { sanitizeHash } from "./hash";
 import { loadManifest } from "./manifest";
 import { ensureDirectory } from "./utils/files";
 import { getCanonicalPath } from "./utils/paths";
-import { sanitizeHash } from "./hash";
 
 /**
  * Removes all persistent mirrored data for a domain.
@@ -397,26 +397,35 @@ async function streamToFile(
     onProgress?: (progress: DownloadProgress) => void
   }
 ): Promise<void> {
-  const { createWriteStream } = await import("node:fs");
-  const writer = createWriteStream(path, { flags: options.append ? "a" : "w" });
+  const { open } = await import("node:fs/promises");
+
+  // Use a direct file-descriptor to ensure perfect backpressure
+  // Node's createWriteStream polyfills in Bun can buffer uncontrollably on fast gigabit fetches
+  const fd = await open(path, options.append ? "a" : "w");
   const reader = response.body?.getReader();
+
   if (!reader) {
+    await fd.close();
     throw new Error("Response body is not readable");
   }
 
   let transferredInSession = 0;
   let lastUpdateAt = 0;
+  let lastYieldTotal = 0;
+  const { yieldEverySize } = await import("./utils/yield");
 
   try {
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
 
-      if (!writer.write(value)) {
-        await new Promise(r => writer.once('drain', r));
-      }
+      // fd.write halts the loop until the bits are securely on disk
+      await fd.write(value);
 
       transferredInSession += value.length;
+
+      // Prevent Microtask Starvation on gigabit links (forces GC to sweep Uint8Arrays)
+      lastYieldTotal = await yieldEverySize(transferredInSession, lastYieldTotal, 10 * 1024 * 1024); // Yield every 10MB
       const now = Date.now();
 
       // Update at most every 100ms, but ALWAYS on the first chunk
@@ -438,12 +447,7 @@ async function streamToFile(
     });
   }
   finally {
-    writer.end();
+    await fd.close();
     reader.releaseLock();
   }
-
-  return new Promise((resolve, reject) => {
-    writer.on("finish", resolve);
-    writer.on("error", reject);
-  });
 }

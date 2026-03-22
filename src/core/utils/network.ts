@@ -97,7 +97,7 @@ export async function respondWithFile(
   if (rangeHeader) {
     const range = parseRange(rangeHeader, file.size);
     if (range) {
-      return new Response(file.slice(range.start, range.end + 1), {
+      return new Response(file.slice(range.start, range.end + 1).stream(), {
         status: 206,
         headers: {
           ...commonHeaders,
@@ -114,13 +114,14 @@ export async function respondWithFile(
   }
 
   // 3. Handle Full Request (200)
-  return new Response(file, {
+  return new Response(file.stream(), {
     status: 200,
     headers: {
       ...commonHeaders,
       "Content-Length": file.size.toString(),
     }
   });
+
 }
 
 /**
