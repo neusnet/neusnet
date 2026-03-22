@@ -4,32 +4,157 @@ import type { DirectoryEntry, IngestProgressEvent } from "../types";
 import { createBucketIndex } from "./manifest";
 import { commitBucketIndex, storeContent } from "./storage";
 import { joinProtocolPaths } from "./utils/paths";
-
 import { pressureRelief, yieldEvery } from "./utils/yield";
+
+type IngestOptions = {
+  indent?: string;
+  onProgress?: (event: IngestProgressEvent) => void;
+};
+
+type IngestResult = { hash: string; size: number; count: number };
+type EntriesResult = { entries: DirectoryEntry[]; size: number; count: number };
+
+// ---------------------------------------------------------------------------
+// Private helpers
+// ---------------------------------------------------------------------------
+
+/** Stores a single file and returns its DirectoryEntry wrapped in an EntriesResult. */
+async function ingestSingleFile(
+  objectPath: string,
+  storageRoot: string,
+): Promise<EntriesResult> {
+  const name = objectPath.split("/").pop()!;
+  const stats = await Bun.file(objectPath).stat();
+  const meta = await storeContent(objectPath, storageRoot, name);
+
+  return {
+    entries: [{
+      name,
+      type: "file",
+      hash: meta.hash,
+      size: meta.size,
+      count: 1,
+      mime_type: Bun.file(objectPath).type,
+      modified: stats.mtime.toISOString(),
+    }],
+    size: meta.size,
+    count: 1,
+  };
+}
+
+/**
+ * Traverses one directory level, recursing into subdirectories via ingestObject.
+ * Returns the aggregated DirectoryEntry list together with size/count totals.
+ */
+async function ingestDirectory(
+  objectPath: string,
+  bucketId: string,
+  storageRoot: string,
+  virtualPath: string,
+  ignoreList: Set<string>,
+  options: IngestOptions = {},
+): Promise<EntriesResult> {
+  const { indent = "", onProgress } = options;
+  const entries: DirectoryEntry[] = [];
+  let totalSize = 0;
+  let totalCount = 0;
+
+  const rawEntries = await readdir(objectPath, { withFileTypes: true });
+  // Filtered upfront to ensure correct handling of tree "last child" markers.
+  const filteredEntries = rawEntries.filter(entry => {
+    if (entry.name.startsWith(".")) return false;
+    if (ignoreList.has(entry.name.toLocaleLowerCase())) return false;
+    return true;
+  });
+
+  for (const [i, entry] of filteredEntries.entries()) {
+    const isLast = i === filteredEntries.length - 1;
+    const fullPath = join(objectPath, entry.name);
+    const stats = await Bun.file(fullPath).stat();
+
+    if (entry.isDirectory()) {
+      onProgress?.({ type: "directory", name: entry.name, status: "discovered", indent, isLast });
+
+      const nextIndent = indent + (isLast ? "    " : "│   ");
+      const nextVirtual = joinProtocolPaths(virtualPath, entry.name);
+
+      // RECURSE: each subdirectory becomes its own committed index node
+      const child = await ingestObject(
+        fullPath,
+        "directory",
+        bucketId,
+        storageRoot,
+        nextVirtual,
+        ignoreList,
+        { indent: nextIndent, onProgress },
+      );
+
+      // RELIEF: Yield and GC hint after every directory finished
+      await pressureRelief();
+
+      entries.push({
+        name: entry.name,
+        type: "directory",
+        hash: child.hash,
+        size: child.size,
+        count: child.count,
+        modified: stats.mtime.toISOString(),
+      });
+      totalSize += child.size;
+      totalCount += child.count;
+    } else {
+      onProgress?.({ type: "file", name: entry.name, status: "discovered", indent, isLast });
+
+      // PROCESS FILE: Hash the content and store in pool
+      const file = Bun.file(fullPath);
+      const meta = await storeContent(fullPath, storageRoot, entry.name);
+
+      onProgress?.({ type: "file", name: entry.name, status: "stored", indent, isLast });
+
+      entries.push({
+        name: entry.name,
+        type: "file",
+        hash: meta.hash,
+        size: meta.size,
+        count: 1,
+        mime_type: file.type,
+        modified: stats.mtime.toISOString(),
+      });
+      totalSize += meta.size;
+      totalCount += 1;
+    }
+
+    // YIELDING: Periodically yield via utility
+    await yieldEvery(i);
+  }
+
+  return { entries, size: totalSize, count: totalCount };
+}
+
+// ---------------------------------------------------------------------------
+// Public orchestrator
+// ---------------------------------------------------------------------------
 
 /**
  * THEORY OF OPERATION: Recursive Ingestion & DAG Assembly
  * -----------------------------------------------------
- * This function performs the initial "Discovery" phase of the Neusnet publishing lifecycle.
- * It transforms a standard OS directory structure into a Content-Addressed Merkle-DAG.
+ * Root orchestrator for the "Discovery" phase of the Neusnet publishing lifecycle.
+ * Transforms a local OS path (file or directory) into a Content-Addressed Merkle-DAG node.
  *
- * The process is Bottom-Up Recursive:
- * 1. Files are hashed and stored in the blob pool immediately.
- * 2. For nested directories, the function recurses to calculate their hashes first.
- * 3. Once all children (files or subfolders) of the current directory are processed,
- *    a `BucketIndex` object is created containing their names and hashes.
- * 4. This `BucketIndex` is itself JSON-serialized, hashed, and stored in the pool.
+ * - Files:       delegates to ingestSingleFile, wraps result in a BucketIndex.
+ * - Directories: delegates to ingestDirectory (which recurses back here for subdirs),
+ *               then wraps the aggregated entries in a BucketIndex.
  *
- * This recursive assembly ensures that the final hash returned by 'ingestObject'
- * represents the CRYPTOGRAPHIC STATE of the entire folder tree.
+ * Either way, the returned hash is the CRYPTOGRAPHIC STATE of all content below this node.
  *
- * @param objectPath - The local OS path to the folder to ingest.
- * @param bucketId - The ID of the target bucket.
+ * @param objectPath  - The local OS path to the file or folder to ingest.
+ * @param objectType  - Whether the path is a "file" or "directory".
+ * @param bucketId    - The ID of the target bucket.
  * @param storageRoot - The root directory of the Neusnet storage pool.
- * @param virtualPath - The virtual path this folder represents within the protocol.
- * @param ignoreList - A set of filenames to skip (e.g., .DS_Store, .git).
- * @param options - Optional progress callback and indentation.
- * @returns An object containing the final Merkle root hash, total size and file count.
+ * @param virtualPath - The virtual path this node represents within the protocol.
+ * @param ignoreList  - A set of filenames to skip (e.g., .DS_Store, .git).
+ * @param options     - Optional progress callback and tree-indentation prefix.
+ * @returns An object containing the committed index hash, total size and file count.
  */
 export async function ingestObject(
   objectPath: string,
@@ -38,118 +163,15 @@ export async function ingestObject(
   storageRoot: string,
   virtualPath: string,
   ignoreList: Set<string>,
-  options: {
-    indent?: string;
-    onProgress?: (event: IngestProgressEvent) => void;
-  } = {}
-): Promise<{ hash: string; size: number; count: number }> {
-  const { indent = "", onProgress } = options;
-  const directoryEntries: DirectoryEntry[] = [];
-  let totalSize = 0;
-  let totalCount = 0;
+  options: IngestOptions = {},
+): Promise<IngestResult> {
+  const { entries, size, count } = objectType === "file"
+    ? await ingestSingleFile(objectPath, storageRoot)
+    : await ingestDirectory(objectPath, bucketId, storageRoot, virtualPath, ignoreList, options);
 
-  if (objectType === "file") {
-    const stats = await Bun.file(objectPath).stat();
-    const meta = await storeContent(objectPath, storageRoot, objectPath.split("/").pop()!);
-
-    directoryEntries.push({
-      name: objectPath.split("/").pop()!,
-      type: "file",
-      hash: meta.hash,
-      size: meta.size,
-      count: 1,
-      mime_type: Bun.file(objectPath).type,
-      modified: stats.mtime.toISOString(),
-    });
-
-    totalSize += meta.size;
-    totalCount = 1;
-  } else {
-    const entries = await readdir(objectPath, { withFileTypes: true });
-    // Entries are filtered initially to ensure correct handling of tree "last child" markers.
-    const filteredEntries = entries.filter(entry => {
-      if (entry.name.startsWith(".")) return false;
-      if (ignoreList.has(entry.name.toLocaleLowerCase())) return false;
-      return true;
-    });
-
-    for (const [i, entry] of filteredEntries.entries()) {
-      const isLast = i === filteredEntries.length - 1;
-      const fullPath = join(objectPath, entry.name);
-      const stats = await Bun.file(fullPath).stat();
-
-      if (entry.isDirectory()) {
-        // Notify discovery phase
-        onProgress?.({ type: "directory", name: entry.name, status: "discovered", indent, isLast });
-
-        const nextIndent = indent + (isLast ? "    " : "│   ");
-        const nextVirtual = joinProtocolPaths(virtualPath, entry.name);
-
-        // PROCESS DIRECTORY: RECURSE
-        const child = await ingestObject(
-          fullPath,
-          "directory",
-          bucketId,
-          storageRoot,
-          nextVirtual,
-          ignoreList,
-          {
-            indent: nextIndent,
-            onProgress
-          }
-        );
-
-        // RELIEF: Yield and GC hint after every directory finished
-        await pressureRelief();
-
-        directoryEntries.push({
-          name: entry.name,
-          type: "directory",
-          hash: child.hash,
-          size: child.size,
-          count: child.count,
-          modified: stats.mtime.toISOString(),
-        });
-        totalSize += child.size;
-        totalCount += child.count;
-      } else {
-        // Notify entry discovery
-        onProgress?.({ type: "file", name: entry.name, status: "discovered", indent, isLast });
-
-        // PROCESS FILE: Hash the content and store in pool
-        const file = Bun.file(fullPath);
-        const meta = await storeContent(fullPath, storageRoot, entry.name);
-
-        // Notify storage completion
-        onProgress?.({ type: "file", name: entry.name, status: "stored", indent, isLast });
-
-        directoryEntries.push({
-          name: entry.name,
-          type: "file",
-          hash: meta.hash,
-          size: meta.size,
-          count: 1,
-          mime_type: file.type,
-          modified: stats.mtime.toISOString(),
-        });
-        totalSize += meta.size;
-        totalCount += 1;
-      }
-
-      // YIELDING: Periodically yield via utility
-      await yieldEvery(i);
-    }
-  }
-
-  // Create and store the index for this directory
-  const index = createBucketIndex({
-    id: bucketId,
-    path: virtualPath,
-    entries: directoryEntries,
-  });
-
-  const indexHash = await commitBucketIndex(index, storageRoot);
-  return { hash: indexHash, size: totalSize, count: totalCount };
+  const index = createBucketIndex({ id: bucketId, path: virtualPath, entries });
+  const hash = await commitBucketIndex(index, storageRoot);
+  return { hash, size, count };
 }
 
 /**
@@ -170,11 +192,8 @@ export async function ingestObjectWorker(
   storageRoot: string,
   virtualPath: string,
   ignoreList: Set<string>,
-  options: {
-    indent?: string;
-    onProgress?: (event: IngestProgressEvent) => void;
-  } = {}
-): Promise<{ hash: string; size: number; count: number }> {
+  options: IngestOptions = {},
+): Promise<IngestResult> {
   const { onProgress, indent = "" } = options;
 
   return new Promise((resolve, reject) => {
