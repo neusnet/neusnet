@@ -158,7 +158,7 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
      expect(resolved).toBe(subHash);
 
      const bucketDesc = { id: "default", path: "", index_hash: rootHash, participation: "public" };
-     const stats = await syncBucket(bucketDesc as any, "http://test", testDir);
+      const stats = await syncBucket("test.com", bucketDesc as any, "http://test", testDir);
      expect(stats.total).toBe(2); // One folder, one file
   });
 });

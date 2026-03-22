@@ -1,13 +1,12 @@
 import { existsSync } from "fs";
 import { mkdir } from "fs/promises";
-import { dirname, join } from "path";
-import type { Bucket, BucketIndex, DirectoryEntry, Manifest } from "../types";
-import { sanitizeHash } from "./hash";
+import { join } from "path";
+import type { Bucket, DirectoryEntry, DownloadProgress, Manifest } from "../types";
 import { verifySignature } from "./keys";
 import { Logger } from "./logger";
 import { canonicalStringify } from "./manifest";
 import { getPoolPath, loadBucketIndex } from "./storage";
-import { yieldEvery, yieldEverySize } from "./utils/yield";
+import { yieldEvery } from "./utils/yield";
 
 const log = new Logger("mirror");
 
@@ -74,7 +73,10 @@ export async function saveMirroredManifest(
 }
 
 import { GarbageCollector, collectOrphanCandidates } from "./gc";
+import { sanitizeHash } from "./hash";
 import { loadManifest } from "./manifest";
+import { ensureDirectory } from "./utils/files";
+import { getCanonicalPath } from "./utils/paths";
 
 /**
  * Removes all persistent mirrored data for a domain.
@@ -198,6 +200,7 @@ export async function resolvePathToEntry(
  * Syncs a bucket iteratively (Queue-based) to ensure O(1) memory usage
  * regardless of directory depth.
  *
+ * @param domain The domain to sync.
  * @param bucket The bucket to sync.
  * @param remoteUrl The URL of the remote domain.
  * @param storageRoot The root directory of the local storage.
@@ -205,70 +208,65 @@ export async function resolvePathToEntry(
  * @returns A promise that resolves when the bucket is synced.
  */
 export async function syncBucket(
+  domain: string,
   bucket: Bucket,
   remoteUrl: string,
   storageRoot: string,
-  options: { targetPath?: string } = {}
-): Promise<{ synced: number, total: number, resolvedHash: string }> {
-  let stats = { synced: 0, total: 0 };
+  options: {
+    onProgress?: (progress: DownloadProgress & { hash: string }, totalBytesDone: number) => void,
+    targetPath?: string
+  } = {}
+): Promise<{ synced: number, total: number }> {
+  const bucketName = bucket.id;
+  const stats = { synced: 0, total: 0 };
+  let bytesDone = 0;
 
-  // 1. Resolve starting hash (Bucket Root or Sub-Path)
-  let startHash = bucket.index_hash;
-  if (options.targetPath) {
-    log.info(`🧭 Navigating to: ${options.targetPath}`);
-    startHash = await resolvePathToHash(bucket.index_hash, options.targetPath, remoteUrl, storageRoot);
-  }
-
-  const queue: string[] = [startHash];
+  // 1. Recursive Traversal starting from bucket.index_hash
+  const queue: { hash: string; path: string }[] = [{ hash: bucket.index_hash, path: "" }];
+  const targetPrefix = options.targetPath ? getCanonicalPath(options.targetPath) : "";
 
   while (queue.length > 0) {
-    const currentHash = queue.shift()!;
-    const cleanHash = sanitizeHash(currentHash);
-    const poolPath = getPoolPath(cleanHash, storageRoot);
+    const { hash, path } = queue.shift()!;
 
-    // 1. Ensure the index exists
-    if (!existsSync(poolPath)) {
-      await downloadBlob(cleanHash, remoteUrl, storageRoot);
+    // 1. Ensure the index blob is downloaded locally
+    if (!existsSync(getPoolPath(hash, storageRoot))) {
+      await downloadBlob(hash, remoteUrl, storageRoot);
     }
 
-    // 2. Load the index
-    let index: BucketIndex;
+    // 2. Load the index locally
+    const index = await loadBucketIndex(hash, storageRoot);
 
-    try {
-      index = await loadBucketIndex(cleanHash, storageRoot);
-    } catch (e) {
-      // If it fails to load as a protocol index, skip (it might be a file blob)
-      continue;
-    }
-
-    // 3. Process entries
-    let entryCount = 0;
     for (const entry of index.entries) {
-      entryCount++;
-      // Yield to event loop periodically via utility
-      await yieldEvery(entryCount);
+      const entryPath = join(path, entry.name);
+      const canonicalEntryPath = getCanonicalPath(entryPath);
+
+      // If targetPath is set, skip entries outside of it
+      if (targetPrefix &&
+        !canonicalEntryPath.startsWith(targetPrefix) &&
+        !targetPrefix.startsWith(canonicalEntryPath)) {
+        continue;
+      }
 
       stats.total++;
       if (entry.type === "directory") {
-        queue.push(entry.hash);
+        queue.push({ hash: entry.hash, path: entryPath });
       } else {
-        const entryHash = sanitizeHash(entry.hash);
-        const entryPath = getPoolPath(entryHash, storageRoot);
-
-        // Download blob if missing
-        // This is what allows the delta sync of buckets
-        // If the server publishes a new version of a file, the blob hash changes
-        // and the file will be downloaded otherwise it will be skipped
-        if (!existsSync(entryPath)) {
-          log.info(`▲ Syncing: ${entry.name}`);
-          await downloadBlob(entryHash, remoteUrl, storageRoot);
+        if (!existsSync(getPoolPath(entry.hash, storageRoot))) {
+          await downloadBlob(entry.hash, remoteUrl, storageRoot, {
+            onProgress: (p) => options.onProgress?.({ ...p, hash: sanitizeHash(entry.hash) }, bytesDone)
+          });
           stats.synced++;
+          bytesDone += entry.size;
         }
       }
+
+      // Yield to prevent event loop blocking
+      await yieldEvery(stats.total);
     }
   }
 
-  return { ...stats, resolvedHash: startHash };
+  log.info(`Sync for ${domain}/${bucketName} completed.`);
+  return stats;
 }
 
 /**
@@ -283,73 +281,173 @@ export async function downloadBlob(
   hash: string,
   remoteUrl: string,
   storageRoot: string,
-): Promise<void> {
-  const url = `${remoteUrl}/neus/sha256/${hash}`;
+  options: {
+    onProgress?: (progress: DownloadProgress) => void,
+    maxRetries?: number
+  } = {}
+) {
+  const url = `${remoteUrl}/neus/sha256/${sanitizeHash(hash)}`;
   const poolPath = getPoolPath(hash, storageRoot);
+  const maxRetries = options.maxRetries || 5;
 
-  // Guardrail: Ensure parent shard directories exist (sha256/ab/cd/ef/)
-  await mkdir(dirname(poolPath), { recursive: true });
+  await ensureDirectory(poolPath);
 
-  const maxRetries = 3;
   let attempt = 0;
-  const { createWriteStream } = await import("fs");
-
   while (attempt < maxRetries) {
     attempt++;
-    let downloadedSize = 0;
-    if (existsSync(poolPath)) {
-      downloadedSize = Bun.file(poolPath).size;
-    }
-
     try {
-      const headers: Record<string, string> = {};
-      if (downloadedSize > 0) {
-        headers["Range"] = `bytes=${downloadedSize}-`;
-        log.info(`Resuming ${hash} from byte ${downloadedSize}`);
-      }
+      const result = await performDownloadAttempt(url, poolPath, options.onProgress);
 
-      const response = await fetch(url, { headers });
+      if (result === "success") return;
 
-      if (!response.ok && response.status !== 206) {
-        throw new Error(`Failed to download blob ${hash}: HTTP ${response.status}`);
-      }
-
-      const append = response.status === 206;
-      if (!append && downloadedSize > 0) {
-        downloadedSize = 0; // Server didn't honor Range, restart
-      }
-
-      if (!response.body) throw new Error(`Blob ${hash} has no content body`);
-
-      // HARDENED I/O: Manual Chunked Flushing
-      const writer = createWriteStream(poolPath, { flags: append ? "a" : "w" });
-      let currentDownloaded = 0;
-      let lastYieldSize = 0;
-
-      for await (const chunk of response.body) {
-        if (!writer.write(chunk)) {
-          await new Promise(r => writer.once('drain', r));
-        }
-        currentDownloaded += chunk.length;
-
-        // STREAMING CONTROL: Standard protocol relief via utility
-        const nextYieldSize = await yieldEverySize(currentDownloaded, lastYieldSize);
-        if (nextYieldSize !== lastYieldSize) {
-          lastYieldSize = nextYieldSize;
-        }
-      }
-      writer.end();
-      await new Promise(resolve => writer.on("finish", resolve));
-
-      // Hint GC to clean up the stream objects immediately
-      Bun.gc(false);
-      return; // Success!
+      log.warn(`⚠️  Retrying ${hash} from zero...`);
     } catch (err: any) {
-      if (attempt >= maxRetries) {
-        throw err;
-      }
-      log.warn(`Retry ${attempt}/${maxRetries} for ${hash}: ${err.message}`);
-      await new Promise(res => setTimeout(res, 50 * attempt));
+      if (attempt >= maxRetries) throw err;
+
+      const errorMessage = err instanceof Error ? err.message : String(err);
+      log.warn(`Retry ${attempt}/${maxRetries} for ${hash}: ${errorMessage}`);
+
+      // Exponential backoff
+      await new Promise(res => setTimeout(res, Math.pow(2, attempt) * 100));
     }
+  }
+}
+
+/**
+ * Performs a single download attempt.
+ *
+ * @param url
+ * @param hash
+ * @param poolPath
+ * @param options
+ * @returns
+ */
+async function performDownloadAttempt(
+  url: string,
+  path: string,
+  onProgress?: (progress: DownloadProgress) => void
+): Promise<"success" | "retry-from-zero"> {
+  let existingSize = existsSync(path) ? Bun.file(path).size : 0;
+  const headers: Record<string, string> = {};
+
+  if (existingSize > 0) {
+    headers["Range"] = `bytes=${existingSize}-`;
+  }
+
+  const response = await fetch(url, { headers });
+
+  // Handle Range Not Satisfiable by signaling a reset
+  if (response.status === 416) {
+    const { unlinkSync } = await import("node:fs");
+    unlinkSync(path);
+    return "retry-from-zero";
+  }
+
+  if (!response.ok && response.status !== 206) {
+    throw new Error(`Download failed: HTTP ${response.status}`);
+  }
+
+  const totalSize = resolveRemoteSize(response, existingSize);
+  await streamToFile(response, path, {
+    append: response.status === 206,
+    existingSize,
+    totalSize,
+    onProgress
+  });
+
+  return "success";
+}
+
+/**
+ * Resolves the total size of a blob from a response, handling partial content.
+ *
+ * @param response The response to resolve the size from.
+ * @param existingSize The existing size of the blob.
+ * @returns The total size of the blob.
+ */
+function resolveRemoteSize(response: Response, existingSize: number): number {
+  const contentRange = response.headers.get("Content-Range");
+  const contentLength = parseInt(response.headers.get("Content-Length") || "0", 10);
+
+  // If the server responded with 206, the content-length is only the NEW chunk
+  if (response.status === 206 && contentRange) {
+    const totalMatch = contentRange.match(/\/(\d+)$/);
+    return totalMatch ? parseInt(totalMatch[1]!, 10) : (contentLength + existingSize);
+  }
+
+  // Otherwise, if it's a full 200, content-length is the total size
+  return contentLength;
+}
+
+/**
+ * Streams a response body to a file, handling partial content and progress reporting.
+ *
+ * @param response The response to stream.
+ * @param path The path to write the file to.
+ * @param options Options for streaming.
+ * @returns A promise that resolves when the file is streamed.
+ */
+async function streamToFile(
+  response: Response,
+  path: string,
+  options: {
+    append: boolean,
+    existingSize: number,
+    totalSize: number,
+    onProgress?: (progress: DownloadProgress) => void
+  }
+): Promise<void> {
+  const { open } = await import("node:fs/promises");
+
+  // Use a direct file-descriptor to ensure perfect backpressure
+  // Node's createWriteStream polyfills in Bun can buffer uncontrollably on fast gigabit fetches
+  const fd = await open(path, options.append ? "a" : "w");
+  const reader = response.body?.getReader();
+
+  if (!reader) {
+    await fd.close();
+    throw new Error("Response body is not readable");
+  }
+
+  let transferredInSession = 0;
+  let lastUpdateAt = 0;
+  let lastYieldTotal = 0;
+  const { yieldEverySize } = await import("./utils/yield");
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      // fd.write halts the loop until the bits are securely on disk
+      await fd.write(value);
+
+      transferredInSession += value.length;
+
+      // Prevent Microtask Starvation on gigabit links (forces GC to sweep Uint8Arrays)
+      lastYieldTotal = await yieldEverySize(transferredInSession, lastYieldTotal, 10 * 1024 * 1024); // Yield every 10MB
+      const now = Date.now();
+
+      // Update at most every 100ms, but ALWAYS on the first chunk
+      if (lastUpdateAt === 0 || now - lastUpdateAt > 100) {
+        lastUpdateAt = now;
+        options.onProgress?.({
+          downloaded: options.existingSize + transferredInSession,
+          total: options.totalSize,
+          transferredInSession
+        });
+      }
+    }
+
+    // Final update to ensure 100% is displayed
+    options.onProgress?.({
+      downloaded: options.existingSize + transferredInSession,
+      total: options.totalSize,
+      transferredInSession
+    });
+  }
+  finally {
+    await fd.close();
+    reader.releaseLock();
   }
 }

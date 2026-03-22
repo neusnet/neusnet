@@ -10,7 +10,7 @@
     "neus": "bun ./src/cli/index.ts",
     "dev": "bun --hot src/cli/index.ts serve",
     "test": "bun test",
-    "check": "bunx tsc --noEmit",
+    "check": "bunx tsc --noEmit --downlevelIteration",
     "build": "bun build ./src/index.ts --target=bun --outdir ./dist",
     "compile": "bun build ./src/cli/index.ts --compile --minify --sourcemap --target=bun-linux-x64 --outfile dist/neus",
     "gen:proto": "flatc --ts -o src/core/flatbuffers/ src/core/flatbuffers/schema/idx.fbs"

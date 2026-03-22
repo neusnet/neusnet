@@ -5,7 +5,7 @@ WORKDIR /app
 
 # 1. Install dependencies first (for better caching)
 COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile
+RUN bun install
 
 # 2. Copy the rest of the project
 # Note: .dockerignore will handle excluding node_modules/ etc.

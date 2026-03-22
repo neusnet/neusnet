@@ -17,7 +17,7 @@ describe("Mirror Memory Regression: Large Blob Sync", () => {
   const MIKU_DOMAIN = "miku.voc";
 
   let mikuServer: any;
-  const MIKU_PORT = 22125;
+  const MIKU_PORT = 22155; // Changed from 22125 to avoid collisions with the active docker containers
 
   beforeEach(async () => {
     if (existsSync(TEST_ROOT)) await rm(TEST_ROOT, { recursive: true });

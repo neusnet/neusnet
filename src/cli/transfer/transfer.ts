@@ -8,6 +8,10 @@ import { canonicalStringify } from "../../core/manifest";
 import { parseProtocolUri } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
 import { normalizePath } from "../../core/utils/paths";
+import { downloadBlob } from "../../core/mirror";
+import { copyFileWithProgress } from "../../core/utils/files";
+import { sanitizeHash } from "../../core/hash";
+import { renderProgressBar, renderSessionProgress } from "../utils/cli";
 import type { FileMetadata, Manifest } from "../../types";
 
 /**
@@ -31,6 +35,7 @@ export async function transferAction(
   const protocolPort = 22123;
   const baseDestination = options.output || "./";
   const targetHost = options.peer || domain;
+  const sessionStartTime = Date.now();
 
   console.log(`📡 Transferring ${uri} -> ${baseDestination} ...`);
 
@@ -108,22 +113,21 @@ export async function transferAction(
   // 4. Resolve & Transfer
   const filesToTransfer: { meta: FileMetadata; virtualPath: string }[] = [];
 
-  const ensureRemoteBlob = async (hash: string) => {
-    const cleanHash = hash.replace("sha256:", "");
-    const localPoolPath = getPoolPath(cleanHash, storageRoot);
+  const ensureRemoteBlob = async (hash: string, sessionStartTime: number, sessionBytesDone: number) => {
+    const cleanHash = sanitizeHash(hash);
+    const localPoolPath = getPoolPath(hash, storageRoot);
+    
     if (!existsSync(localPoolPath)) {
-      const blobUrl = new URL(`/neus/sha256/${cleanHash}`, urlObj.href).href;
-      const resp = await fetch(blobUrl);
-      if (!resp.ok) throw new Error(`Blob fetch failed: HTTP ${resp.status} for ${cleanHash}`);
-      await mkdir(dirname(localPoolPath), { recursive: true });
-      await Bun.write(localPoolPath, await resp.arrayBuffer());
+      await downloadBlob(hash, urlObj.href, storageRoot, {
+        onProgress: (p) => renderProgressBar({ ...p, hash }, sessionStartTime, sessionBytesDone)
+      });
     }
     return localPoolPath;
   };
 
   // Traversal & Discovery
   const walkRemoteDir = async (indexHash: string, currentPath: string) => {
-    await ensureRemoteBlob(indexHash);
+    await ensureRemoteBlob(indexHash, sessionStartTime, 0); // 0 during walk
     const { loadBucketIndex } = await import("../../core/storage");
     const index = await loadBucketIndex(indexHash, storageRoot);
 
@@ -150,7 +154,7 @@ export async function transferAction(
     let currentHash = rootHash;
     for (let i = 0; i < parts.length; i++) {
         const part = parts[i];
-        await ensureRemoteBlob(currentHash);
+        await ensureRemoteBlob(currentHash, sessionStartTime, 0); // 0 during walk
         const { loadBucketIndex } = await import("../../core/storage");
         const index = await loadBucketIndex(currentHash, storageRoot);
         const entry = index.entries.find(e => e.name === part);
@@ -223,9 +227,23 @@ export async function transferAction(
 
   const pathParts = normSearchPath.split("/").filter(Boolean);
   const parentPath = pathParts.slice(0, -1).join("/");
+  
+  const totalBytes = filesToTransfer.reduce((sum, f) => sum + f.meta.size, 0);
+  let bytesDone = 0;
+  let filesDone = 0;
 
   for (const item of filesToTransfer) {
-    const localPoolPath = await ensureRemoteBlob(item.meta.hash);
+    const status = {
+      currentFile: item.virtualPath,
+      filesDone,
+      totalFiles: filesToTransfer.length,
+      bytesDone,
+      totalBytes,
+      startTime: sessionStartTime
+    };
+    renderSessionProgress(status);
+
+    const localPoolPath = await ensureRemoteBlob(item.meta.hash, sessionStartTime, bytesDone);
 
     // Determine Destination Path
     const itemVirtualPath = normalizePath(item.virtualPath);
@@ -234,9 +252,20 @@ export async function transferAction(
 
     // Write to Disk
     await mkdir(dirname(targetPath), { recursive: true });
-    await Bun.write(targetPath, Bun.file(localPoolPath));
+    
+    // Use the extracted utility to track local extraction progress
+    await copyFileWithProgress(localPoolPath, targetPath, (extracted) => {
+      renderSessionProgress({ ...status, bytesDone: bytesDone + extracted });
+    });
+    
+    bytesDone += item.meta.size;
+    filesDone++;
+    
+    // Clear progress line and print success
+    process.stdout.write("\r\x1b[K"); // Clear the current progress line
     console.log(`  ✅ ${item.virtualPath} -> ${targetPath}`);
   }
 
-  console.log(`\n✨ Transfer complete!`);
+  process.stdout.write("\n");
+  console.log(`✨ Transfer complete!`);
 }

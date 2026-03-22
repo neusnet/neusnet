@@ -47,3 +47,34 @@ export type ExplorerItem = {
   hash: string | undefined;
   protocolPath: string
 };
+
+/**
+ * Represents the parsed information about a range request.
+ */
+export interface RangeInfo {
+  start: number;
+  end: number;
+  length: number;
+  contentRange: string;
+}
+
+/**
+ * Tracks download progress for UI updates.
+ */
+export interface DownloadProgress {
+  downloaded: number;
+  total: number;
+  transferredInSession: number; // For speed calculation
+}
+
+/**
+ * Tracks overall session progress for UI updates during multi-file transfers.
+ */
+export interface SessionStatus {
+  currentFile: string;
+  filesDone: number;
+  totalFiles: number;
+  bytesDone: number;
+  totalBytes: number;
+  startTime: number;
+}

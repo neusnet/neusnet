@@ -3,6 +3,7 @@ import { fetchAndVerifyManifest, saveMirroredManifest, syncBucket } from "../../
 import { updateSubscription } from "../../core/subscription";
 import { normalizePath, stripBucketPrefix } from "../../core/utils/paths";
 import { ParticipationMode } from "../../types";
+import { renderProgressBar } from "../utils/cli";
 import { vfsAction } from "../vfs/vfs";
 
 export async function mirrorAction(
@@ -113,7 +114,12 @@ export async function mirrorAction(
         console.log(`🪣  Syncing bucket: ${bucket.id} (${bucket.path || "/"})`);
       }
 
-      const { synced, total } = await syncBucket(bucket, remoteUrl, storageRoot, { targetPath: syncSubPath });
+      const startTime = Date.now();
+      const { synced, total } = await syncBucket(domain, bucket, remoteUrl, storageRoot, {
+        targetPath: syncSubPath,
+        onProgress: (p, bytesDone) => renderProgressBar(p, startTime, bytesDone)
+      });
+      process.stdout.write("\r\x1b[K"); // Clear the line before the final summary
       totalSynced += synced;
       totalAnnounced += total;
 
