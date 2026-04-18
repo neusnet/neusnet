@@ -4,6 +4,7 @@ import { registerFileTools } from "./tools/files.js";
 import { registerDocsTools } from "./tools/docs.js";
 import { registerDirTools } from "./tools/dir.js";
 import { registerSearchTools } from "./tools/search.js";
+import { registerWriteTools } from "./tools/write.js";
 import { registerAstTool } from "./tools/ast.js";
 
 const server = new McpServer(
@@ -19,6 +20,7 @@ registerFileTools(server);
 registerDocsTools(server);
 registerDirTools(server);
 registerSearchTools(server);
+registerWriteTools(server);
 registerAstTool(server);
 
 const transport = new StdioServerTransport();
