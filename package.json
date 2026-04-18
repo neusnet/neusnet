@@ -30,6 +30,8 @@
     "crypto": "^1.0.1",
     "flatbuffers": "^25.9.23",
     "network-address": "^1.1.2",
+    "tree-sitter-wasms": "^0.1.13",
+    "web-tree-sitter": "^0.26.8",
     "zod": "^4.3.6"
   }
 }
