@@ -13,7 +13,8 @@
     "check": "bunx tsc --noEmit --downlevelIteration",
     "build": "bun build ./src/index.ts --target=bun --outdir ./dist",
     "compile": "bun build ./src/cli/index.ts --compile --minify --sourcemap --target=bun-linux-x64 --outfile dist/neus",
-    "gen:proto": "flatc --ts -o src/core/flatbuffers/ src/core/flatbuffers/schema/idx.fbs"
+    "gen:proto": "flatc --ts -o src/core/flatbuffers/ src/core/flatbuffers/schema/idx.fbs",
+    "mcp": "bun src/mcp/server.ts"
   },
   "devDependencies": {
     "@types/bun": "latest"
@@ -22,11 +23,13 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
     "@noble/ed25519": "^3.0.0",
     "bonjour-service": "^1.3.0",
     "commander": "^14.0.3",
     "crypto": "^1.0.1",
     "flatbuffers": "^25.9.23",
-    "network-address": "^1.1.2"
+    "network-address": "^1.1.2",
+    "zod": "^4.3.6"
   }
 }

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "neusnet-code-awareness": {
+      "type": "stdio",
+      "command": "bun",
+      "args": ["src/mcp/server.ts"],
+      "cwd": "."
+    }
+  }
+}
