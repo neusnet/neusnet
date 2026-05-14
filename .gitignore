@@ -44,3 +44,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # Docker volumes
 docker/volumes
+
+# Agents config folders
+.claude
+.gemini
