@@ -5,11 +5,15 @@
       "Bash(bunx tsc:*)",
       "mcp__neusnet-code-awareness__read_file",
       "Bash(bun add :*)",
-      "Bash(bun run :*)"
+      "Bash(bun run :*)",
+      "mcp__neusnet-code-awareness__list_docs",
+      "mcp__neusnet-code-awareness__get_symbols",
+      "mcp__neusnet-code-awareness__parse_ast",
+      "Bash(bun pm *)"
     ]
   },
+  "enableAllProjectMcpServers": true,
   "enabledMcpjsonServers": [
     "neusnet-code-awareness"
-  ],
-  "enableAllProjectMcpServers": true
+  ]
 }

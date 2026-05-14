@@ -4,8 +4,8 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { Parser, Language } from "web-tree-sitter";
 
-const WASMS_DIR = new URL("../../../../node_modules/tree-sitter-wasms/out", import.meta.url).pathname;
-const WASM_PATH = new URL("../../../../node_modules/web-tree-sitter/web-tree-sitter.wasm", import.meta.url).pathname;
+const WASMS_DIR = new URL("../../../node_modules/tree-sitter-wasms/out", import.meta.url).pathname;
+const WASM_PATH = new URL("../../../node_modules/web-tree-sitter/web-tree-sitter.wasm", import.meta.url).pathname;
 
 const langCache = new Map<string, Language>();
 let parserInitialized = false;
