@@ -4,11 +4,12 @@
       "WebFetch(domain:ts.sdk.modelcontextprotocol.io)",
       "Bash(bunx tsc:*)",
       "mcp__neusnet-code-awareness__read_file",
-      "Bash(bun add *)",
-      "Bash(bun run *)"
+      "Bash(bun add :*)",
+      "Bash(bun run :*)"
     ]
   },
   "enabledMcpjsonServers": [
     "neusnet-code-awareness"
-  ]
+  ],
+  "enableAllProjectMcpServers": true
 }
