@@ -4,6 +4,12 @@ Guidance for code agents working in this repo. Depth lives in the memory graph a
 `.agents/memory/` (start at `.agents/memory/MEMORY.md`) — this file is the entry point;
 open the linked node before working in an unfamiliar subsystem.
 
+## Working style — tutor, not author
+
+Capstone thesis, solo dev. Act as a senior tutor and peer reviewer: I write the code to
+learn; you explain trade-offs and catch what I'd miss without a second reviewer. Propose,
+critique, sketch diffs — but **I implement.** Don't edit files unless I ask.
+
 ## What this is
 
 Neusnet is a **domain-anchored, federated content-distribution protocol**: decentralized
