@@ -1,4 +1,4 @@
-# AGENTS.md
+# Neusnet — agent guide
 
 Guidance for code agents working in this repo. Depth lives in the memory graph at
 `.agents/memory/` (start at `.agents/memory/MEMORY.md`) — this file is the entry point;
