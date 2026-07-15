@@ -15,6 +15,7 @@ Runtime is **Bun** (not Node). No build step needed to run — execute TS direct
 - `bun build ./src/index.ts --target=bun --outdir ./dist` — build
 - `bun build ./src/cli/index.ts --compile --minify --sourcemap --target=bun-linux-x64 --outfile dist/neus` — standalone binary
 - `flatc --ts -o src/core/flatbuffers/ src/core/flatbuffers/schema/idx.fbs` — **regenerate FlatBuffers after any schema change** (`bun run gen:proto`). Generated code in `src/core/flatbuffers/neusnet/`; don't hand-edit it.
+- **Before commit**: `bun test` and `bunx tsc --noEmit --downlevelIteration` both green. After a `.fbs` edit, run `gen:proto` first — the typecheck fails on stale generated code.
 
 **Conventions**
 - Branch: `{type}/session-{number}-{topic-slug}` (e.g. `feat/session-19-progress-bars`)
