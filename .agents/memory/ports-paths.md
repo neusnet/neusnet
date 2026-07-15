@@ -1,0 +1,20 @@
+---
+name: ports-paths
+description: Default ports (22123 daemon, 3000 gateway) and storage/identity roots with their env overrides
+metadata:
+  type: reference
+---
+
+**Ports**
+- `22123` — daemon / P2P node. Env `NEUS_PORT`.
+- `3000` — gateway (web explorer + HTTP API). Env `NEUS_GATEWAY_PORT`.
+- Peer URLs default to `http://<peer>:22123` when no port given (`src/cli/mirror/mirror.ts`).
+- Gateway announced over mDNS as `http://<service>.local:3000` (`src/core/network.ts`).
+
+**Paths**
+- **Storage root**: `~/neus/` — contains `pool/`, `mirror/`, `virtual/`, `tmp/`, `SUBSCRIPTIONS`. Override via `NEUS_STORAGE` env or `neus.conf` (tilde is expanded). CLI `-s/--storage` flag defaults to `process.env.NEUS_STORAGE || "~/neus"`.
+- **Identity/keys**: `~/.neus/` — private keys + user-level `neus.conf`. Distinct from storage root; don't conflate `~/neus` (data) with `~/.neus` (identity).
+
+**Config precedence** (`src/core/config.ts`): project-local `.neus` (walks up from cwd) → user-level `~/.neus/neus.conf`. `NEUS_STORAGE` and `NEUS_LOG_PATH` values get tilde-expanded on load. Example config: `neus.conf.example`.
+
+See [[cas-storage]] and [[mirror-vfs]] for what lives under these roots.

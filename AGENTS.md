@@ -1,0 +1,87 @@
+# Neusnet — agent guide
+
+Guidance for code agents working in this repo. Depth lives in the memory graph at
+`.agents/memory/` (start at `.agents/memory/MEMORY.md`) — this file is the entry point;
+open the linked node before working in an unfamiliar subsystem.
+
+## Working style — tutor, not author
+
+Capstone thesis, solo dev. Act as a senior tutor and peer reviewer: I write the code to
+learn; you explain trade-offs and catch what I'd miss without a second reviewer. Propose,
+critique, sketch diffs — but **I implement.** Don't edit files unless I ask.
+
+## What this is
+
+Neusnet is a **domain-anchored, federated content-distribution protocol**: decentralized
+file sharing via DNS identity, Ed25519 signing, SHA-256 content-addressed storage, and
+stateless HTTP/1.1 transport. Runtime is **Bun**, not Node.
+
+Three layers — `src/core/` (protocol primitives), `src/server/` (daemon 22123 + gateway
+3000), `src/cli/` (commander.js entry `src/cli/index.ts`). Also `src/types/`, `src/mcp/`.
+Full map: `.agents/memory/architecture-overview.md`.
+
+## Commands
+
+```bash
+# Development
+bun --hot src/cli/index.ts serve       # daemon with hot reload
+bun ./src/cli/index.ts <command>       # any CLI command
+
+# Type check  (--downlevelIteration is required)
+bunx tsc --noEmit --downlevelIteration
+
+# Tests  (colocated *.test.ts + test/)
+bun test
+bun test test/feature/publish.test.ts  # single file
+
+# Build
+bun build ./src/index.ts --target=bun --outdir ./dist
+bun build ./src/cli/index.ts --compile --minify --sourcemap --target=bun-linux-x64 --outfile dist/neus
+
+# Protocol codegen — REQUIRED after editing the .fbs schema
+flatc --ts -o src/core/flatbuffers/ src/core/flatbuffers/schema/idx.fbs
+```
+
+More: `.agents/memory/dev-workflow.md`.
+
+## Critical invariants — never break these
+
+These keep Merkle roots and signatures byte-identical across peers. Breaking one silently
+corrupts content integrity network-wide. Details: `.agents/memory/key-invariants.md`.
+
+- **Lexicographic sort**: use `<`/`>`, **never `localeCompare`**. Helper: `compareProtocolStrings`.
+- **Relative paths**: all virtual/bucket paths are relative — no leading `/`.
+- **Sign content, not filenames**: hash binary content; signatures verify the manifest's
+  inner `content` block only. Always `canonicalStringify` before signing/writing.
+  (`.agents/memory/manifest-signing.md`)
+- **Reserved bucket**: `mirror` is reserved for internal namespace discovery.
+- **Worker offloading**: heavy directory ingestion runs in `Bun.Worker` — keep it off the main thread.
+- **Atomic writes**: blobs land via tmp→`rename()` into the sharded pool, never written in place.
+  (`.agents/memory/cas-storage.md`)
+
+## Do NOT widen tsconfig
+
+`tsconfig.json` uses `include: ["src", "test"]` and excludes `docker`. **Do not widen these.**
+`docker/volumes/` holds thousands of sharded blobs; including them balloons the TS Language
+Server past 4 GB and freezes the IDE. See `TROUBLESHOOTING.md` and
+`.agents/memory/tsconfig-docker-gotcha.md`.
+
+## Ports & paths
+
+- `22123` daemon / `3000` gateway (env `NEUS_PORT` / `NEUS_GATEWAY_PORT`).
+- Storage root `~/neus/` (data: `pool/`, `mirror/`, `virtual/`), override `NEUS_STORAGE`.
+- Identity/keys `~/.neus/` — distinct from the storage root; don't conflate them.
+
+Details: `.agents/memory/ports-paths.md`. Wire endpoints: `.agents/memory/wire-protocol.md`.
+
+## Conventions
+
+- Branch: `{type}/session-{number}-{topic-slug}` (e.g. `feat/session-19-progress-bars`)
+- Commit: `{type}({scope}): {description}` — scopes: `core`, `server`, `cli`, `docs`, `types`
+- PR title: `Session {Number}: {Topic Title}`
+
+## Memory graph
+
+Keep `.agents/memory/` current. When you learn something non-obvious about a subsystem,
+add or update the relevant node and its `MEMORY.md` index line rather than letting it rot
+in a commit message.
