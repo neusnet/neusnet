@@ -3,7 +3,14 @@ name: ports-paths
 description: Default ports (22123 daemon, 3000 gateway) and storage/identity roots with their env overrides
 metadata:
   type: reference
+paths:
+  - "src/core/config.ts"
+  - "neus.conf.example"
 ---
+
+# Ports & Paths
+
+Back to the [index](MEMORY.md).
 
 **Ports**
 - `22123` — daemon / P2P node. Env `NEUS_PORT`.

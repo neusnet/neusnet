@@ -3,7 +3,16 @@ name: mirror-vfs
 description: Federation via the reserved mirror bucket and the VFS symlink bridge layout under ~/neus/virtual
 metadata:
   type: reference
+paths:
+  - "src/core/mirror.ts"
+  - "src/core/vfs.ts"
+  - "src/core/subscription.ts"
+  - "src/cli/mirror/**"
 ---
+
+# Mirroring & VFS
+
+Back to the [index](MEMORY.md).
 
 **Mirroring/federation** (`src/core/mirror.ts`, `src/cli/mirror/`): pulls a remote domain's manifest + blobs. The `mirror` bucket name is **reserved** for internal namespace discovery — see [[key-invariants]].
 

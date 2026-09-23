@@ -3,7 +3,14 @@ name: manifest-signing
 description: How manifests are canonicalized and Ed25519-signed — only the inner content block is signed, key order is normalized
 metadata:
   type: reference
+paths:
+  - "src/core/manifest.ts"
+  - "src/core/constants.ts"
 ---
+
+# Manifest & Signing
+
+Back to the [index](MEMORY.md).
 
 `src/core/manifest.ts`. Manifest shape: `{ spec_version, domain, signature (hex), content }` where `content = { metadata: {title, timestamp, updated}, buckets[], relays[] }`.
 

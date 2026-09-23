@@ -3,7 +3,14 @@ name: dev-workflow
 description: Bun-based dev/build/test commands, FlatBuffers codegen, and branch/commit/PR naming conventions
 metadata:
   type: project
+paths:
+  - "package.json"
+  - "src/core/flatbuffers/schema/**"
 ---
+
+# Dev Workflow
+
+Back to the [index](MEMORY.md).
 
 Runtime is **Bun** (not Node). No build step needed to run — execute TS directly.
 
