@@ -3,7 +3,14 @@ name: cas-storage
 description: Content-addressed pool layout, triple-sharded path resolution, and the tmp+rename atomic write pattern
 metadata:
   type: reference
+paths:
+  - "src/core/storage.ts"
+  - "src/core/utils/sharding.ts"
 ---
+
+# CAS Storage
+
+Back to the [index](MEMORY.md).
 
 Content-addressed storage ("pool") in `src/core/storage.ts` + `src/core/utils/sharding.ts`.
 

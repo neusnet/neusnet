@@ -3,7 +3,14 @@ name: key-invariants
 description: Non-negotiable protocol rules — lexicographic sort, relative paths, signing, canonical serialization, reserved bucket, worker offloading
 metadata:
   type: feedback
+paths:
+  - "src/core/utils/paths.ts"
+  - "src/core/workers/**"
 ---
+
+# Key Invariants
+
+Back to the [index](MEMORY.md).
 
 Protocol determinism depends on these. Breaking any one silently corrupts Merkle roots / signatures across peers.
 

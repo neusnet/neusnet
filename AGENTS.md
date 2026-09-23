@@ -85,3 +85,5 @@ Details: `.agents/memory/ports-paths.md`. Wire endpoints: `.agents/memory/wire-p
 Keep `.agents/memory/` current. When you learn something non-obvious about a subsystem,
 add or update the relevant node and its `MEMORY.md` index line rather than letting it rot
 in a commit message.
+
+Notes and rules under `.agents/` are written in English (`en`).

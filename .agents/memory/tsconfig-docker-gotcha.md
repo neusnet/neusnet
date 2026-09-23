@@ -3,7 +3,14 @@ name: tsconfig-docker-gotcha
 description: Why tsconfig include/exclude must not be widened — Docker volume blobs cause 4GB+ TS Language Server memory blowup
 metadata:
   type: feedback
+paths:
+  - "tsconfig.json"
+  - ".vscode/settings.json"
 ---
+
+# tsconfig Docker gotcha
+
+Back to the [index](MEMORY.md).
 
 `tsconfig.json` uses `include: ["src", "test"]` and excludes `docker`/`node_modules`/`storage`. **Do not widen `include` or remove the `docker` exclude.**
 
