@@ -29,7 +29,7 @@ Runtime is **Bun** (not Node). No build step needed to run — execute TS direct
 - Branch: `{type}/{slug}` (e.g. `feat/progress-bars`) — no session numbers
 - Commit: `{type}: {desc}` — no scope, concise, one line preferred — no AI `Co-Authored-By` trailers (see `.agents/rules/commit.md`)
 - PR description: technical, simple and clean — what, why, how verified
-- PR title: `Session {Number}: {Topic Title}`
+- PR title: `{type}: {description}` — branch `feat/progress-bars` → `feat: progress bars`. `.github/workflows/pr-title.yml` sets it on open unless the author already wrote a `type: …` title
 - Contribution policy (issue-first, AI disclosure) lives in `CONTRIBUTING.md`; PR template in `.github/pull_request_template.md`.
 - CI (`.github/workflows/ci.yml`) runs `bun run check` + `bun test` on PRs and pushes to `main`.
 

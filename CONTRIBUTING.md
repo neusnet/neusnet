@@ -32,6 +32,8 @@ Both `bun test` and `bun run check` must pass. CI runs them on every PR.
 - **Branches:** `{type}/{slug}`, e.g. `fix/absolute-manifest-paths`.
 - **Commits:** `{type}: {description}`, e.g. `fix: reject manifests with absolute paths`.
   Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`. Keep it concise, one line if possible.
+- **Title:** `{type}: {description}`, matching the branch. A workflow sets it from the branch
+  name when you open the PR.
 - **Description:** technical, simple and clean. Say what changed, why, and how you verified it.
 - **Memory notes:** if your change makes a note in `.agents/memory/` wrong, update it in
   the same PR.
