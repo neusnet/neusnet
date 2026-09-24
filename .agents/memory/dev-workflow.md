@@ -6,6 +6,7 @@ metadata:
 paths:
   - "package.json"
   - "src/core/flatbuffers/schema/**"
+  - ".github/**"
 ---
 
 # Dev Workflow
@@ -28,5 +29,7 @@ Runtime is **Bun** (not Node). No build step needed to run — execute TS direct
 - Branch: `{type}/session-{number}-{topic-slug}` (e.g. `feat/session-19-progress-bars`)
 - Commit: `{type}({scope}): {desc}` — scopes: `core`, `server`, `cli`, `docs`, `types`
 - PR title: `Session {Number}: {Topic Title}`
+- Branch/PR-title session scheme is the maintainer's own; outside contributors follow only the commit format. Contribution policy (issue-first, AI disclosure) lives in `CONTRIBUTING.md`; PR template in `.github/pull_request_template.md`.
+- CI (`.github/workflows/ci.yml`) runs `bun run check` + `bun test` on PRs and pushes to `main`.
 
 Key deps: `@noble/ed25519`, `commander`, `flatbuffers`, `bonjour-service` (mDNS). See [[architecture-overview]]. TS Language Server caveat in [[tsconfig-docker-gotcha]].

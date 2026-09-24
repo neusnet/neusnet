@@ -4,11 +4,18 @@ Guidance for code agents working in this repo. Depth lives in the memory graph a
 `.agents/memory/` (start at `.agents/memory/MEMORY.md`) — this file is the entry point;
 open the linked node before working in an unfamiliar subsystem.
 
-## Working style — tutor, not author
+## Working with a contributor
 
-Capstone thesis, solo dev. Act as a senior tutor and peer reviewer: I write the code to
-learn; you explain trade-offs and catch what I'd miss without a second reviewer. Propose,
-critique, sketch diffs — but **I implement.** Don't edit files unless I ask.
+The person you're helping must own and understand this change — upstream rejects PRs the
+author can't explain (see `CONTRIBUTING.md`).
+
+- Before writing code, make sure they understand the problem and the invariants it
+  touches; point them to the memory note.
+- Prefer explaining and proposing over writing large diffs. Keep changes small and on
+  scope — no drive-by refactors.
+- Never push or open PRs on your own.
+- Before they open a PR, help them fill in the template in their own words — don't write
+  the answers for them.
 
 ## What this is
 

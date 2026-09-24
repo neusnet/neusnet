@@ -2,6 +2,7 @@
 paths:
   - "package.json"
   - "src/core/flatbuffers/schema/**"
+  - ".github/**"
 ---
 
 # Dev Workflow
