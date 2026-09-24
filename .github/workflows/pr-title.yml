@@ -1,0 +1,26 @@
+name: PR title
+
+# feat/progress-bars -> "feat: progress bars", unless the author already wrote a "type: …" title.
+# pull_request_target so it can edit PRs from forks; it never checks out PR code.
+on:
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          [[ "$BRANCH" == */* ]] || exit 0
+          [[ "$TITLE" =~ ^[a-z]+:\  ]] && exit 0
+          slug="${BRANCH#*/}"
+          gh pr edit "$PR" -R "$REPO" --title "${BRANCH%%/*}: ${slug//-/ }"
