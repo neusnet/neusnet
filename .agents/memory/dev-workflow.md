@@ -29,4 +29,4 @@ Runtime is **Bun** (not Node). No build step needed to run — execute TS direct
 - Commit: `{type}({scope}): {desc}` — scopes: `core`, `server`, `cli`, `docs`, `types`
 - PR title: `Session {Number}: {Topic Title}`
 
-Key deps: `@noble/ed25519`, `commander`, `flatbuffers`, `zod`, `bonjour-service` (mDNS), `web-tree-sitter` (MCP). See [[architecture-overview]]. TS Language Server caveat in [[tsconfig-docker-gotcha]].
+Key deps: `@noble/ed25519`, `commander`, `flatbuffers`, `bonjour-service` (mDNS). See [[architecture-overview]]. TS Language Server caveat in [[tsconfig-docker-gotcha]].
