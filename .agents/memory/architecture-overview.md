@@ -18,7 +18,7 @@ Three layers:
 - **`src/server/`** — network layer: `daemon` (P2P node, port 22123, mDNS discovery, block transfer) and `gateway` (web explorer + HTTP API, port 3000). See [[ports-paths]].
 - **`src/cli/`** — commander.js entry (`src/cli/index.ts`) with subcommands: `init`, `id`, `serve`, `dev`, `gateway`, `node`, `publish`, `unpublish`, `resolve`, `transfer`, `export`, `vfs`, `tree`, `mirror`, `unmirror`, `gc`. Handlers are lazy-imported from `src/cli/<dir>/`; related commands share a dir (`id` in `init/`, `unmirror` in `mirror/`, `serve`/`dev`/`gateway`/`node` via `serve/orchestrator`). See [[dev-workflow]].
 
-Also: `src/types/` (shared protocol types), `src/mcp/` (tree-sitter code-awareness MCP server).
+Also: `src/types/` (shared protocol types).
 
 Data flow: `CLI → Core (CAS + crypto) → Daemon (22123) → pool (~/neus/pool/sha256/ab/cd/ef/…) + VFS symlinks (~/neus/virtual/)`.
 
