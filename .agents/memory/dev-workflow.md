@@ -6,6 +6,7 @@ metadata:
 paths:
   - "package.json"
   - "src/core/flatbuffers/schema/**"
+  - ".github/**"
 ---
 
 # Dev Workflow
@@ -25,8 +26,11 @@ Runtime is **Bun** (not Node). No build step needed to run — execute TS direct
 - **Before commit**: `bun test` and `bunx tsc --noEmit --downlevelIteration` both green. After a `.fbs` edit, run `gen:proto` first — the typecheck fails on stale generated code.
 
 **Conventions**
-- Branch: `{type}/session-{number}-{topic-slug}` (e.g. `feat/session-19-progress-bars`)
-- Commit: `{type}({scope}): {desc}` — scopes: `core`, `server`, `cli`, `docs`, `types`
+- Branch: `{type}/{slug}` (e.g. `feat/progress-bars`) — no session numbers
+- Commit: `{type}: {desc}` — no scope, concise, one line preferred — no AI `Co-Authored-By` trailers (see `.agents/rules/commit.md`)
+- PR description: technical, simple and clean — what, why, how verified
 - PR title: `Session {Number}: {Topic Title}`
+- Contribution policy (issue-first, AI disclosure) lives in `CONTRIBUTING.md`; PR template in `.github/pull_request_template.md`.
+- CI (`.github/workflows/ci.yml`) runs `bun run check` + `bun test` on PRs and pushes to `main`.
 
 Key deps: `@noble/ed25519`, `commander`, `flatbuffers`, `bonjour-service` (mDNS). See [[architecture-overview]]. TS Language Server caveat in [[tsconfig-docker-gotcha]].

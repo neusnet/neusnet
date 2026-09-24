@@ -44,3 +44,6 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # Docker volumes
 docker/volumes
+
+# Maintainer-local agent instructions
+CLAUDE.local.md
