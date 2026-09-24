@@ -149,7 +149,7 @@ The manifest contains:
 {
   "spec_version": "1.0",
   "domain": "domain.com",
-  "signature": "BASE64_SIGNATURE",
+  "signature": "HEX_ED25519_SIGNATURE",
   "content": { ... }
 }
 ```
@@ -172,7 +172,7 @@ async function verifyDomain(domain) {
   const signatureValid = ed25519.verify(
     publicKey,
     contentBytes,
-    base64Decode(manifest.signature)
+    hexDecode(manifest.signature)
   );
 
   // 4. Verify SSL certificate matches domain
@@ -255,7 +255,7 @@ For a detailed explanation of the rationale, including security, resiliency, and
 {
   "spec_version": "1.0",
   "domain": "example.com",
-  "signature": "BASE64_SIGNATURE_OF_CONTENT_FIELD",
+  "signature": "HEX_SIGNATURE_OF_CONTENT_FIELD",
   "content": {
     "metadata": {
       "title": "Example Domain Archive",
@@ -307,7 +307,7 @@ For a detailed explanation of the rationale, including security, resiliency, and
 **Top Level:**
 - `spec_version` - Protocol version (semver)
 - `domain` - The verified domain name
-- `signature` - Ed25519 signature of `content` field (base64)
+- `signature` - Ed25519 signature of `content` field (hex, 128 chars)
 - `content` - The actual manifest data (signed)
 
 **Metadata:**
@@ -840,7 +840,7 @@ _neusnet.example.com. TXT "v=neus1 pk=ed25519:MCowBQYDK2VwAyEAXYZ..."
 {
   "spec_version": "1.0",
   "domain": "example.com",
-  "signature": "BASE64_ED25519_SIGNATURE",
+  "signature": "HEX_ED25519_SIGNATURE",
   "content": {
     "metadata": { ... },
     "buckets": [ ... ],
@@ -851,7 +851,7 @@ _neusnet.example.com. TXT "v=neus1 pk=ed25519:MCowBQYDK2VwAyEAXYZ..."
 
 **Signature covers:** Canonical JSON of `content` field only
 
-**Canonicalization:** RFC 8785 (deterministic JSON serialization)
+**Canonicalization:** RFC 8785 (JCS) — see [Canonical Serialization](../protocol/canonical-serialization.md)
 
 ### Relay API Messages
 
