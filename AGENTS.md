@@ -17,7 +17,7 @@ file sharing via DNS identity, Ed25519 signing, SHA-256 content-addressed storag
 stateless HTTP/1.1 transport. Runtime is **Bun**, not Node.
 
 Three layers — `src/core/` (protocol primitives), `src/server/` (daemon 22123 + gateway
-3000), `src/cli/` (commander.js entry `src/cli/index.ts`). Also `src/types/`, `src/mcp/`.
+3000), `src/cli/` (commander.js entry `src/cli/index.ts`). Also `src/types/`.
 Full map: `.agents/memory/architecture-overview.md`.
 
 ## Commands
