@@ -83,8 +83,9 @@ Details: `.agents/memory/ports-paths.md`. Wire endpoints: `.agents/memory/wire-p
 
 ## Conventions
 
-- Branch: `{type}/session-{number}-{topic-slug}` (e.g. `feat/session-19-progress-bars`)
-- Commit: `{type}({scope}): {description}` — scopes: `core`, `server`, `cli`, `docs`, `types`
+- Branch: `{type}/{slug}` (e.g. `feat/progress-bars`)
+- Commit: `{type}: {description}` — no scope, concise, one line preferred (e.g. `fix: reject absolute manifest paths`)
+- PR description: technical, simple and clean — what, why, how verified
 - PR title: `Session {Number}: {Topic Title}`
 
 ## Memory graph

@@ -29,8 +29,10 @@ Both `bun test` and `bun run check` must pass. CI runs them on every PR.
 
 - **One concern per PR.** No drive-by refactors, reformatting or renames outside the scope.
 - **Tests:** behavior changes come with a test that fails without the change.
-- **Commits:** `{type}({scope}): {description}`, where scope is one of `core`, `server`,
-  `cli`, `docs` or `types`. Example: `fix(core): reject manifests with absolute paths`.
+- **Branches:** `{type}/{slug}`, e.g. `fix/absolute-manifest-paths`.
+- **Commits:** `{type}: {description}`, e.g. `fix: reject manifests with absolute paths`.
+  Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`. Keep it concise, one line if possible.
+- **Description:** technical, simple and clean. Say what changed, why, and how you verified it.
 - **Memory notes:** if your change makes a note in `.agents/memory/` wrong, update it in
   the same PR.
 - **Template:** fill in the PR template in your own words.
