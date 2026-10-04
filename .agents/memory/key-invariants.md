@@ -16,6 +16,7 @@ Protocol determinism depends on these. Breaking any one silently corrupts Merkle
 
 - **Lexicographic sort**: use `<`/`>` operators, **never `localeCompare`**. Locale-dependent ordering breaks cross-platform Merkle roots. Helper: `compareProtocolStrings` in `src/core/utils/paths.ts`.
 - **Relative virtual paths**: all bucket/VFS paths are relative — no leading `/`. See [[mirror-vfs]].
+- **`/` separators in protocol paths**: build virtual/bucket paths with `joinProtocolPaths`, never `node:path` `join` — on Windows `join` emits `\`, which breaks prefix matches such as partial-sync filtering in `syncBucket`. For an OS filesystem path, take the name with `basename()`, not `split("/")`.
 - **Sign content, not filenames**: hash binary file content; signatures verify the manifest's inner `content` block only (metadata + buckets + relays). See [[manifest-signing]].
 - **Canonical serialization**: always `canonicalStringify` (sorts keys → stable bytes) before signing/writing manifests. See [[manifest-signing]].
 - **Reserved bucket**: `mirror` is reserved for internal namespace discovery — never publish a user bucket named `mirror`. See [[mirror-vfs]].
