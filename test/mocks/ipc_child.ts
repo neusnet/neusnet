@@ -10,14 +10,7 @@ if (process.send) {
   process.send({ type: "ready" } as IPCMessage);
 }
 
-// 2. Emit a structured LOG
-setTimeout(() => {
-  if (process.send) {
-    process.send({ type: "log", payload: "Test message from mock child" } as IPCMessage);
-  }
-}, 100);
-
-// 3. Emit complex STATUS
+// 2. Emit complex STATUS
 setTimeout(() => {
   if (process.send) {
     process.send({
