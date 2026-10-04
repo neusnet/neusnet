@@ -9,7 +9,7 @@ import { resolveProtocolPath } from "../../src/core/resolve";
 import { getPoolPath, loadBucketIndex } from "../../src/core/storage";
 
 describe("Merkle DAG Integrity", () => {
-  const testRoot = "./test-integrity-root";
+  const testRoot = join(import.meta.dir, "..", "test-integrity-root");
   const storageRoot = join(testRoot, "storage");
   const sourceFolder = join(testRoot, "source");
 

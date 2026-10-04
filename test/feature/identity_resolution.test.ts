@@ -21,7 +21,7 @@ async function resolvePrivateKey(options: {
 }
 
 describe("Identity Resolution Priorities", () => {
-  const TEST_STORAGE = "./test-identity-resolution";
+  const TEST_STORAGE = join(import.meta.dir, "..", "test-identity-resolution");
   const KEY_IN_FILE = "1111111111111111111111111111111111111111111111111111111111111111";
   const KEY_IN_ENV = "2222222222222222222222222222222222222222222222222222222222222222";
   const KEY_IN_FLAG = "3333333333333333333333333333333333333333333333333333333333333333";

@@ -19,6 +19,7 @@ Runtime is **Bun** (not Node). No build step needed to run — execute TS direct
 - `bun --hot src/cli/index.ts serve` — daemon with hot reload (`bun run dev`)
 - `bun ./src/cli/index.ts <command>` — any CLI command (`bun run neus <cmd>`)
 - `bun test` — all tests; `bun test test/feature/publish.test.ts` — single file. Tests are colocated (`*.test.ts` next to source) and under `test/`.
+- Tests that need scratch storage write it to `join(import.meta.dir, "..", "test-<name>")` → `test/test-<name>/` (gitignored by `test/test-*/`), never the repo root. Keep it absolute: on Windows, Bun's `rm(relativePath, { recursive: true })` threw `ENOENT` on a folder `existsSync` had just found. Cleanup can be skipped when a test fails, so leftovers stay inside the ignored folders.
 - `bunx tsc --noEmit --downlevelIteration` — type check (`bun run check`). Needs `--downlevelIteration`.
 - `bun build ./src/index.ts --target=bun --outdir ./dist` — build
 - `bun build ./src/cli/index.ts --compile --minify --sourcemap --target=bun-linux-x64 --outfile dist/neus` — standalone binary
