@@ -16,8 +16,7 @@ export class ManagedProcess {
 
   constructor(
     private name: string,
-    private args: string[],
-    private envPrefix: string
+    private args: string[]
   ) {
     // Standardized scope for the watchdog
     this.log = new Logger(`watchdog:${name.toLowerCase().replace(/\s+/g, "-")}`);
@@ -26,8 +25,7 @@ export class ManagedProcess {
   start() {
     const proc = spawn("bun", this.args, {
       // 0: stdin, 1: stdout, 2: stderr, 3: ipc
-      stdio: ["inherit", "inherit", "inherit", "ipc"],
-      env: { ...process.env, NEUS_LOG_PREFIX: this.envPrefix }
+      stdio: ["inherit", "inherit", "inherit", "ipc"]
     });
     this.proc = proc;
 
@@ -73,9 +71,6 @@ export class ManagedProcess {
         }
         break;
       }
-      case "log":
-        this.log.info(`${this.envPrefix}${message.payload}`);
-        break;
     }
   }
 

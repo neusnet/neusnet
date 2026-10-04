@@ -24,8 +24,8 @@ export function orchestrateServe(options: {
     options.host,
   ] as string[];
 
-  const nodeProc = new ManagedProcess("Protocol Node", nodeArgs, "[Node] ");
-  const gatewayProc = new ManagedProcess("Web Gateway", gatewayArgs, "[Gateway] ");
+  const nodeProc = new ManagedProcess("Protocol Node", nodeArgs);
+  const gatewayProc = new ManagedProcess("Web Gateway", gatewayArgs);
 
   nodeProc.start();
   gatewayProc.start();

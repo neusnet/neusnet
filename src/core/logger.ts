@@ -61,11 +61,6 @@ export class Logger {
 
     // Async file write (fire and forget for performance)
     this.writeToFile(level, formatted);
-
-    // IPC output for unified orchestration
-    if (process.send) {
-      process.send({ type: "log", payload: formatted });
-    }
   }
 
   debug(message: string) { this.log(LogLevel.DEBUG, message); }

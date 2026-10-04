@@ -14,8 +14,7 @@ describe("IPC Messaging Integrity", () => {
     const processName = "TestNode";
     const managed = new ManagedProcess(
       processName,
-      [mockChildPath], // args for 'bun'
-      "TEST:"
+      [mockChildPath] // args for 'bun'
     );
 
     // Start the process
@@ -30,9 +29,6 @@ describe("IPC Messaging Integrity", () => {
 
     // Verify 'ready' message
     expect(infoSpy).toHaveBeenCalledWith(expect.stringContaining("reported READY via IPC"));
-
-    // Verify 'log' message
-    expect(infoSpy).toHaveBeenCalledWith(expect.stringContaining("TEST:Test message from mock child"));
 
     // Verify 'status' message
     // Note: The logic in managed_process.ts only logs status every 600s.
@@ -53,7 +49,7 @@ describe("IPC Messaging Integrity", () => {
     const crashCode = "process.exit(1);";
     await Bun.write(crashPath, crashCode);
 
-    const managed = new ManagedProcess("Crasher", [crashPath], "CRASH:");
+    const managed = new ManagedProcess("Crasher", [crashPath]);
 
     managed.start();
 

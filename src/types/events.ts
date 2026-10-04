@@ -49,7 +49,6 @@ export interface UnpublishProgressEvent {
  */
 export type IPCMessage =
   | { type: "ready" }
-  | { type: "log"; payload: string }
   | { type: "status"; payload: {
       uptime: number;
       memory: number;
