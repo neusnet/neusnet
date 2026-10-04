@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { Logger } from "../../src/core/logger";
 
 describe("Logger", () => {
-  const testLogDir = join(process.cwd(), "test-logs");
+  const testLogDir = join(import.meta.dir, "..", "test-logs");
 
   beforeAll(async () => {
     process.env.NEUS_LOG_PATH = testLogDir;
@@ -43,7 +43,7 @@ describe("Logger", () => {
   });
 
   test("should respect log level filtering", async () => {
-    const filterDir = join(process.cwd(), "filter-logs");
+    const filterDir = join(import.meta.dir, "..", "test-filter-logs");
     process.env.NEUS_LOG_PATH = filterDir;
     process.env.NEUS_LOG_LEVEL = "WARN";
 

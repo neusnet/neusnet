@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { publishObject } from "../../src/core/publish";
 
 describe("Reserved Buckets", () => {
-  const testRoot = join(process.cwd(), "test-reserved");
+  const testRoot = join(import.meta.dir, "..", "test-reserved");
   const sourceDir = join(testRoot, "source");
   const storageRoot = join(testRoot, "storage");
 

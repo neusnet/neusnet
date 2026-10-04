@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { mkdir, rm } from "fs/promises";
+import { join } from "path";
 import { createBucketIndex } from "../../src/core/manifest";
 import { getPoolPath, commitBucketIndex } from "../../src/core/storage";
 import { decodeBucketIndex } from "../../src/core/flatbuffers/codec";
@@ -25,7 +26,7 @@ describe("Merkle Sharding Architecture", () => {
 
 describe("Merkle Sharding Architecture", () => {
   test("storeBucketIndexAsBlob should create a valid binary shard in the pool", async () => {
-    const tempStorage = "./test-storage-sharding";
+    const tempStorage = join(import.meta.dir, "..", "test-storage-sharding");
     await mkdir(tempStorage, { recursive: true });
     try {
       const data: BucketIndex = {

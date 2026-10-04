@@ -47,3 +47,6 @@ docker/volumes
 
 # Maintainer-local agent instructions
 CLAUDE.local.md
+
+# Test scratch storage
+test/test-*/
