@@ -1,5 +1,5 @@
 import { readdir } from "fs/promises";
-import { join } from "path";
+import { basename, join } from "path";
 import type { DirectoryEntry, IngestProgressEvent } from "../types";
 import { createBucketIndex } from "./manifest";
 import { commitBucketIndex, storeContent } from "./storage";
@@ -25,7 +25,7 @@ async function ingestSingleFile(
   options: IngestOptions = {}
 ): Promise<EntriesResult> {
   const { indent = "", onProgress } = options;
-  const name = objectPath.split("/").pop()!;
+  const name = basename(objectPath);
 
   onProgress?.({ type: "file", name, status: "discovered", indent, isLast: true });
 

@@ -76,7 +76,7 @@ import { GarbageCollector, collectOrphanCandidates } from "./gc";
 import { sanitizeHash } from "./hash";
 import { loadManifest } from "./manifest";
 import { ensureDirectory } from "./utils/files";
-import { getCanonicalPath } from "./utils/paths";
+import { getCanonicalPath, joinProtocolPaths } from "./utils/paths";
 
 /**
  * Removes all persistent mirrored data for a domain.
@@ -237,7 +237,7 @@ export async function syncBucket(
     const index = await loadBucketIndex(hash, storageRoot);
 
     for (const entry of index.entries) {
-      const entryPath = join(path, entry.name);
+      const entryPath = joinProtocolPaths(path, entry.name);
       const canonicalEntryPath = getCanonicalPath(entryPath);
 
       // If targetPath is set, skip entries outside of it
