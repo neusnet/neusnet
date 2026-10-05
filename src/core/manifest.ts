@@ -156,5 +156,7 @@ function sortObject<T>(obj: T): T {
     .reduce((acc: Record<string, unknown>, [key, value]) => {
       acc[key] = sortObject(value);
       return acc;
-    }, {}) as T;
+      // Null prototype: on a plain {}, assigning a "__proto__" key sets the prototype
+      // instead of a property, silently dropping it from the signed bytes.
+    }, Object.create(null)) as T;
 }
