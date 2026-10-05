@@ -59,4 +59,17 @@ describe("Server UI Templates", () => {
      // Empty state
      expect(html).toContain('This pool is currently empty.');
   });
+
+  test("Explorer escapes peer-controlled names", () => {
+    const evil = `<img src=x onerror=alert(1)>'.png`;
+    const items = [{ name: evil, hash: "abc", protocolPath: `neus://peer.test/${evil}` }];
+
+    const html = renderExplorer(`/mirror/peer.test/<b>`, items, "node1.test");
+
+    expect(html).not.toContain("<img src=x");
+    expect(html).not.toContain("<b>");
+    expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;&#x27;.png");
+    // Values reach JS via data attributes, never inlined into the handler
+    expect(html).not.toContain("copyText('");
+  });
 });

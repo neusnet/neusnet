@@ -8,6 +8,7 @@ Project knowledge graph. Each entry links to a single-fact memory file.
 - [Manifest & Signing](manifest-signing.md) — canonicalStringify, what gets signed, limits
 - [Mirroring & VFS](mirror-vfs.md) — federation, reserved `mirror` bucket, symlink bridge
 - [Wire Protocol](wire-protocol.md) — the two HTTP endpoints, range fetch, signature-skip
+- [Gateway UI](gateway-ui.md) — templates: escape every interpolated value, no values in inline JS
 - [Ports & Paths](ports-paths.md) — 22123 / 3000, storage/identity roots, env overrides
 - [tsconfig Docker gotcha](tsconfig-docker-gotcha.md) — memory explosion, do-not-widen
 - [Dev Workflow](dev-workflow.md) — commands, branch/commit/PR conventions, codegen

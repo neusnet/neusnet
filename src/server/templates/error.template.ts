@@ -11,13 +11,15 @@ export function renderError(
   code?: string,
   domain: string = "neusnet.local"
 ): string {
+  const esc = Bun.escapeHTML;
+
   return `
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Neusnet Protocol Error - ${title}</title>
+    <title>Neusnet Protocol Error - ${esc(title)}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
@@ -28,15 +30,15 @@ export function renderError(
 <body class="error-page">
     <div class="container">
         <div class="status-badge error">Protocol Violation</div>
-        <h1>${title}</h1>
-        <h2>${message}</h2>
-        ${code ? `<code>${code}</code>` : ""}
+        <h1>${esc(title)}</h1>
+        <h2>${esc(message)}</h2>
+        ${code ? `<code>${esc(code)}</code>` : ""}
 
         <p>This usually happens when the storage pool is manually modified or when a manifest becomes stale.</p>
 
         <a href="/" class="btn">Return to Dashboard</a>
 
-        ${renderFooter(`Node ID: ${domain} &bull; Neusnet v1.0-Alpha`, true)}
+        ${renderFooter(`Node ID: ${esc(domain)} &bull; Neusnet v1.0-Alpha`, true)}
     </div>
 </body>
 </html>
