@@ -150,7 +150,7 @@ neus vfs --mirror example.com
 Domains prove ownership by publishing a public key in DNS:
 
 ```
-_neusnet.example.com. IN TXT "v=neus1 k=ed25519:PUBLIC_KEY"
+_neusnet.example.com. IN TXT "v=neus1; k=HEX_PUBLIC_KEY"
 ```
 
 ### 2. Content Addressing
@@ -162,9 +162,9 @@ Files are stored by their SHA-256 hash, ensuring:
 
 ### 3. Signed Manifests
 
-Domain owners publish a signed manifest at:
+Domain owners publish a signed manifest on the daemon port:
 ```
-https://example.com/.well-known/neusnet.manifest.json
+http://example.com:22123/.well-known/neusnet.manifest.json
 ```
 
 Clients verify:

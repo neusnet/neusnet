@@ -4,9 +4,13 @@ Backlog of fixes found during a review of the serialization / signing / Merkle
 path. Nothing here is a live bug for same-runtime (Bun ↔ Bun) peers; the risk is
 cross-implementation interop and untested corners. Ordered by severity.
 
-## Critical
+## Not planned
 
 ### C1 — Filename sort uses UTF-16 code-unit order, not UTF-8 byte order
+
+**Status:** not a bug for Neusnet as it stands — every peer runs this Bun code, so all
+peers sort the same way. It only matters if a non-JS implementation is ever written; none
+is planned. Kept here so the trade-off is on record.
 
 `compareProtocolStrings` (`src/core/utils/paths.ts:40`) compares with JS `<`/`>`,
 which is UTF-16 code-unit order. It is used to sort **directory entries by
@@ -29,9 +33,10 @@ The existing comment on the function ("avoid locale-dependent behavior") is
 correct but conflates *locale-independent* with *byte-order*. It is the former,
 not the latter.
 
-**Fix:** compare on UTF-8 bytes — encode both strings (`TextEncoder`) and compare
-byte-by-byte — anywhere the result feeds a hash/signature. Keep the function name;
-change the body and the doc comment.
+**If a second implementation is ever pursued:** either specify UTF-16 code-unit order
+(what the code does, and what RFC 8785 already requires for JSON keys) so other
+implementations match it, or switch the comparator to UTF-8 bytes (`TextEncoder`,
+byte-by-byte) — a breaking change to every affected index hash.
 
 **Guard:** no test covers this — every determinism vector is ASCII. Add one
 emoji-filename vector to `test/integrity/protocol_stability.test.ts` (or the

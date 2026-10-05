@@ -126,19 +126,21 @@ The verification flow ensures that content genuinely comes from the claimed doma
 Domain owner publishes an Ed25519 public key in DNS:
 
 ```
-_neusnet.domain.com.  IN  TXT  "v=neus1 pk=ed25519:ABC123..."
+_neusnet.domain.com.  IN  TXT  "v=neus1; k=8ef05a8f...41ad"
 ```
 
 **Format:**
 - `v=neus1` - Protocol version
-- `pk=ed25519:BASE64_ENCODED_PUBLIC_KEY` - Public key
+- `k=HEX_PUBLIC_KEY` - Raw 32-byte Ed25519 public key, hex-encoded (64 chars)
+
+Clients pick the record that starts with `v=neus1; k=`. `neus id` prints the exact value to publish.
 
 #### Step 2: Fetch Manifest
 
-Client fetches the signed manifest via HTTPS:
+Client fetches the signed manifest from the daemon port:
 
 ```
-GET https://domain.com/.well-known/neusnet.manifest.json
+GET http://domain.com:22123/.well-known/neusnet.manifest.json
 ```
 
 #### Step 3: Signature Verification
@@ -164,21 +166,16 @@ async function verifyDomain(domain) {
   const publicKey = extractPublicKey(dnsRecord);
 
   // 2. Fetch manifest
-  const response = await fetch(`https://${domain}/.well-known/neusnet.manifest.json`);
+  const response = await fetch(`http://${domain}:22123/.well-known/neusnet.manifest.json`);
   const manifest = await response.json();
 
   // 3. Verify signature
   const contentBytes = canonicalJSON(manifest.content);
-  const signatureValid = ed25519.verify(
+  return ed25519.verify(
     publicKey,
     contentBytes,
     hexDecode(manifest.signature)
   );
-
-  // 4. Verify SSL certificate matches domain
-  const certValid = verifyCertificate(response, domain);
-
-  return signatureValid && certValid;
 }
 ```
 
@@ -186,7 +183,8 @@ async function verifyDomain(domain) {
 
 - **DNS provides identity** - Only domain owner can modify DNS records
 - **Ed25519 provides authenticity** - Only private key holder can sign manifests
-- **HTTPS provides transport security** - Prevents MITM during manifest fetch
+- **Hashes provide integrity** - Transport is plain HTTP; a tampered manifest fails the
+  signature check and a tampered blob fails its SHA-256 check before entering the pool
 - **No central authority** - Verification is cryptographic, not trust-based
 
 ---
@@ -258,84 +256,71 @@ For a detailed explanation of the rationale, including security, resiliency, and
   "signature": "HEX_SIGNATURE_OF_CONTENT_FIELD",
   "content": {
     "metadata": {
-      "title": "Example Domain Archive",
-      "description": "Public datasets and documentation",
-      "maintainer": "admin@example.com",
-      "updated": "2026-02-10T14:30:00Z"
+      "title": "example.com",
+      "timestamp": 1770733800,
+      "updated": "2026-02-10T14:30:00.000Z"
     },
     "buckets": [
       {
         "id": "datasets",
-        "path": "/datasets",
-        "description": "Research datasets",
+        "path": "datasets",
+        "description": "Published via Neusnet CLI",
         "total_size": 53687091200,
         "file_count": 342,
-        "root_hash": "sha256:abc123...",
-        "files": [
-          {
-            "path": "/climate-2025.csv",
-            "hash": "sha256:def456...",
-            "size": 10485760,
-            "mime_type": "text/csv",
-            "modified": "2026-02-01T12:00:00Z"
-          }
-        ]
+        "index_hash": "sha256:abc123...",
+        "updated": "2026-02-10T14:30:00.000Z"
       },
       {
-        "id": "documentation",
-        "path": "/docs",
-        "description": "User guides and manuals",
+        "id": "root",
+        "path": "",
+        "description": "Published via Neusnet CLI",
         "total_size": 15728640,
         "file_count": 23,
-        "root_hash": "sha256:xyz789...",
-        "files": [ ... ]
+        "index_hash": "sha256:xyz789..."
       }
     ],
-    "relays": [
-      {
-        "url": "https://relay1.example.com",
-        "location": "US-East",
-        "capabilities": ["peer_registry", "turn_relay"]
-      }
-    ]
+    "relays": []
   }
 }
 ```
 
+The manifest holds only bucket **pointers**. File listings live in content-addressed
+`BucketIndex` blobs in the pool, one per directory, reached from `index_hash` and fetched
+like any blob via `GET /neus/sha256/<hex>` (see [Binary Indices](../protocol/binary-indices.md)).
+
 ### Field Definitions
 
 **Top Level:**
-- `spec_version` - Protocol version (semver)
+- `spec_version` - Protocol version (currently `"1.0"`)
 - `domain` - The verified domain name
-- `signature` - Ed25519 signature of `content` field (hex, 128 chars)
+- `signature` - Ed25519 signature of the canonical `content` bytes (hex, 128 chars)
 - `content` - The actual manifest data (signed)
 
 **Metadata:**
-- `title` - Human-readable name
-- `description` - What this domain publishes
-- `maintainer` - Contact email
-- `updated` - ISO 8601 timestamp of last update
+- `title` - Human-readable name (the CLI sets it to the domain)
+- `timestamp` - Unix time in seconds of the last publish
+- `updated` - ISO 8601 timestamp of the last publish
+- `description`, `maintainer` - Optional; not set by the CLI today
 
-**Buckets:**
-- `id` - Unique identifier within domain
-- `path` - Virtual filesystem path
-- `description` - Human-readable purpose
+**Buckets** (sorted by `id`):
+- `id` - Unique identifier within domain (`mirror` is reserved)
+- `path` - Relative mount path, no leading `/`; `""` for the root mount
+- `description` - Optional, human-readable purpose
 - `total_size` - Total bytes in bucket
 - `file_count` - Number of files
-- `root_hash` - Merkle root of bucket contents
-- `files[]` - Array of file metadata
+- `index_hash` - `sha256:<hex>` of the bucket's root `BucketIndex` blob
+- `updated` - Optional; set when an existing bucket is republished
 
-**Files:**
-- `path` - Relative path within bucket
-- `hash` - Content hash (sha256:...)
-- `size` - Bytes
-- `mime_type` - MIME type for client rendering
-- `modified` - Last modification timestamp
+**Index entries** (inside `BucketIndex` blobs, sorted by `name`):
+- `name` - File or directory name
+- `type` - `file` or `directory`
+- `hash` - `sha256:<hex>` of the file content, or of the child `BucketIndex` for directories
+- `size` - Bytes (recursive for directories)
+- `count` - 1 for files, recursive file count for directories
+- `mime_type` - Optional, files only
+- `modified` - ISO 8601 timestamp
 
-**Relays:**
-- `url` - HTTPS endpoint for relay services
-- `location` - Geographic hint
-- `capabilities` - What services this relay provides
+**Relays:** reserved; the CLI always writes `[]`. Type: `{ url, location?, capabilities[] }`.
 
 ---
 
@@ -346,7 +331,7 @@ Neusnet replaces brittle P2P swarming with a **Hub-and-Spoke Federation**.
 ### 1. Server-to-Server Handshake
 When an Edge Server is configured to mirror another domain:
 1. It resolves `_neusnet.target-domain.com` to get the public key.
-2. It fetches the manifest from `https://target-domain.com:22123/.well-known/neusnet.manifest.json`.
+2. It fetches the manifest from `http://target-domain.com:22123/.well-known/neusnet.manifest.json`.
 3. It validates the signature and proceeds to download missing blobs.
 
 ### 2. Client Resolution
@@ -359,7 +344,7 @@ End-users never "announce" themselves to the network. They remain silent, NAT-bo
 
 Verification logic is strictly cryptographic:
 
-1. **DNS Public Key Lookup**: `_neusnet.domain.com. IN TXT "v=neus1 pk=ed25519:..."`
+1. **DNS Public Key Lookup**: `_neusnet.domain.com. IN TXT "v=neus1; k=<hex>"`
 2. **Signature Check**: Validate that the manifest was signed by the private key holder associated with that DNS record.
 3. **SSL/TLS Integrity**: When available, HTTPS is used for the manifest fetch to prevent MITM.
 
@@ -824,14 +809,14 @@ How do users find interesting domains to follow?
 ### DNS TXT Record Format
 
 ```
-_neusnet.example.com.  300  IN  TXT  "v=neus1 pk=ed25519:BASE64_PUBLIC_KEY"
+_neusnet.example.com.  300  IN  TXT  "v=neus1; k=HEX_PUBLIC_KEY"
 
 Components:
 - v=neus1           : Protocol version
-- pk=ed25519:...    : Public key type and value (base64)
+- k=...             : Raw 32-byte Ed25519 public key, hex (64 chars)
 
 Example:
-_neusnet.example.com. TXT "v=neus1 pk=ed25519:MCowBQYDK2VwAyEAXYZ..."
+_neusnet.example.com. TXT "v=neus1; k=8ef05a8faa2b74020bbe744a72c0d982733422491849272696d46def034941ad"
 ```
 
 ### Manifest JSON Structure
