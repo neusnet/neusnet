@@ -65,7 +65,7 @@ export function renderExplorer(
         const encodedName = item.name.split('/').map(seg => encodeURIComponent(seg)).join('/');
 
         // mime_type is peer-controlled: only branch on it, never interpolate it.
-        // ponytail: browser-native thumbnails load the original file; add a server-side ?thumb=1 if large images make listings heavy.
+        // Browser-native thumbnails load the original file; add a server-side ?thumb=1 if large images make listings heavy.
         const mime = item.mime_type ?? "";
         const icon = isDir ? "📁"
           : mime.startsWith("image/") ? `<img src="${encodedName}" loading="lazy" class="thumb" alt="">`
