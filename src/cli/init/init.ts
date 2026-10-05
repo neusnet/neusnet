@@ -1,5 +1,5 @@
 import { existsSync } from "fs";
-import { mkdir, writeFile } from "fs/promises";
+import { mkdir } from "fs/promises";
 import { join } from "path";
 import { generateKeyPair } from "../../core/keys";
 import { canonicalStringify, createManifest } from "../../core/manifest";
@@ -30,7 +30,7 @@ export async function initAction(options: { domain: string; storageRoot: string 
     const keys = generateKeyPair();
     privateKey = keys.privateKey;
     // Save as hex for portability/readability
-    await writeFile(keyPath, Buffer.from(privateKey).toString('hex'), "utf-8");
+    await Bun.write(keyPath, Buffer.from(privateKey).toString("hex"));
     console.log(`✅ Identity saved to ${keyPath}`);
     console.log(`📡 Your Public Key: ${Buffer.from(keys.publicKey).toString('hex')}`);
   } else {
@@ -44,7 +44,7 @@ export async function initAction(options: { domain: string; storageRoot: string 
     console.log(`📄 Creating bootstrap manifest for ${domain}...`);
     // Create an empty manifest with no buckets initially
     const manifest = createManifest(domain, [], privateKey);
-    await writeFile(manifestPath, canonicalStringify(manifest));
+    await Bun.write(manifestPath, canonicalStringify(manifest));
     console.log("✅ Manifest initialized.");
   } else {
     console.log("ℹ️  Existing manifest found. Skipping creation.");

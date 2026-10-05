@@ -1,5 +1,5 @@
 import { existsSync } from "fs";
-import { readdir, rmdir, unlink, writeFile } from "fs/promises";
+import { readdir, rmdir, unlink } from "fs/promises";
 import { join } from "path";
 import type { GCResult, OrphanCandidate, UnpublishProgressEvent } from "../types";
 import { MANIFEST_FILENAME, ORPHANS_FILENAME } from "./constants";
@@ -222,7 +222,7 @@ export class GarbageCollector {
       }
     }
 
-    await writeFile(ledgerPath, JSON.stringify(data, null, 2));
+    await Bun.write(ledgerPath, JSON.stringify(data, null, 2));
   }
 
   async reconcile(
@@ -336,7 +336,7 @@ export class GarbageCollector {
            try { await unlink(ledgerPath); } catch (e) {}
         } else {
           data.generated = new Date().toISOString();
-          await writeFile(ledgerPath, JSON.stringify(data, null, 2));
+          await Bun.write(ledgerPath, JSON.stringify(data, null, 2));
         }
       }
     }
@@ -499,7 +499,7 @@ export class GarbageCollector {
 
     if (result.orphansFound > 0 && !options.prune && !options.dryRun) {
       const ledgerPath = join(this.storageRoot, ORPHANS_FILENAME);
-      await writeFile(ledgerPath, JSON.stringify({
+      await Bun.write(ledgerPath, JSON.stringify({
         generated: new Date().toISOString(),
         live_hashes: result.liveHashes,
         count: result.orphansFound,
