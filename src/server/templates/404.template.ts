@@ -22,11 +22,11 @@ export function render404(path: string, domain: string): string {
             <h1>404</h1>
             <h2>Resource Not Found</h2>
             <p>The path you are looking for does not exist in the current manifest.</p>
-            <code>${path}</code>
+            <code>${Bun.escapeHTML(path)}</code>
             <a href="/" class="btn">Back to Dashboard</a>
         </div>
         <footer>
-            <span class="footer-info">${domain} &bull; Neusnet v1.0-Alpha</span> &bull;
+            <span class="footer-info">${Bun.escapeHTML(domain)} &bull; Neusnet v1.0-Alpha</span> &bull;
             <span class="miku-quote">"The world is hers, but she can share it with you."</span>
         </footer>
     </div>
