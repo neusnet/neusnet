@@ -12,7 +12,7 @@
  *    the OS filesystem's inode lookups.
  */
 
-import { copyFile, mkdir } from 'fs/promises';
+import { copyFile, mkdir, rename, unlink } from 'fs/promises';
 import { dirname, join } from 'path';
 import type { BucketIndex, FileMetadata } from '../types';
 import { decodeBucketIndex, encodeBucketIndex } from './flatbuffers/codec';
@@ -99,20 +99,7 @@ export async function storeContent(
   Bun.gc(false);
 
   const hash = hasher.digest("hex");
-  const poolPath = getPoolPath(hash, storageRoot);
-
-  // Atomically move to the pool (or copy+delete if across devices)
-  await mkdir(dirname(poolPath), { recursive: true });
-
-  // Use rename for atomicity if on same partition, fallback to copy if not
-  try {
-    const { rename } = await import("fs/promises");
-    await rename(tmpPath, poolPath);
-  } catch (err) {
-    await copyFile(tmpPath, poolPath);
-    const { unlink } = await import("fs/promises");
-    await unlink(tmpPath);
-  }
+  await moveIntoPool(tmpPath, getPoolPath(hash, storageRoot));
 
   const stats = await sourceFile.stat();
 
@@ -123,6 +110,24 @@ export async function storeContent(
     mime_type: sourceFile.type || "application/octet-stream",
     modified: stats.mtime.toISOString(),
   };
+}
+
+/**
+ * Moves a finished tmp file into its sharded pool path.
+ * Uses rename for atomicity if on the same partition, falls back to copy+delete if not.
+ *
+ * @param tmpPath - The fully written (and, for remote blobs, verified) tmp file.
+ * @param poolPath - The destination path from getPoolPath.
+ */
+export async function moveIntoPool(tmpPath: string, poolPath: string): Promise<void> {
+  await mkdir(dirname(poolPath), { recursive: true });
+
+  try {
+    await rename(tmpPath, poolPath);
+  } catch (err) {
+    await copyFile(tmpPath, poolPath);
+    await unlink(tmpPath);
+  }
 }
 
 /**

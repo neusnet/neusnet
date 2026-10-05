@@ -3,6 +3,7 @@ import { transferAction } from "./transfer";
 import * as dnsPromises from "dns/promises";
 import { generateKeyPair, signMessage } from "../../core/keys";
 import { canonicalStringify } from "../../core/manifest";
+import { calculateHash } from "../../core/hash";
 import { mkdir, rm } from "fs/promises";
 import { join } from "path";
 import { existsSync } from "fs";
@@ -97,9 +98,11 @@ describe("Transfer Action", () => {
     });
 
     // 2. Create mock manifest and entries using strict types
-    const mockContentHash = "a".repeat(64);
-    const mockFolderHash = "b".repeat(64);
-    const mockFileHash = "c".repeat(64);
+    // Real hashes: downloads are verified, so each served blob must hash to its name
+    const hashOf = (data: string) => calculateHash(new TextEncoder().encode(data));
+    const mockContentHash = hashOf("root_index_blob");
+    const mockFolderHash = hashOf("folder_index_blob");
+    const mockFileHash = hashOf("Hello World");
 
     const mockContent = {
       domain: "valid.com",
@@ -169,10 +172,12 @@ describe("Transfer Action", () => {
     fetchSpy.mockImplementation((async (url: string) => {
       if (url.includes("manifest.json")) {
         return new Response(JSON.stringify(mockManifest), { status: 200 });
-      } else if (url.includes(mockContentHash) || url.includes(mockFolderHash)) {
-         // Return dummy byte blobs since `transferAction` caches indexes via `ensureRemoteBlob`,
+      } else if (url.includes(mockContentHash)) {
+         // Dummy index blobs: `transferAction` caches indexes via `ensureRemoteBlob`,
          // although it actually reads via the mocked `loadBucketIndex`.
-         return new Response("dummy_index_blob", { status: 200 });
+         return new Response("root_index_blob", { status: 200 });
+      } else if (url.includes(mockFolderHash)) {
+         return new Response("folder_index_blob", { status: 200 });
       } else if (url.includes(mockFileHash)) {
         // Actual file content
         return new Response("Hello World", { status: 200 });
