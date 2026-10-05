@@ -1,13 +1,12 @@
 import * as ed from "@noble/ed25519";
 export { ed };
-import { createHash } from "crypto";
 import type { KeyPair } from "../types";
 
 // Plugin to provide SHA-512 for @noble/ed25519 version 3.0.0
 ed.hashes.sha512 = (...messages: Uint8Array[]) => {
-  const hash = createHash("sha512");
+  const hash = new Bun.CryptoHasher("sha512");
   for (const msg of messages) hash.update(msg);
-  return new Uint8Array(hash.digest());
+  return hash.digest();
 };
 
 /**

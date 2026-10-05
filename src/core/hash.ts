@@ -1,4 +1,3 @@
-import { createHash } from 'crypto';
 
 /**
  * Calculates the SHA-256 hash of a file using a streaming approach.
@@ -82,7 +81,7 @@ export function sanitizeHash(hash: string): string {
  * @returns The Merkle root.
  */
 export function calculateMerkleRoot(hashes: string[]): string {
-  const hashEngine = createHash('sha256');
+  const hashEngine = new Bun.CryptoHasher("sha256");
 
   // Ensure deterministic ordering for Merkle-DAG consistency
   const sortedHashes = [...hashes].sort();
