@@ -1,5 +1,6 @@
 import type { BucketIndex, DirectoryEntry } from "../types";
 import { commitBucketIndex, loadBucketIndex } from "./storage";
+import { compareProtocolStrings } from "./utils/paths";
 
 /**
  * THEORY OF OPERATION: Recursive Merkle-DAG Induction
@@ -115,7 +116,7 @@ export async function updateMerkleDag(
   }
 
   // Finalize the current level
-  index.entries.sort((a, b) => a.name < b.name ? -1 : 1);
+  index.entries.sort((a, b) => compareProtocolStrings(a.name, b.name));
 
   // Re-calculate totals for this node based on children
   let newTotalSize = 0;
