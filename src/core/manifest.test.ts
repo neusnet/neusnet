@@ -83,4 +83,21 @@ describe("Manifest System", () => {
     expect(isValid).toBe(true);
     console.log("Manifest verified with key:", Buffer.from(keys.publicKey).toString('hex'));
   });
+
+  describe("canonicalStringify", () => {
+    const text = (value: unknown) => new TextDecoder().decode(canonicalStringify(value));
+
+    test("keeps __proto__ keys in the signed bytes", () => {
+      const injected = JSON.parse('{"id":"x","__proto__":{"description":"evil"}}');
+      expect(text(injected)).toBe('{"__proto__":{"description":"evil"},"id":"x"}');
+    });
+
+    test("sorts integer-like keys lexicographically", () => {
+      expect(text({ b: 1, "9": 1, "10": 1, a: 1 })).toBe('{"10":1,"9":1,"a":1,"b":1}');
+    });
+
+    test("honors toJSON like JSON.stringify", () => {
+      expect(text({ d: new Date(0) })).toBe('{"d":"1970-01-01T00:00:00.000Z"}');
+    });
+  });
 });

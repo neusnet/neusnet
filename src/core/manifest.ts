@@ -18,7 +18,7 @@ const WARN_TOTAL_FILES = 500000; // 500k files per domain
  * @returns The serialized object as a Uint8Array
  */
 export function canonicalStringify<T>(obj: T): Uint8Array {
-  return new TextEncoder().encode(JSON.stringify(sortObject(obj)));
+  return new TextEncoder().encode(canonicalJson(obj) ?? "");
 }
 
 /**
@@ -135,26 +135,31 @@ export async function loadManifest(manifestPath: string, _domain: string): Promi
 }
 
 /**
- * This is a proper recursive canonical sorter.
- * It ensures that every object at every level has its keys sorted alphabetically.
- * @param obj The object to sort
- * @returns The sorted object
+ * Recursive canonical serializer: emits JSON with every object's keys in lexicographic order.
+ * Builds the string directly instead of a sorted object, because a JS object can't hold
+ * integer-like keys ("10" before "9") in that order, and assigning a "__proto__" key into
+ * one sets its prototype instead of a property, dropping it from the signed bytes.
+ * Otherwise matches JSON.stringify: honors toJSON (e.g. Date), drops undefined members.
+ *
+ * @param value The value to serialize
+ * @returns The JSON text, or undefined where JSON.stringify would return undefined
  */
-function sortObject<T>(obj: T): T {
-  // 1. If it's not an object (primitive) or is null, return as is
-  if (obj === null || typeof obj !== 'object') return obj;
+function canonicalJson(value: unknown): string | undefined {
+  if (value !== null && typeof value === 'object' && typeof (value as { toJSON?: unknown }).toJSON === 'function') {
+    value = (value as { toJSON(): unknown }).toJSON();
+  }
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
 
-  // 2. If it's an array, recursively sort its elements
-  if (Array.isArray(obj)) {
-    return (obj as unknown[]).map(sortObject) as unknown as T;
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => canonicalJson(item) ?? 'null').join(',')}]`;
   }
 
-  // 3. Since it's a Record/Object, sort the keys
-  const entries = Object.entries(obj as Record<string, unknown>);
-  return entries
-    .sort(([a], [b]) => compareProtocolStrings(a, b))
-    .reduce((acc: Record<string, unknown>, [key, value]) => {
-      acc[key] = sortObject(value);
-      return acc;
-    }, {}) as T;
+  const record = value as Record<string, unknown>;
+  const members = Object.keys(record)
+    .sort(compareProtocolStrings)
+    .flatMap((key) => {
+      const json = canonicalJson(record[key]);
+      return json === undefined ? [] : [`${JSON.stringify(key)}:${json}`];
+    });
+  return `{${members.join(',')}}`;
 }
