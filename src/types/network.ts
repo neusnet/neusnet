@@ -45,7 +45,8 @@ export type ExplorerItem = {
   name: string;
   isDir: boolean;
   hash: string | undefined;
-  protocolPath: string
+  protocolPath: string;
+  mime_type?: string;
 };
 
 /**

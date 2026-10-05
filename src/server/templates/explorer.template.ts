@@ -3,7 +3,7 @@ import { renderFooter } from "./parts/footer";
 
 export function renderExplorer(
   decodedPath: string,
-  items: { name: string, hash?: string, protocolPath?: string }[],
+  items: { name: string, hash?: string, protocolPath?: string, mime_type?: string }[],
   domain: string
 ): string {
   // Names come from peer manifests under /mirror/ — treat every interpolated value as untrusted.
@@ -60,10 +60,17 @@ export function renderExplorer(
       : items.map(item => {
         const isDir = item.name.endsWith("/");
         const name = isDir ? item.name.slice(0, -1) : item.name;
-        const icon = isDir ? "📁" : "📄";
         const shortHash = item.hash ? `${item.hash.substring(0, 15)}...` : "";
 
         const encodedName = item.name.split('/').map(seg => encodeURIComponent(seg)).join('/');
+
+        // mime_type is peer-controlled: only branch on it, never interpolate it.
+        // ponytail: browser-native thumbnails load the original file; add a server-side ?thumb=1 if large images make listings heavy.
+        const mime = item.mime_type ?? "";
+        const icon = isDir ? "📁"
+          : mime.startsWith("image/") ? `<img src="${encodedName}" loading="lazy" class="thumb" alt="">`
+          : mime.startsWith("video/") ? `<video src="${encodedName}#t=0.1" preload="metadata" muted class="thumb"></video>`
+          : "📄";
 
         return `
                 <div class="item-row">
@@ -107,6 +114,13 @@ export function renderExplorer(
           }, 1500);
         });
       }
+
+      // Seek past fade-in intros so thumbnails aren't a black first frame.
+      document.querySelectorAll('video.thumb').forEach(v => {
+        const seek = () => { v.currentTime = Math.min(v.duration * 0.1, 5); };
+        if (v.readyState >= 1) seek(); // metadata already loaded (cache hit)
+        else v.addEventListener('loadedmetadata', seek, { once: true });
+      });
 
       /**
        * Filters the items in the explorer based on the search input.

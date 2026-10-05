@@ -21,6 +21,11 @@ The gateway (port 3000, `src/server/gateway.ts`) renders HTML from plain templat
   `&#x27;` back to `'` before the JS runs, so escaping doesn't help there. Put the value in a
   `data-*` attribute and read `this.dataset.*`.
 - `href`s built with per-segment `encodeURIComponent` are already safe.
+- Explorer thumbnails are browser-native: `<img loading="lazy">` / `<video preload="metadata">`
+  pointed at the file URL (served inline with Range support). `mime_type` is peer-controlled
+  too — branch on it (`startsWith("image/")`), never interpolate it. On `loadedmetadata` the
+  page script seeks videos to `min(10% of duration, 5s)` to skip black intro frames; `#t=0.1`
+  stays as the no-JS fallback.
 - `renderFooter(info)` takes pre-built HTML (`&bull;`) — escape values at the call site.
 
 **Why:** names are attacker-controlled once a node mirrors a peer.

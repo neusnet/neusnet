@@ -187,6 +187,7 @@ function renderDirectory(
         name: item,
         isDir,
         hash: meta?.hash,
+        mime_type: meta?.mime_type,
         protocolPath: `neus://${context.domain}${fullPath.replace(/\/+$/, "")}${isDir ? "/" : ""}`
       };
     } else {
@@ -198,6 +199,7 @@ function renderDirectory(
         name: item.name + (isDir ? "/" : ""),
         isDir,
         hash: item.hash.replace("sha256:", ""),
+        mime_type: item.mime_type,
         protocolPath: `neus://${context.domain}${fullPath}${isDir ? "/" : ""}`
       };
     }
