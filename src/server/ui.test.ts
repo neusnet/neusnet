@@ -60,6 +60,27 @@ describe("Server UI Templates", () => {
      expect(html).toContain('This pool is currently empty.');
   });
 
+  test("Explorer renders thumbnails for images and videos", () => {
+    const items = [
+      { name: "a b.png", mime_type: "image/png" },
+      { name: "clip.mp4", mime_type: "video/mp4" },
+      { name: "notes.txt", mime_type: "text/plain" },
+      { name: `x.png`, mime_type: `image/"><script>` }
+    ];
+
+    const html = renderExplorer("/", items, "node1.test");
+
+    expect(html).toContain('<img src="a%20b.png" loading="lazy" class="thumb"');
+    expect(html).toContain('<video src="clip.mp4#t=0.1" preload="metadata" muted class="thumb">');
+    expect(html).toContain("📄");
+    // Video thumbnails seek past black intro frames
+    expect(html).toContain("v.currentTime = Math.min(v.duration * 0.1, 5)");
+    expect(html).toContain("v.readyState >= 1");
+    // Peer-controlled mime_type is never interpolated
+    expect(html).not.toContain("<script>\"");
+    expect(html).not.toContain('image/"');
+  });
+
   test("Explorer escapes peer-controlled names", () => {
     const evil = `<img src=x onerror=alert(1)>'.png`;
     const items = [{ name: evil, hash: "abc", protocolPath: `neus://peer.test/${evil}` }];
