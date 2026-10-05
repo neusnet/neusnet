@@ -1,11 +1,11 @@
 import { existsSync } from "fs";
-import { mkdir } from "fs/promises";
+import { mkdir, unlink } from "fs/promises";
 import { join } from "path";
 import type { Bucket, DirectoryEntry, DownloadProgress, Manifest } from "../types";
 import { verifySignature } from "./keys";
 import { Logger } from "./logger";
 import { canonicalStringify } from "./manifest";
-import { getPoolPath, loadBucketIndex } from "./storage";
+import { getPoolPath, loadBucketIndex, moveIntoPool } from "./storage";
 import { yieldEvery } from "./utils/yield";
 
 const log = new Logger("mirror");
@@ -73,7 +73,7 @@ export async function saveMirroredManifest(
 }
 
 import { GarbageCollector, collectOrphanCandidates } from "./gc";
-import { sanitizeHash } from "./hash";
+import { calculateFileHash, sanitizeHash } from "./hash";
 import { loadManifest } from "./manifest";
 import { ensureDirectory } from "./utils/files";
 import { getCanonicalPath, joinProtocolPaths } from "./utils/paths";
@@ -286,21 +286,21 @@ export async function downloadBlob(
     maxRetries?: number
   } = {}
 ) {
-  const url = `${remoteUrl}/neus/sha256/${sanitizeHash(hash)}`;
+  const cleanHash = sanitizeHash(hash);
+  const url = `${remoteUrl}/neus/sha256/${cleanHash}`;
   const poolPath = getPoolPath(hash, storageRoot);
+  // Named by hash, not a UUID, so an interrupted download resumes across retries and runs
+  const tmpPath = join(storageRoot, "tmp", `download-${cleanHash}`);
   const maxRetries = options.maxRetries || 5;
 
-  await ensureDirectory(poolPath);
+  await ensureDirectory(tmpPath);
 
   let attempt = 0;
   while (attempt < maxRetries) {
     attempt++;
+    let result: "success" | "retry-from-zero";
     try {
-      const result = await performDownloadAttempt(url, poolPath, options.onProgress);
-
-      if (result === "success") return;
-
-      log.warn(`⚠️  Retrying ${hash} from zero...`);
+      result = await performDownloadAttempt(url, tmpPath, options.onProgress);
     } catch (err: any) {
       if (attempt >= maxRetries) throw err;
 
@@ -309,8 +309,32 @@ export async function downloadBlob(
 
       // Exponential backoff
       await new Promise(res => setTimeout(res, Math.pow(2, attempt) * 100));
+      continue;
     }
+
+    // Outside the try on purpose: a hash mismatch is not retried, the peer would send the same bytes
+    if (result === "success") return commitDownload(tmpPath, poolPath, cleanHash);
+
+    log.warn(`⚠️  Retrying ${hash} from zero...`);
   }
+}
+
+/**
+ * Verifies a finished download against its expected hash and moves it into the pool.
+ * On mismatch the tmp file is discarded, so nothing unverified ever reaches the pool.
+ *
+ * @param tmpPath The fully downloaded tmp file.
+ * @param poolPath The destination pool path.
+ * @param expectedHash The raw hex hash the blob was requested by.
+ */
+async function commitDownload(tmpPath: string, poolPath: string, expectedHash: string): Promise<void> {
+  const actualHash = await calculateFileHash(tmpPath);
+  if (actualHash !== expectedHash) {
+    await unlink(tmpPath);
+    throw new Error(`Merkle Integrity Violation: Expected ${expectedHash}, got ${actualHash}`);
+  }
+
+  await moveIntoPool(tmpPath, poolPath);
 }
 
 /**

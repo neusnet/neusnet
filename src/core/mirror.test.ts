@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, spyOn } from "bun:test";
+import { existsSync } from "fs";
 import { mkdir, rm, writeFile } from "fs/promises";
 import { join } from "path";
 import { getPoolPath } from "./storage";
+import { calculateHash } from "./hash";
 import { downloadBlob, fetchAndVerifyManifest, saveMirroredManifest, removeMirroredData, resolvePathToHash, syncBucket } from "./mirror";
 import { generateKeyPair, signMessage } from "./keys";
 import { canonicalStringify } from "./manifest";
@@ -35,7 +37,7 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
        return new Response("Blob Content"); // Success on 3rd attempt
      }) as any);
 
-     const validHash = "a".repeat(64);
+     const validHash = calculateHash(new TextEncoder().encode("Blob Content"));
      await downloadBlob(validHash, "http://test", testDir);
      expect(attempts).toBe(3);
      
@@ -52,20 +54,68 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
       return new Response("2Content", { status: 206 }); // 206 Partial Content
     }) as any);
 
-    const validHash = "b".repeat(64);
+    const validHash = calculateHash(new TextEncoder().encode("Part2Content"));
     const poolPath = getPoolPath(validHash, testDir);
-    await mkdir(join(poolPath, ".."), { recursive: true });
-    
-    // Simulate an interrupted download by writing just "Part"
-    await writeFile(poolPath, "Part");
+    const tmpPath = join(testDir, "tmp", `download-${validHash}`);
+    await mkdir(join(tmpPath, ".."), { recursive: true });
 
-    // This should detect the existing file, send Range header, and stitch the rest
+    // Simulate an interrupted download by writing just "Part"
+    await writeFile(tmpPath, "Part");
+
+    // This should detect the existing tmp file, send Range header, and stitch the rest
     await downloadBlob(validHash, "http://test", testDir);
-    
-    expect(attempts).toBe(1); 
-    
+
+    expect(attempts).toBe(1);
+
     const content = await Bun.file(poolPath).text();
     expect(content).toBe("Part2Content");
+    expect(existsSync(tmpPath)).toBe(false);
+  });
+
+  test("Integrity: rejects a blob whose content doesn't match its hash, without retrying", async () => {
+    let attempts = 0;
+    fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async () => {
+      attempts++;
+      return new Response("Poisoned Content");
+    }) as any);
+
+    const validHash = calculateHash(new TextEncoder().encode("Expected Content"));
+
+    await expect(downloadBlob(validHash, "http://test", testDir)).rejects.toThrow("Merkle Integrity Violation");
+    expect(attempts).toBe(1);
+    expect(existsSync(getPoolPath(validHash, testDir))).toBe(false);
+    expect(existsSync(join(testDir, "tmp", `download-${validHash}`))).toBe(false);
+  });
+
+  test("Interrupted download leaves nothing in the pool, then resumes and verifies", async () => {
+    fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async () => {
+      // Body errors out after the first chunk, like a dropped connection
+      let sent = false;
+      const body = new ReadableStream({
+        pull(controller) {
+          if (sent) return controller.error(new TypeError("Connection reset"));
+          sent = true;
+          controller.enqueue(new TextEncoder().encode("Part"));
+        }
+      });
+      return new Response(body);
+    }) as any);
+
+    const validHash = calculateHash(new TextEncoder().encode("Part2Content"));
+
+    await expect(downloadBlob(validHash, "http://test", testDir, { maxRetries: 1 })).rejects.toThrow();
+    expect(existsSync(getPoolPath(validHash, testDir))).toBe(false);
+    expect(await Bun.file(join(testDir, "tmp", `download-${validHash}`)).text()).toBe("Part");
+
+    // Next run picks up the tmp file and fetches only the rest
+    fetchSpy.mockRestore();
+    fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (url: any, options: any) => {
+      expect(options?.headers?.Range).toBe("bytes=4-");
+      return new Response("2Content", { status: 206 });
+    }) as any);
+
+    await downloadBlob(validHash, "http://test", testDir);
+    expect(await Bun.file(getPoolPath(validHash, testDir)).text()).toBe("Part2Content");
   });
 
   test("fetchAndVerifyManifest: handles valid and invalid signatures", async () => {
@@ -126,9 +176,12 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
 
   test("resolvePathToHash and syncBucket navigate virtual structure", async () => {
      // Mock loadBucketIndex
-     const rootHash = "a".repeat(64);
-     const subHash = "b".repeat(64);
-     const fileHash = "c".repeat(64);
+     // Real hashes: downloads are verified, so each blob must hash to its name
+     const hashOf = (data: string) => calculateHash(new TextEncoder().encode(data));
+     const rootHash = hashOf("root");
+     const subHash = hashOf("sub");
+     const fileHash = hashOf("file");
+     const blobs = new Map([[rootHash, "root"], [subHash, "sub"], [fileHash, "file"]]);
 
      loadIndexSpy = spyOn(storage, "loadBucketIndex").mockImplementation(async (hash: string) => {
        if (hash === rootHash) {
@@ -149,9 +202,9 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
      
      const downloads: string[] = [];
      fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (url: string) => {
-        // Mock a 200 OK for any blob fetch
+        // Mock a 200 OK serving the blob named in the URL
         downloads.push(url);
-        return new Response("mock_data", { status: 200 });
+        return new Response(blobs.get(url.split("/").pop()!), { status: 200 });
      }) as any);
 
      const resolved = await resolvePathToHash(rootHash, "/folder", "http://test", testDir);
