@@ -139,12 +139,15 @@ export async function loadManifest(manifestPath: string, _domain: string): Promi
  * Builds the string directly instead of a sorted object, because a JS object can't hold
  * integer-like keys ("10" before "9") in that order, and assigning a "__proto__" key into
  * one sets its prototype instead of a property, dropping it from the signed bytes.
- * Otherwise matches JSON.stringify: drops undefined members.
+ * Otherwise matches JSON.stringify: honors toJSON (e.g. Date), drops undefined members.
  *
  * @param value The value to serialize
  * @returns The JSON text, or undefined where JSON.stringify would return undefined
  */
 function canonicalJson(value: unknown): string | undefined {
+  if (value !== null && typeof value === 'object' && typeof (value as { toJSON?: unknown }).toJSON === 'function') {
+    value = (value as { toJSON(): unknown }).toJSON();
+  }
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
 
   if (Array.isArray(value)) {
