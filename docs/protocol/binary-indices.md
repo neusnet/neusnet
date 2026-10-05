@@ -5,36 +5,41 @@ As of Neusnet v1.0-Alpha (Session 18), the protocol has moved from JSON-serializ
 
 Shifting to binary indices provides:
 1. **Zero-Copy Deserialization**: Directory entries can be read directly from memory without parsing strings into JS objects.
-2. **Deterministic Layout**: Binary structures are inherently ordered, eliminating the need for complex "Canonical JSON" sorting in the shards.
+2. **Deterministic Layout (for one encoder)**: `encodeBucketIndex` (`src/core/flatbuffers/codec.ts`) always issues the same builder calls in the same order, so the same index yields the same bytes and hash. Entries are still sorted by `name` (`compareProtocolStrings`) *before* encoding; FlatBuffers keeps vector order, it does not sort.
 3. **Resource Efficiency**: Significant RAM and CPU savings on resource-constrained devices (e.g., mobile nodes or IoT relays).
 
 ## Technical Specifications
 
-### Schema (Informal `idx.fbs`)
+### Schema (`src/core/flatbuffers/schema/idx.fbs`)
 
 ```fbs
-namespace protocol;
+namespace Neusnet;
 
-enum EntryType : byte { file = 0, directory = 1 }
+enum EntryType: byte {
+  File = 0,
+  Directory = 1
+}
 
 table DirectoryEntry {
-  name: string;
+  name: string (required);
   type: EntryType;
-  hash: string;
-  size: long;       // Int64 for TB+ file support
-  count: uint;      // Cumulative child count
-  mime_type: string;
-  modified: string; // ISO-8601
+  hash: string (required);    // "sha256:<hex>"
+  size: long;                 // Int64 for TB+ file support
+  count: int;                 // 1 for files, recursive file count for directories
+  mime_type: string;          // files only
+  modified: string (required); // ISO-8601
 }
 
 table BucketIndex {
-  bucket_id: string;
-  path: string;
+  bucket_id: string (required);
+  path: string (required);
   entries: [DirectoryEntry];
 }
 
 root_type BucketIndex;
 ```
+
+The `.fbs` file is the source of truth; regenerate bindings with `flatc` after editing it (see `CLAUDE.md`).
 
 ### Key Implementation Details
 - **Int64 Support**: File sizes are stored as 64-bit integers (`long`) to ensure the protocol won't choke as Neusnet handles massive datasets (TB+).
