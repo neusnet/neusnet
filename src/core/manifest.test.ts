@@ -91,5 +91,9 @@ describe("Manifest System", () => {
       const injected = JSON.parse('{"id":"x","__proto__":{"description":"evil"}}');
       expect(text(injected)).toBe('{"__proto__":{"description":"evil"},"id":"x"}');
     });
+
+    test("sorts integer-like keys lexicographically", () => {
+      expect(text({ b: 1, "9": 1, "10": 1, a: 1 })).toBe('{"10":1,"9":1,"a":1,"b":1}');
+    });
   });
 });
