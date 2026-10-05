@@ -1,5 +1,5 @@
 import { join } from "path";
-import { ed } from "../../core/keys";
+import { getPublicKey } from "../../core/keys";
 
 /**
  * Displays the current node's identity (domain and public key).
@@ -20,8 +20,7 @@ export async function idAction(storageRoot: string) {
   const hexKey = (await keyFile.text()).trim();
   const privateKey = Buffer.from(hexKey, 'hex');
 
-  // Synchronous key derivation as per original project style
-  const publicKey = ed.getPublicKey(privateKey);
+  const publicKey = getPublicKey(privateKey);
   const publicKeyHex = Buffer.from(publicKey).toString('hex');
 
   // 2. Load Domain from Manifest (if it exists)
