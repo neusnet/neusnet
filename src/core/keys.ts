@@ -1,13 +1,8 @@
 import * as ed from "@noble/ed25519";
-export { ed };
 import type { KeyPair } from "../types";
 
-// Plugin to provide SHA-512 for @noble/ed25519 version 3.0.0
-ed.hashes.sha512 = (...messages: Uint8Array[]) => {
-  const hash = new Bun.CryptoHasher("sha512");
-  for (const msg of messages) hash.update(msg);
-  return hash.digest();
-};
+// @noble/ed25519 v3 has no sync sha512; required by sign/verify/getPublicKey.
+ed.hashes.sha512 = (m) => new Bun.CryptoHasher("sha512").update(m).digest();
 
 /**
  * Generates a new Ed25519 keypair.
