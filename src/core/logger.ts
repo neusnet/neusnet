@@ -1,4 +1,5 @@
 import { appendFile, mkdir } from "node:fs/promises";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
 export enum LogLevel {
@@ -15,7 +16,7 @@ export class Logger {
   private minLevel: LogLevel;
 
   constructor(private scope: string) {
-    this.logPath = process.env.NEUS_LOG_PATH || join(process.cwd(), "logs");
+    this.logPath = process.env.NEUS_LOG_PATH || join(homedir(), "neus", "logs");
     this.minLevel = this.parseLogLevel(process.env.NEUS_LOG_LEVEL || "INFO");
   }
 

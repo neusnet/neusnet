@@ -6,6 +6,7 @@ metadata:
 paths:
   - "src/core/config.ts"
   - "neus.conf.example"
+  - "src/core/logger.ts"
 ---
 
 # Ports & Paths
@@ -20,6 +21,7 @@ Back to the [index](MEMORY.md).
 
 **Paths**
 - **Storage root**: `~/neus/` — contains `pool/`, `mirror/`, `virtual/`, `tmp/`, `SUBSCRIPTIONS`. Override via `NEUS_STORAGE` env or `neus.conf` (tilde is expanded). CLI `-s/--storage` flag defaults to `process.env.NEUS_STORAGE || "~/neus"`.
+- **Logs**: `~/neus/logs/` (`<level>.log`, written by `src/core/logger.ts`). Override via `NEUS_LOG_PATH`; never relative to cwd, so running `neus` from a read-only dir (e.g. `C:\Windows\System32`) still logs. Docker sets `NEUS_LOG_PATH=/app/logs` to match the compose volume.
 - **Identity/keys**: `~/.neus/` — private keys + user-level `neus.conf`. Distinct from storage root; don't conflate `~/neus` (data) with `~/.neus` (identity).
 
 **Config precedence** (`src/core/config.ts`): project-local `.neus` (walks up from cwd) → user-level `~/.neus/neus.conf`. `NEUS_STORAGE` and `NEUS_LOG_PATH` values get tilde-expanded on load. Example config: `neus.conf.example`.

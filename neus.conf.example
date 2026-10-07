@@ -22,5 +22,5 @@ NEUS_STORAGE=~/neus
 # NEUS_IGNORE=thumbs.db,desktop.ini
 
 # Logging Configuration
-# NEUS_LOG_PATH=~/.neus/logs
+# NEUS_LOG_PATH=~/neus/logs
 # NEUS_LOG_LEVEL=INFO
