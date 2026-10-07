@@ -1,5 +1,6 @@
 import { join } from "path";
 import { getPublicKey } from "../../core/keys";
+import { fail } from "../utils/style";
 
 /**
  * Displays the current node's identity (domain and public key).
@@ -12,7 +13,7 @@ export async function idAction(storageRoot: string) {
 
   const keyFile = Bun.file(keyPath);
   if (!(await keyFile.exists())) {
-    console.error(`❌ Identity key not found at ${keyPath}. Run 'neus init' first.`);
+    fail(`Identity key not found at ${keyPath}. Run 'neus init' first.`);
     process.exit(1);
   }
 

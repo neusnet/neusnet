@@ -13,6 +13,7 @@ import { copyFileWithProgress } from "../../core/utils/files";
 import { sanitizeHash } from "../../core/hash";
 import { renderProgressBar, renderSessionProgress } from "../utils/cli";
 import type { FileMetadata, Manifest } from "../../types";
+import { fail, success, warn } from "../utils/style";
 
 /**
  * Transfers a resource from a remote Neusnet node to the local filesystem.
@@ -65,7 +66,7 @@ export async function transferAction(
       publicKeyHex = parts[1]!;
       publicKey = Buffer.from(publicKeyHex, 'hex');
     } catch (err) {
-      console.error(`❌ DNS Resolution failed:`, (err as Error).message);
+      fail(`DNS Resolution failed: ${(err as Error).message}`);
       console.log(`💡 Tip: You can bypass DNS by providing the public key manually with --key <hex>`);
       console.log(`    Or skip verification entirely with --skip-verify`);
       process.exit(1);
@@ -91,7 +92,7 @@ export async function transferAction(
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     manifest = (await response.json()) as Manifest;
   } catch (err) {
-    console.error(`❌ Failed to fetch manifest [${manifestUrl}]:`, (err as Error).message);
+    fail(`Failed to fetch manifest [${manifestUrl}]: ${(err as Error).message}`);
     if (process.env.NODE_ENV === 'test') throw err;
     process.exit(1);
   }
@@ -101,13 +102,13 @@ export async function transferAction(
   const signatureBytes = Buffer.from(manifest.signature, 'hex');
 
   if (options.skipVerify) {
-    console.warn(`⚠️  WARNING: Skipping manifest signature verification (--skip-verify set)`);
+    warn(`WARNING: Skipping manifest signature verification (--skip-verify set)`);
   } else {
     if (!verifySignature(signatureBytes, contentBytes, publicKey)) {
-      console.error(`❌ Manifest signature verification failed!`);
+      fail(`Manifest signature verification failed!`);
       process.exit(1);
     }
-    console.log(`✅ Manifest signature verified.`);
+    success(`Manifest signature verified.`);
   }
 
   // 4. Resolve & Transfer
@@ -193,7 +194,7 @@ export async function transferAction(
   });
 
   if (!bucket) {
-    console.error(`❌ No bucket found for path '${virtualPath}'`);
+    fail(`No bucket found for path '${virtualPath}'`);
     process.exit(1);
   }
 
@@ -213,12 +214,12 @@ export async function transferAction(
         }
     }
   } catch (err) {
-    console.error(`❌ Resolution failed:`, (err as Error).message);
+    fail(`Resolution failed: ${(err as Error).message}`);
     process.exit(1);
   }
 
   if (filesToTransfer.length === 0) {
-    console.error(`❌ Path '${virtualPath}' not found.`);
+    fail(`Path '${virtualPath}' not found.`);
     process.exit(1);
   }
 
@@ -263,7 +264,7 @@ export async function transferAction(
     
     // Clear progress line and print success
     process.stdout.write("\r\x1b[K"); // Clear the current progress line
-    console.log(`  ✅ ${item.virtualPath} -> ${targetPath}`);
+    success(`${item.virtualPath} -> ${targetPath}`);
   }
 
   process.stdout.write("\n");

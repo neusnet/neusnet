@@ -37,7 +37,7 @@ export class ManagedProcess {
       if (this.isShuttingDown) return;
 
       if (code !== 0 && code !== null) {
-        this.log.error(`\x1b[31m❌ ${this.name} crashed with code ${code}\x1b[0m`);
+        this.log.error(`${this.name} crashed with code ${code}`);
         this.handleCrash();
       }
     });
@@ -47,10 +47,10 @@ export class ManagedProcess {
     if (this.restartCount < this.maxRestarts) {
       this.restartCount++;
       const delay = Math.min(1000 * Math.pow(2, this.restartCount), 10000);
-      this.log.error(`\x1b[33m[Watchdog] Restarting ${this.name} in ${delay}ms... (Attempt ${this.restartCount}/${this.maxRestarts})\x1b[0m`);
+      this.log.error(`[Watchdog] Restarting ${this.name} in ${delay}ms... (Attempt ${this.restartCount}/${this.maxRestarts})`);
       setTimeout(() => this.start(), delay);
     } else {
-      this.log.error(`\x1b[31m[Watchdog] ${this.name} failed too many times.\x1b[0m`);
+      this.log.error(`[Watchdog] ${this.name} failed too many times.`);
       process.exit(1);
     }
   }
@@ -58,7 +58,7 @@ export class ManagedProcess {
   private handleMessage(message: IPCMessage) {
     switch (message.type) {
       case "ready":
-        this.log.info(`✅ ${this.name} reported READY via IPC`);
+        this.log.info(`${this.name} reported READY via IPC`);
         break;
       case "status": {
         const { uptime, buckets, files } = message.payload;

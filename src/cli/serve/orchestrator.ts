@@ -1,3 +1,4 @@
+import { brand } from "../utils/style";
 import { ManagedProcess } from "./managed_process";
 
 /**
@@ -31,9 +32,7 @@ export function orchestrateServe(options: {
   gatewayProc.start();
 
   const cleanup = () => {
-    const teal = "\x1b[38;5;30m";
-    const reset = "\x1b[0m";
-    console.log(`\n${teal}🛑 Shutting down Neusnet runtimes...${reset}`);
+    console.log(`\n${brand("🛑 Shutting down Neusnet runtimes...")}`);
     nodeProc.kill();
     gatewayProc.kill();
     process.exit();

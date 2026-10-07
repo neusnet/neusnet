@@ -4,6 +4,7 @@ import { expandTilde } from "../../core/config";
 import { ORPHANS_FILENAME } from "../../core/constants";
 import { GarbageCollector } from "../../core/gc";
 import { formatBytes } from "../../core/utils/format";
+import { brand, fail, paint, warn } from "../utils/style";
 
 /**
  * CLI Action for Protocol State Reconciliation (Garbage Collection)
@@ -18,15 +19,8 @@ export async function gcAction(options: {
   const storageRoot = expandTilde(options.storage);
   const gc = new GarbageCollector(storageRoot);
 
-  const teal = "\x1b[38;5;30m";
-  const reset = "\x1b[0m";
-  const yellow = "\x1b[33m";
-  const red = "\x1b[31m";
-  const dim = "\x1b[2m";
-  const bold = "\x1b[1m";
-
   // 1. Banner & Storage context
-  console.log(`${teal}${bold}🗑️ Neusnet Garbage Collector${reset}`);
+  console.log(paint(["cyan", "bold"], "🗑️ Neusnet Garbage Collector"));
   console.log(`Pool: ${storageRoot}`);
   console.log("-----------------------------------------");
 
@@ -71,15 +65,15 @@ export async function gcAction(options: {
     console.log("");
 
     if (!gc.isComplete) {
-      console.log(`${yellow}⚠️ Warning: Merkle-DAG is incomplete.${reset}`);
+      warn("Warning: Merkle-DAG is incomplete.");
       if (options.prune && !options.allowIncomplete) {
-        console.log(`${red}❌ Safety Block: Cannot safely prune an incomplete pool.${reset}`);
+        fail("Safety Block: Cannot safely prune an incomplete pool.");
         return;
       }
     }
   } else {
     if (options.trust) {
-      console.log(`${yellow}${bold}🛡️ Trusted Mode:${reset} Relying entirely on existing ledger.`);
+      console.log(`${paint(["yellow", "bold"], "🛡️ Trusted Mode:")} Relying entirely on existing ledger.`);
     } else {
       console.log("🔍 State is fresh. Ready.");
     }
@@ -97,7 +91,7 @@ export async function gcAction(options: {
 
   // 5. Final Report
   const bytesFormatted = formatBytes(result.bytesReclaimable);
-  console.log(`\n${teal}${bold}   Garbage Collection Report${reset}`);
+  console.log(`\n${paint(["cyan", "bold"], "   Garbage Collection Report")}`);
   console.log(`   -----------------------------------------`);
   console.log(`   Live Hashes:       ${result.liveHashes}`);
   console.log(`   Orphans Found:     ${result.orphansFound}`);
@@ -105,13 +99,13 @@ export async function gcAction(options: {
 
   // Preview orphans if not pruning
   if (!options.prune && result.orphans && result.orphans.length > 0) {
-    console.log(`\n   ${bold}Orphan Preview:${reset}`);
+    console.log(`\n   ${paint("bold", "Orphan Preview:")}`);
     const limit = 15;
     const preview = result.orphans.slice(0, limit);
     for (const orphan of preview) {
       const sizeStr = formatBytes(orphan.size).padStart(10);
-      const namePart = orphan.name ? `  ${dim}(${orphan.name})${reset}` : "";
-      console.log(`   ${teal}${sizeStr}${reset}  ${orphan.hash}${namePart}`);
+      const namePart = orphan.name ? `  ${paint("dim", `(${orphan.name})`)}` : "";
+      console.log(`   ${brand(sizeStr)}  ${orphan.hash}${namePart}`);
     }
     if (result.orphans.length > limit) {
       console.log(`   ... and ${result.orphans.length - limit} more orphans.`);
@@ -119,13 +113,13 @@ export async function gcAction(options: {
   }
 
   if (options.prune) {
-    console.log(`${teal}   Files Deleted:     ${result.filesDeleted}${reset}`);
+    console.log(brand(`   Files Deleted:     ${result.filesDeleted}`));
     console.log(`\n✨ Pool is now synchronized with protocol state.`);
   } else {
     const action = options.dryRun ? "Dry run" : "Audit";
     console.log(`\n${action} complete. Orphan ledger saved to:`);
-    console.log(`${yellow}${join(storageRoot, ORPHANS_FILENAME)}${reset}`);
-    console.log(`\n${bold}Hint:${reset} Small orphans are usually stale Directory Indices ("Protocol Ghosts").`);
+    console.log(paint("yellow", join(storageRoot, ORPHANS_FILENAME)));
+    console.log(`\n${paint("bold", "Hint:")} Small orphans are usually stale Directory Indices ("Protocol Ghosts").`);
     console.log(`They are safe to prune; they are just immutable footprints of previous edits.`);
   }
 }
