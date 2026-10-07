@@ -61,7 +61,7 @@ program
 program
   .command("serve")
   .description("Start the Neusnet daemon (Orchestrated)")
-  .option("-p, --port <port>", "Gateway port", process.env.NEUS_GATEWAY_PORT || "3000")
+  .option("-p, --port <port>", "Gateway port", process.env.NEUS_GATEWAY_PORT || "23221")
   .option("-H, --host <host>", "Host to bind to", process.env.NEUS_HOST || "127.0.0.1")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .option("--with-discovery", "Enable LAN discovery via mDNS", false)
@@ -87,7 +87,7 @@ program
 program
   .command("dev")
   .description("Start the Neusnet daemon in hot-reload mode")
-  .option("-p, --port <port>", "Port to listen on", process.env.NEUS_GATEWAY_PORT || "3000")
+  .option("-p, --port <port>", "Port to listen on", process.env.NEUS_GATEWAY_PORT || "23221")
   .option("-H, --host <host>", "Host to bind to", process.env.NEUS_HOST || "127.0.0.1")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .option("--with-discovery", "Enable LAN discovery via mDNS", false)
@@ -113,7 +113,7 @@ program
 program
   .command("gateway")
   .description("Start the Neusnet gateway (standalone)")
-  .option("-p, --port <port>", "Port to listen on", process.env.NEUS_GATEWAY_PORT || "3000")
+  .option("-p, --port <port>", "Port to listen on", process.env.NEUS_GATEWAY_PORT || "23221")
   .option("-H, --host <host>", "Host to bind to", process.env.NEUS_HOST || "127.0.0.1")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .action(async (options) => {

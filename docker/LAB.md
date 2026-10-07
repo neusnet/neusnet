@@ -70,7 +70,7 @@ This script will:
 | View Logs | `docker-compose logs -f` |
 | Reset Lab (Wipe Volumes) | `docker-compose down -v` |
 | Shell into Kaito | `docker exec -it kaito.voc sh` |
-| Check Miku's Dashboard | Open `http://localhost:3000` in your browser |
+| Check Miku's Dashboard | Open `http://localhost:23221` in your browser |
 
 ## 🧪 Thesis Implications
 This environment serves as the **"Acid Test"** for the Neusnet protocol:

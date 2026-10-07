@@ -24,7 +24,7 @@ file sharing via DNS identity, Ed25519 signing, SHA-256 content-addressed storag
 stateless HTTP/1.1 transport. Runtime is **Bun**, not Node.
 
 Three layers — `src/core/` (protocol primitives), `src/server/` (daemon 22123 + gateway
-3000), `src/cli/` (commander.js entry `src/cli/index.ts`). Also `src/types/`.
+23221), `src/cli/` (commander.js entry `src/cli/index.ts`). Also `src/types/`.
 Full map: `.agents/memory/architecture-overview.md`.
 
 ## Commands
@@ -39,7 +39,7 @@ bunx tsc --noEmit --downlevelIteration
 
 # Tests  (colocated *.test.ts + test/)
 bun test
-bun test test/feature/publish.test.ts  # single file
+bun test test/feature/publish_action.test.ts  # single file
 
 # Build
 bun build ./src/index.ts --target=bun --outdir ./dist
@@ -75,9 +75,9 @@ Server past 4 GB and freezes the IDE. See `TROUBLESHOOTING.md` and
 
 ## Ports & paths
 
-- `22123` daemon / `3000` gateway (env `NEUS_PORT` / `NEUS_GATEWAY_PORT`).
-- Storage root `~/neus/` (data: `pool/`, `mirror/`, `virtual/`), override `NEUS_STORAGE`.
-- Identity/keys `~/.neus/` — distinct from the storage root; don't conflate them.
+- `22123` daemon / `23221` gateway (env `NEUS_PORT` / `NEUS_GATEWAY_PORT`).
+- Storage root `~/neus/` (data: `pool/`, `mirror/`, `virtual/`, plus `identity.key`), override `NEUS_STORAGE`.
+- User-level config `~/.neus/neus.conf` — distinct from the storage root; don't conflate them.
 
 Details: `.agents/memory/ports-paths.md`. Wire endpoints: `.agents/memory/wire-protocol.md`.
 
