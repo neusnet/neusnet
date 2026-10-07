@@ -11,7 +11,7 @@ paths:
 
 Back to the [index](MEMORY.md).
 
-The gateway (port 3000, `src/server/gateway.ts`) renders HTML from plain template literals in
+The gateway (port 23221, `src/server/gateway.ts`) renders HTML from plain template literals in
 `src/server/templates/`. No framework, no auto-escaping.
 
 - **Escape every interpolated value** with `Bun.escapeHTML` — paths, names, hashes, domains,

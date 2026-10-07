@@ -44,7 +44,7 @@ export function advertiseNode(domain: string, port: number) {
 
   service.on('up', () => {
     log.info(`📡 LAN Discovery: Node advertised as '${serviceName}.local' -> ${localIp}`);
-    log.info(`🌐 Gateway available at: http://${serviceName}.local:3000`);
+    log.info(`🌐 Gateway available at: http://${serviceName}.local:${process.env.NEUS_GATEWAY_PORT || "23221"}`);
   });
 
   service.on('error', (err) => {

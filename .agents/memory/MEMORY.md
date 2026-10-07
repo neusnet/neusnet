@@ -10,6 +10,6 @@ Project knowledge graph. Each entry links to a single-fact memory file.
 - [Wire Protocol](wire-protocol.md) — the two HTTP endpoints, range fetch, signature-skip
 - [Gateway UI](gateway-ui.md) — templates: escape every interpolated value, no values in inline JS
 - [CLI Output](cli-output.md) — style via `src/cli/utils/style.ts`, no raw ANSI; stderr messages checked against stderr
-- [Ports & Paths](ports-paths.md) — 22123 / 3000, storage/identity roots, env overrides
+- [Ports & Paths](ports-paths.md) — 22123 / 23221, storage/identity roots, env overrides
 - [tsconfig Docker gotcha](tsconfig-docker-gotcha.md) — memory explosion, do-not-widen
 - [Dev Workflow](dev-workflow.md) — commands, branch/commit/PR conventions, codegen
