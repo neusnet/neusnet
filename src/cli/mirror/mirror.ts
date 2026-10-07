@@ -5,6 +5,7 @@ import { normalizePath, stripBucketPrefix } from "../../core/utils/paths";
 import { ParticipationMode } from "../../types";
 import { renderProgressBar } from "../utils/cli";
 import { vfsAction } from "../vfs/vfs";
+import { fail, success, warn } from "../utils/style";
 
 export async function mirrorAction(
   domain: string,
@@ -24,7 +25,7 @@ export async function mirrorAction(
   let publicKey: Uint8Array | undefined;
 
   if (options.skipVerify) {
-    console.log(`⚠️  WARNING: Skipping signature verification. Identity for ${domain} is UNVERIFIED.`);
+    warn(`WARNING: Skipping signature verification. Identity for ${domain} is UNVERIFIED.`);
   } else if (options.key) {
     console.log(`🛡️  Using manually provided identity key.`);
     publicKey = new Uint8Array(Buffer.from(options.key, 'hex'));
@@ -41,7 +42,7 @@ export async function mirrorAction(
 
       publicKey = Buffer.from(keyHex, 'hex');
     } catch (err) {
-      console.error(`❌ Could not resolve identity for ${domain}. Use --key <hex> for local testing or --skip-verify to bypass.`);
+      fail(`Could not resolve identity for ${domain}. Use --key <hex> for local testing or --skip-verify to bypass.`);
       process.exit(1);
     }
   }
@@ -52,7 +53,7 @@ export async function mirrorAction(
     if (options.skipVerify) {
       console.log(`⏩ Manifest loaded for ${domain} (verification skipped)`);
     } else {
-      console.log(`✅ Manifest verified for ${domain}`);
+      success(`Manifest verified for ${domain}`);
     }
 
     let targetBucketId: string | undefined;
@@ -138,7 +139,8 @@ export async function mirrorAction(
     console.log(`\n🎉 Mirroring complete! Data available in: ${storageRoot}/mirror/${manifest.domain}/virtual/`);
 
   } catch (err) {
-    console.error(`\n❌ Mirror failed:`, (err as Error).message);
+    console.error("");
+    fail(`Mirror failed: ${(err as Error).message}`);
     process.exit(1);
   }
 }

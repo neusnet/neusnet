@@ -1,6 +1,7 @@
 import { join } from "path";
 import { loadManifest } from "../../core/manifest";
 import { parseProtocolUri, resolveProtocolPath } from "../../core/resolve";
+import { fail, success } from "../utils/style";
 
 /**
  * CLI Action: Resolves a neus:// URI against a local storage pool.
@@ -23,23 +24,24 @@ export async function resolveAction(
     const manifestPath = join(options.storageRoot, "neusnet.manifest.json");
     const manifest = await loadManifest(manifestPath, domain);
     if (!manifest) {
-      console.error(`❌ Local manifest not found for domain ${domain} at ${manifestPath}`);
+      fail(`Local manifest not found for domain ${domain} at ${manifestPath}`);
       process.exit(1);
     }
 
     // 3. Perform the Merkle-Sharded Resolution
     const meta = await resolveProtocolPath(manifest, virtualPath, options.storageRoot);
     if (meta) {
-      console.log("\n✅ Success!");
+      console.log("");
+      success(`Success!`);
       console.log(`   Hash:     ${meta.hash}`);
       console.log(`   Size:     ${(meta.size / 1024).toFixed(2)} KB`);
       console.log(`   Type:     ${meta.mime_type}`);
     } else {
-      console.error(`❌ Path '${virtualPath}' not found in domain '${domain}'`);
+      fail(`Path '${virtualPath}' not found in domain '${domain}'`);
       process.exit(1);
     }
   } catch (err) {
-    console.error("❌ Resolution failed:", (err as Error).message);
+    fail(`Resolution failed: ${(err as Error).message}`);
     process.exit(1);
   }
 }

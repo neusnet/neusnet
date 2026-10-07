@@ -1,5 +1,6 @@
 import { join } from "path";
 import { buildVfsBridge } from "../../core/vfs";
+import { fail, success } from "../utils/style";
 
 export async function vfsAction(options: { storageRoot: string; mirror?: string }) {
   let manifestPath: string;
@@ -18,7 +19,7 @@ export async function vfsAction(options: { storageRoot: string; mirror?: string 
 
   const manifestFile = Bun.file(manifestPath);
   if (!(await manifestFile.exists())) {
-    console.error(`❌ No manifest found at: ${manifestPath}`);
+    fail(`No manifest found at: ${manifestPath}`);
 
     if (!options.mirror) {
       console.log(`\n💡 Tip: Since this appears to be a mirror node, did you mean to build a mirrored view?`);
@@ -35,8 +36,8 @@ export async function vfsAction(options: { storageRoot: string; mirror?: string 
     const manifest = await manifestFile.json();
     await buildVfsBridge(manifest, options.storageRoot, type);
 
-    console.log(`✅ Virtual bridge rebuilt for [${type}/${manifest.domain}]`);
+    success(`Virtual bridge rebuilt for [${type}/${manifest.domain}]`);
   } catch (err) {
-    console.error(`❌ Failed to parse manifest at ${manifestPath}:`, err);
+    fail(`Failed to parse manifest at ${manifestPath}: ${err}`);
   }
 }

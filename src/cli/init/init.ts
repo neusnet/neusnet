@@ -3,6 +3,7 @@ import { mkdir } from "fs/promises";
 import { join } from "path";
 import { generateKeyPair } from "../../core/keys";
 import { canonicalStringify, createManifest } from "../../core/manifest";
+import { success } from "../utils/style";
 
 /**
  * Initialize a new Neusnet node.
@@ -31,7 +32,7 @@ export async function initAction(options: { domain: string; storageRoot: string 
     privateKey = keys.privateKey;
     // Save as hex for portability/readability
     await Bun.write(keyPath, Buffer.from(privateKey).toString("hex"));
-    console.log(`✅ Identity saved to ${keyPath}`);
+    success(`Identity saved to ${keyPath}`);
     console.log(`📡 Your Public Key: ${Buffer.from(keys.publicKey).toString('hex')}`);
   } else {
     const hexKey = await Bun.file(keyPath).text();
@@ -45,7 +46,7 @@ export async function initAction(options: { domain: string; storageRoot: string 
     // Create an empty manifest with no buckets initially
     const manifest = createManifest(domain, [], privateKey);
     await Bun.write(manifestPath, canonicalStringify(manifest));
-    console.log("✅ Manifest initialized.");
+    success(`Manifest initialized.`);
   } else {
     console.log("ℹ️  Existing manifest found. Skipping creation.");
   }

@@ -3,6 +3,7 @@ import { Command } from "commander";
 import { expandTilde, isConfigAvailable, loadProjectEnv } from "../core/config";
 
 import logoBody from "./assets/banner.txt";
+import { brand, fail } from "./utils/style";
 
 // 1. Load the environment context (Project .env > Global Config)
 loadProjectEnv();
@@ -10,12 +11,10 @@ loadProjectEnv();
 const program = new Command();
 
 /**
- * Returns the Neusnet ASCII logo in teal.
+ * Returns the Neusnet ASCII logo in the brand color.
  */
 function getLogo() {
-  const teal = "\x1b[38;5;30m"; // True Teal in 256-color palettes
-  const reset = "\x1b[0m";
-  return `${teal}${logoBody}${reset}\n`;
+  return `${brand(logoBody)}\n`;
 }
 
 /**
@@ -23,7 +22,7 @@ function getLogo() {
  */
 function verifyConfig() {
   if (!isConfigAvailable()) {
-    console.error(`\x1b[31m❌ Error:\x1b[0m Configuration file 'neus.conf' not found.`);
+    fail(`Configuration file 'neus.conf' not found.`);
     console.error(`The protocol requires a configuration file to identify your node and storage pool.`);
     console.error(`Run 'neus init' to set up your identity or create a 'neus.conf' file.`);
     process.exit(1);
@@ -81,10 +80,7 @@ program
     }
 
     const { orchestrateServe } = await import("./serve/orchestrator");
-    const teal = "\x1b[38;5;30m";
-    const reset = "\x1b[0m";
-
-    console.log(`${teal}🌌 Neusnet Orchestrator: Lifting runtimes...${reset}`);
+    console.log(brand(`🌌 Neusnet Orchestrator: Lifting runtimes...`));
     orchestrateServe(options);
   });
 
@@ -302,9 +298,9 @@ Example:
 
 program.parseAsync(process.argv).catch((err) => {
   if (err instanceof Error) {
-    console.error(`❌ Error: ${err.message}`);
+    fail(err.message);
   } else {
-    console.error(`❌ Unexpected Error:`, err);
+    fail(`Unexpected error: ${String(err)}`);
   }
   process.exit(1);
 });

@@ -5,6 +5,7 @@ import { parseProtocolUri } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
 import { joinProtocolPaths, normalizePath, stripBucketPrefix } from "../../core/utils/paths";
 import type { BucketIndex } from "../../types";
+import { fail, symbols } from "../utils/style";
 
 /**
  * CLI Action: Visualizes the Merkle-DAG structure as a tree.
@@ -31,7 +32,7 @@ export async function treeAction(uri: string, storageRoot: string) {
 
     // Still no match or file
     if (!manifest || manifest.domain !== domain) {
-      console.error(`❌ Manifest not found for domain: ${domain}`);
+      fail(`Manifest not found for domain: ${domain}`);
       if (!manifest && domain !== "localhost") {
         console.log(`Hint: Try mirroring the domain first: neus mirror ${domain}`);
       }
@@ -65,7 +66,7 @@ export async function treeAction(uri: string, storageRoot: string) {
         return;
       }
 
-      console.error(`❌ No resource or bucket found at path: ${virtualPath}`);
+      fail(`No resource or bucket found at path: ${virtualPath}`);
       return;
     }
 
@@ -82,7 +83,7 @@ export async function treeAction(uri: string, storageRoot: string) {
       const indexPath = getPoolPath(expectedHash!, storageRoot);
 
       if (!await Bun.file(indexPath).exists()) {
-        console.error(`❌ Index missing for ${currentDisplayPath}`);
+        fail(`Index missing for ${currentDisplayPath}`);
         return;
       }
 
@@ -90,7 +91,7 @@ export async function treeAction(uri: string, storageRoot: string) {
       const entry = index.entries.find(e => e.name === part);
 
       if (!entry) {
-        console.error(`❌ Path not found: ${virtualPath}`);
+        fail(`Path not found: ${virtualPath}`);
         return;
       }
 
@@ -109,7 +110,7 @@ export async function treeAction(uri: string, storageRoot: string) {
 
     await printBranch(currentHash, "", storageRoot);
   } catch (err) {
-    console.error(`❌ Tree error: ${(err as Error).message}`);
+    fail(`Tree error: ${(err as Error).message}`);
   }
 }
 
@@ -143,7 +144,7 @@ async function printBranch(currentHash: string, indent: string, storageRoot: str
     const marker = isLast ? "└── " : "├── ";
 
     const icon = entry.type === "directory" ? "📁" : "📄";
-    const status = " [✓]"; // Every item is verified by the parent's hash
+    const status = ` [${symbols.tick}]`; // Every item is verified by the parent's hash
 
     console.log(`${indent}${marker}${icon} ${entry.name}${status}`);
 

@@ -5,6 +5,7 @@ import { parseProtocolUri, resolveAllByPrefix, resolveProtocolPath } from "../..
 import { getPoolPath } from "../../core/storage";
 import { normalizePath } from "../../core/utils/paths";
 import type { Manifest } from "../../types";
+import { fail, warn } from "../utils/style";
 
 /**
  * Export a resource from the Neusnet node to the local filesystem.
@@ -28,7 +29,7 @@ export async function exportAction(
     const manifestPath = join(options.storageRoot, "neusnet.manifest.json");
     const file = Bun.file(manifestPath);
     if (!(await file.exists())) {
-      console.error(`❌ Local manifest not found at ${manifestPath}. Run 'neus init' or 'neus transfer' first.`);
+      fail(`Local manifest not found at ${manifestPath}. Run 'neus init' or 'neus transfer' first.`);
       process.exit(1);
     }
 
@@ -51,7 +52,7 @@ export async function exportAction(
       const poolPath = getPoolPath(cleanHash, options.storageRoot);
 
       if (!existsSync(poolPath)) {
-        console.error(`❌ Content Missing: Hash ${cleanHash} not found in local pool.`);
+        fail(`Content Missing: Hash ${cleanHash} not found in local pool.`);
         process.exit(1);
       }
 
@@ -71,7 +72,7 @@ export async function exportAction(
       const files = await resolveAllByPrefix(manifest, pathResolve, options.storageRoot);
 
       if (files.length === 0) {
-        console.error(`❌ Resolution failed: Path '${pathResolve}' not found in local manifest.`);
+        fail(`Resolution failed: Path '${pathResolve}' not found in local manifest.`);
         process.exit(1);
       }
 
@@ -91,7 +92,7 @@ export async function exportAction(
         const poolPath = getPoolPath(cleanHash, options.storageRoot);
 
         if (!existsSync(poolPath)) {
-          console.warn(`⚠️  Skipping ${item.virtualPath}: Content missing from pool.`);
+          warn(`Skipping ${item.virtualPath}: Content missing from pool.`);
           continue;
         }
 
@@ -103,7 +104,7 @@ export async function exportAction(
       console.log(`\n✨ Success! Exported ${files.length} files to ${baseDestination}`);
     }
   } catch (err) {
-    console.error("❌ Export failed:", (err as Error).message);
+    fail(`Export failed: ${(err as Error).message}`);
     process.exit(1);
   }
 

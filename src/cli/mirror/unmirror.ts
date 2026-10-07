@@ -1,6 +1,7 @@
 import { Logger } from "../../core/logger";
 import { removeMirroredData } from "../../core/mirror";
 import { removeSubscription } from "../../core/subscription";
+import { fail, success } from "../utils/style";
 
 const log = new Logger("cli:unmirror");
 
@@ -25,11 +26,13 @@ export async function unmirrorAction(
     console.log(`🗑️  Cleaning up mirrored manifest and virtual tree...`);
     await removeMirroredData(domain, storageRoot);
 
-    console.log(`\n✅ Unmirroring successful! Node no longer hosting: ${domain}`);
+    console.log("");
+    success(`Unmirroring successful! Node no longer hosting: ${domain}`);
     console.log(`💡 To reclaim physical storage space, run: 'neus gc'`);
 
   } catch (err) {
-    console.error(`\n❌ Unmirror failed:`, (err as Error).message);
+    console.error("");
+    fail(`Unmirror failed: ${(err as Error).message}`);
     process.exit(1);
   }
 }

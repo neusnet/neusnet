@@ -4,6 +4,7 @@ import { unpublishPath } from "../../core/unpublish";
 import { resolveIdentity } from "../../core/utils/id";
 import { resolvePrivateKey } from "../../core/utils/keys";
 import { normalizePath, stripBucketPrefix } from "../../core/utils/paths";
+import { brand, fail, paint, warn } from "../utils/style";
 
 /**
  * Unpublish a resource from the Neusnet node.
@@ -25,12 +26,7 @@ export async function unpublishAction(
   const privateKey = await resolvePrivateKey(resolveOptions);
   const normalizedPath = normalizePath(virtualLocation);
 
-  const teal = "\x1b[38;5;30m";
-  const reset = "\x1b[0m";
-  const dim = "\x1b[2m";
-  const red = "\x1b[31m";
-
-  console.log(`\n${red}🗑️  Unpublishing ${normalizedPath}${reset}`);
+  console.log(`\n${paint("red", `🗑️  Unpublishing ${normalizedPath}`)}`);
 
   // 1. Load Manifest
   const manifestPath = join(storageRoot, "neusnet.manifest.json");
@@ -45,7 +41,7 @@ export async function unpublishAction(
   });
 
   if (bucketIndexInManifest === -1) {
-    console.error(`❌ Path not found in any bucket: ${virtualLocation}`);
+    fail(`Path not found in any bucket: ${virtualLocation}`);
     return false;
   }
 
@@ -61,7 +57,7 @@ export async function unpublishAction(
 
   if (pathParts.length === 0) {
     // Edge Case: Unpublishing the bucket root itself.
-    console.log(`${dim}└── ${reset}${teal}📦 Removing entire bucket [${bucket.id}]${reset}`);
+    console.log(`${paint("dim", "└── ")}${brand(`📦 Removing entire bucket [${bucket.id}]`)}`);
 
     // Recursive walk of the entire bucket
     const { collectOrphanCandidates } = await import("../../core/gc");
@@ -73,10 +69,10 @@ export async function unpublishAction(
         onProgress: (event) => {
           const marker = event.isLast ? "└── " : "├── ";
           const icon = event.type === "directory" ? "📁" : "📄";
-          const status = ` ${red}[pruned]${reset}`;
-          const color = event.type === "directory" ? teal : "";
+          const status = ` ${paint("red", "[pruned]")}`;
           const name = event.type === "directory" ? `${event.name}/` : event.name;
-          console.log(`${dim}${event.indent}${marker}${reset}${color}${icon} ${name}${reset}${status}`);
+          const label = event.type === "directory" ? brand(`${icon} ${name}`) : `${icon} ${name}`;
+          console.log(`${paint("dim", `${event.indent}${marker}`)}${label}${status}`);
         }
       }
     );
@@ -98,17 +94,18 @@ export async function unpublishAction(
         onProgress: (event) => {
           const marker = event.isLast ? "└── " : "├── ";
           const icon = event.type === "directory" ? "📁" : "📄";
-          const status = ` ${red}[pruned]${reset}`;
-          const color = event.type === "directory" ? teal : "";
+          const status = ` ${paint("red", "[pruned]")}`;
           const name = event.type === "directory" ? `${event.name}/` : event.name;
+          const label = event.type === "directory" ? brand(`${icon} ${name}`) : `${icon} ${name}`;
 
-          console.log(`${dim}${event.indent}${marker}${reset}${color}${icon} ${name}${reset}${status}`);
+          console.log(`${paint("dim", `${event.indent}${marker}`)}${label}${status}`);
         }
       }
     );
 
     if (!result.modified) {
-      console.warn(`\n⚠️  Resource not found: ${virtualLocation}`);
+      console.warn("");
+      warn(`Resource not found: ${virtualLocation}`);
       return false;
     }
 
