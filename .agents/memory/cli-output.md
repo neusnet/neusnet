@@ -23,7 +23,7 @@ All CLI colors and status symbols go through `src/cli/utils/style.ts`. Don't wri
   stream it's given, and `paint` checks **stdout**. A styled message printed to stderr must be
   checked against stderr (as `warn` / `fail` do), or `neus x 2>err.log` writes escapes into
   the file whenever stdout is a TTY.
-- `core/logger.ts` also appends to `logs/*.log`, so messages passed to `Logger` stay unstyled.
+- `core/logger.ts` also appends to `~/neus/logs/*.log`, so messages passed to `Logger` stay unstyled.
 
 **Known exception:** cursor control (`\r\x1b[K`) in the progress renderers
 (`src/cli/utils/cli.ts`) and in `publish`/`transfer`/`mirror` line redraws. That is
