@@ -17,7 +17,6 @@ Back to the [index](MEMORY.md).
 - `22123` — daemon / P2P node. Env `NEUS_PORT`.
 - `23221` — gateway (web explorer + HTTP API). Env `NEUS_GATEWAY_PORT`.
 - Peer URLs default to `http://<peer>:22123` when no port given (`src/cli/mirror/mirror.ts`).
-- Gateway announced over mDNS as `http://<service>.local:<NEUS_GATEWAY_PORT || 23221>` (`src/core/network.ts`).
 
 **Paths**
 - **Storage root**: `~/neus/` — contains `pool/`, `mirror/`, `virtual/`, `tmp/`, `SUBSCRIPTIONS`. Override via `NEUS_STORAGE` env or `neus.conf` (tilde is expanded). CLI `-s/--storage` flag defaults to `process.env.NEUS_STORAGE || "~/neus"`.

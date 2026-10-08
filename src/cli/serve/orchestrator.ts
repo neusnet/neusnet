@@ -9,10 +9,8 @@ export function orchestrateServe(options: {
   storage: string;
   host: string;
   port: string;
-  withDiscovery: boolean;
 }) {
   const nodeArgs = [process.argv[1], "node", "--storage", options.storage, "--host", options.host] as string[];
-  if (options.withDiscovery) nodeArgs.push("--with-discovery");
 
   const gatewayArgs = [
     process.argv[1],

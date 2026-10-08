@@ -64,7 +64,6 @@ program
   .option("-p, --port <port>", "Gateway port", process.env.NEUS_GATEWAY_PORT || "23221")
   .option("-H, --host <host>", "Host to bind to", process.env.NEUS_HOST || "127.0.0.1")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
-  .option("--with-discovery", "Enable LAN discovery via mDNS", false)
   .option("--single-process", "Run everything in a single JS thread (low memory)", false)
   .action(async (options) => {
     verifyConfig();
@@ -75,7 +74,7 @@ program
       const { startDaemon } = await import("../server/daemon");
       const port = parseInt(options.port);
       await initializeStorage(storageRoot);
-      await startDaemon(port, storageRoot, options.withDiscovery, options.host, "both");
+      await startDaemon(port, storageRoot, options.host, "both");
       return;
     }
 
@@ -90,7 +89,6 @@ program
   .option("-p, --port <port>", "Port to listen on", process.env.NEUS_GATEWAY_PORT || "23221")
   .option("-H, --host <host>", "Host to bind to", process.env.NEUS_HOST || "127.0.0.1")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
-  .option("--with-discovery", "Enable LAN discovery via mDNS", false)
   .action(async (options) => {
     verifyConfig();
     const { spawn } = await import("child_process");
@@ -98,7 +96,6 @@ program
 
     // Spawn the same CLI but with 'serve' command and --hot flag for bun
     const args = ["--hot", process.argv[1], "serve", "--port", options.port, "--host", options.host, "--storage", options.storage];
-    if (options.withDiscovery) args.push("--with-discovery");
 
     const child = spawn("bun", args, {
       stdio: "inherit",
@@ -126,7 +123,7 @@ program
 
     try {
       await initializeStorage(storageRoot);
-      await startDaemon(port, storageRoot, false, options.host, "gateway");
+      await startDaemon(port, storageRoot, options.host, "gateway");
     }
     catch (err) {
       console.error("Failed to start gateway:", err);
@@ -140,7 +137,6 @@ program
   .option("-p, --port <port>", "P2P Port", process.env.NEUS_PORT || "22123")
   .option("-H, --host <host>", "Host to bind to", process.env.NEUS_HOST || "127.0.0.1")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
-  .option("--with-discovery", "Enable LAN discovery via mDNS", false)
   .action(async (options) => {
     verifyConfig();
     const { initializeStorage } = await import("../core/storage");
@@ -150,7 +146,7 @@ program
     process.env.NEUS_PORT = options.port; // Override env for startDaemon
 
     await initializeStorage(storageRoot);
-    await startDaemon(0, storageRoot, options.withDiscovery, options.host, "node");
+    await startDaemon(0, storageRoot, options.host, "node");
   });
 
 program

@@ -34,4 +34,4 @@ Runtime is **Bun** (not Node). No build step needed to run — execute TS direct
 - Contribution policy (issue-first, AI disclosure) lives in `CONTRIBUTING.md`; PR template in `.github/pull_request_template.md`.
 - CI (`.github/workflows/ci.yml`) runs `bun run check` + `bun test` on PRs and pushes to `main`.
 
-Key deps: `@noble/ed25519`, `commander`, `flatbuffers`, `bonjour-service` (mDNS). See [[architecture-overview]]. TS Language Server caveat in [[tsconfig-docker-gotcha]].
+Key deps: `@noble/ed25519`, `commander`, `flatbuffers`. See [[architecture-overview]]. TS Language Server caveat in [[tsconfig-docker-gotcha]].
