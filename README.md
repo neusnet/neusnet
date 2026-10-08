@@ -4,9 +4,9 @@
 
   <h1>Neusnet</h1>
 
-  <i>"The world is hers, but she can share it with you."</i><br>
+<i>"The world is hers, but she can share it with you."</i><br>
 
-  <strong>The Domain-Anchored Content Distribution Protocol</strong><br><br>
+<strong>The Domain-Anchored Content Distribution Protocol</strong><br><br>
 
   <img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License">
   <img src="https://img.shields.io/badge/Status-In_Development-orange.svg" alt="Status">
@@ -16,7 +16,7 @@
 
 ---
 
-*Officially pronounced "neus" (like "news") — because information is meant to be shared, not gatekept.*
+_Officially pronounced "neus" (like "news") — because information is meant to be shared._
 
 ---
 
@@ -25,6 +25,7 @@
 Neusnet is a **domain-anchored, federated content distribution protocol** that enables a domain name to function as a distributed filesystem.
 
 It combines the **trust of DNS**, the **resilience of federation**, and the **simplicity of HTTP** into a protocol where:
+
 - Domain ownership serves as identity (`neus://domain.com`)
 - Popular content achieves priority distribution (Edge-to-Edge Federation)
 - Cooperative Mirroring: LAN nodes mirror from Public Edges for local speed
@@ -51,16 +52,19 @@ The protocol scheme `neus://` is short, meaningful, and operates universally acr
 ## The Problem
 
 **For Content Creators:**
+
 - Hosting costs scale with popularity (success creates financial burden)
 - Platforms exercise control to remove content or ban accounts
 - Creators lack a sovereign distribution channel
 
 **For Content Consumers:**
+
 - Content disappears when servers go offline
 - Popular downloads are slow (everyone hits the same server)
 - No offline access without manual work
 
 **For Communities:**
+
 - Archiving requires expensive infrastructure
 - Preservation depends on a few dedicated people
 - Centralized platforms die and take content with them
@@ -156,6 +160,7 @@ _neusnet.example.com. IN TXT "v=neus1; k=HEX_PUBLIC_KEY"
 ### 2. Content Addressing
 
 Files are stored by their SHA-256 hash, ensuring:
+
 - Immutability (can't be changed without detection)
 - Deduplication (same file = same hash)
 - Integrity (corruption is immediately visible)
@@ -163,11 +168,13 @@ Files are stored by their SHA-256 hash, ensuring:
 ### 3. Signed Manifests
 
 Domain owners publish a signed manifest on the daemon port:
+
 ```
 http://example.com:22123/.well-known/neusnet.manifest.json
 ```
 
 Clients verify:
+
 - DNS public key matches manifest signature
 - Manifest signature is valid (Ed25519)
 - HTTPS certificate matches domain (when reachable via HTTPS)
@@ -175,6 +182,7 @@ Clients verify:
 ### 4. Federated Fetching
 
 When mirroring content:
+
 - The local node downloads the manifest and sharded bucket indexes.
 - All file data is requested via stateless HTTP GET requests.
 - Port-forwarding is only required for Edge Servers acting as mirror sources.
@@ -190,7 +198,9 @@ Choose how to interact with each bucket:
 ### 6. Infrastructure & Global Standards
 
 #### The "De Facto" Protocol Port: 22123
+
 The choice of `22123` is a deliberate act of **Independent Infrastructure Design**:
+
 - **Non-Colliding**: Outside the standard ranges for databases, web servers, and development tools.
 - **Institutional Signal**: Located in the IANA Registered Port range, signaling a dedicated network service.
 - **Independent Strategy**: Establishing port `22123` to provide a clear signal for institutional firewalls.
@@ -223,18 +233,23 @@ The protocol separates **Global Settings** (identity, private keys) from **Local
 ## Use Cases
 
 ### 🎓 Academic Research
+
 Universities publish datasets. Other institutions mirror them to provide local high-speed access for researchers. Knowledge flows freely without cloud egress bills.
 
 ### 🧪 Independent Researchers
+
 Researchers release datasets at `uni.edu/archive/`. Fans and relays mirror the content. The institution's home server handles thousands of requests with near-zero overhead.
 
 ### 📚 Digital Archives
+
 Community archives publish collections. Volunteers mirror what they care about. Content survives even if the original archive faces pressure or technical failure.
 
 ### 💾 Open Source Software
+
 Developers publish releases directly. Contributors mirror binaries to edge nodes. Downloads get faster as projects become popular, with no reliance on centralized CDNs.
 
 ### 🗂️ Personal Publishing
+
 Any domain owner can publish content. No paywalls or algorithms are required. Distribution follows the domain's own rules and sovereign identity.
 
 ---
@@ -244,6 +259,7 @@ Any domain owner can publish content. No paywalls or algorithms are required. Di
 **Current Phase:** Edge Federation (v1.0.0-alpha-vfs)
 
 **Working:**
+
 - ✅ Content-addressed pool storage with 3-level sharding
 - ✅ Manifest generation with deterministic signing
 - ✅ DNS-anchored identity verification
@@ -251,11 +267,13 @@ Any domain owner can publish content. No paywalls or algorithms are required. Di
 - ✅ Zero-copy VFS Bridge (Symlink-based)
 
 **In Progress:**
+
 - 🚧 Background sync & automated polling
 - 🚧 Garbage Collection (GC) for orphaned blobs
 - 🚧 Selective syncing by bucket/folder
 
 **Planned:**
+
 - 📋 Web Dashboard/Explorer
 - 📋 On-the-fly lazy hydration for VFS
 - 📋 HTTP Range Request support
@@ -301,12 +319,15 @@ Any domain owner can publish content. No paywalls or algorithms are required. Di
 Neusnet enables direct content distribution without intermediaries, but requires the assumption of responsibilities inherent in a Federated system.
 
 ### ⚠️ The "Harvest Now, Decrypt Later" Reality
+
 When publishing **Encrypted Buckets**, note:
+
 - **Ciphertext is Permanent**: Once a mirror node acquires encrypted blobs, they are retained indefinitely.
 - **Quantum Threat**: Data that is uncrackable today might become vulnerable to future compute capabilities.
 
 ### 🛡️ Local-First Best Practices
-- **Public by Default**: Use Neusnet primarily for content that *should* be preserved by the world.
+
+- **Public by Default**: Use Neusnet primarily for content that _should_ be preserved by the world.
 - **Data Governance**: Independence requires active stewardship of data and associated risks.
 
 ---
@@ -314,12 +335,15 @@ When publishing **Encrypted Buckets**, note:
 ## FAQ
 
 ### Q: Do I need to port forward?
+
 **A:** Not to pull content. End-users (Subscribers) utilize outbound HTTP. Open ports are only required when hosting an **Edge Server** for others to mirror from.
 
 ### Q: How is this different from Syncthing?
+
 **A:** Syncthing is for personal sync between private devices. Neusnet is for **public distribution** to an unlimited federation of subscribers.
 
 ### Q: Why use HTTP Port 22123?
+
 **A:** HTTP is utilized as a universal transport layer. A dedicated port (22123 by default, configurable via `NEUS_PORT`) ensures no conflict with standard website services while providing a clear signal for institutional firewalls.
 
 ---
@@ -343,6 +367,7 @@ Apache License 2.0 - See [LICENSE](./LICENSE) and [NOTICE](./NOTICE) for details
 ## Acknowledgments
 
 Inspired by:
+
 - **DNS** - 40 years of federated identity.
 - **Usenet** - The original distributed newsgroups.
 - **HTTP** - The universal transport that powers Neusnet.
@@ -355,18 +380,23 @@ Inspired by:
 The Neusnet logo is not merely decorative; it is a visual representation of the protocol's architecture and the ethos of a modern, federated internet.
 
 ### The Hero Pose: Triumph over the Dangers of the Sea
+
 The Captain’s triumphant stance represents the protocol's ability to successfully navigate the "dangerous seas" of the modern web — characterized by link rot, centralized gatekeeping, and data volatility. It signifies the safe traversal of precious cargo (archived data) through a "dangerous" network.
 
 ### A New Era of Leadership: The Woman of Neusnet
-Choosing a woman as the figurehead represents a departure from the old guard of the internet. She symbolizes a new era of leadership and a new protocol designed for a decentralized, inclusive, and modern internet landscape. This aligns with the project's guiding slogan: *"The world is hers, but she can share it with you."*
+
+Choosing a woman as the figurehead represents a departure from the old guard of the internet. She symbolizes a new era of leadership and a new protocol designed for a decentralized, inclusive, and modern internet landscape. This aligns with the project's guiding slogan: _"The world is hers, but she can share it with you."_
 
 ### The Royal Navy Captain: A Symbol of Authority
+
 The choice of a Royal Navy Captain is a deliberate nod to authority and trust. In the Neusnet protocol, this represents the trusted domains that serve as the anchor for identity and content distribution. It reflects a disciplined, orderly approach to data stewardship.
 
 ### The Ship: Neusnet as the Vessel
+
 The ship represents Neusnet itself—the technological vessel that carries information across the federation. It is the infrastructure designed to ensure that data remains afloat and accessible, regardless of the turbulent conditions of individual server nodes.
 
 ### The Woman: The Spirit and Philosophy
+
 The figure is the living spirit of the protocol. She embodies the philosophy that information is a resource meant to be shared. Her presence ensures that the technical layers of the protocol (the "Ship") remain dedicated to the human goal of free and resilient information exchange.
 
 ---
