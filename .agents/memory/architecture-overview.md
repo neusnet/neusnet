@@ -15,7 +15,7 @@ Neusnet is a **domain-anchored, federated content-distribution protocol**: decen
 
 Three layers:
 - **`src/core/`** — protocol primitives: CAS storage, Merkle-DAG manifests, Ed25519 keys, hashing, mirroring, VFS, GC, config loading. See [[cas-storage]], [[manifest-signing]], [[mirror-vfs]].
-- **`src/server/`** — network layer: `daemon` (P2P node, port 22123, mDNS discovery, block transfer) and `gateway` (web explorer + HTTP API, port 23221). See [[ports-paths]].
+- **`src/server/`** — network layer: `daemon` (P2P node, port 22123, block transfer) and `gateway` (web explorer + HTTP API, port 23221). See [[ports-paths]].
 - **`src/cli/`** — commander.js entry (`src/cli/index.ts`) with subcommands: `init`, `id`, `serve`, `dev`, `gateway`, `node`, `publish`, `unpublish`, `resolve`, `transfer`, `export`, `vfs`, `tree`, `mirror`, `unmirror`, `gc`. Handlers are lazy-imported from `src/cli/<dir>/`; related commands share a dir (`id` in `init/`, `unmirror` in `mirror/`, `serve`/`dev`/`gateway`/`node` via `serve/orchestrator`). See [[dev-workflow]].
 
 Also: `src/types/` (shared protocol types).

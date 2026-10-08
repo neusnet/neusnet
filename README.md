@@ -249,7 +249,6 @@ Any domain owner can publish content. No paywalls or algorithms are required. Di
 - ✅ DNS-anchored identity verification
 - ✅ Remote resource transfer & `mirror` sync
 - ✅ Zero-copy VFS Bridge (Symlink-based)
-- ✅ LAN Discovery (mDNS)
 
 **In Progress:**
 - 🚧 Background sync & automated polling

@@ -23,10 +23,8 @@
   },
   "dependencies": {
     "@noble/ed25519": "^3.0.0",
-    "bonjour-service": "^1.3.0",
     "commander": "^14.0.3",
     "figures": "^6.1.0",
-    "flatbuffers": "^25.9.23",
-    "network-address": "^1.1.2"
+    "flatbuffers": "^25.9.23"
   }
 }

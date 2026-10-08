@@ -118,7 +118,6 @@ export async function startGateway(
  *
  * @param port Gateway/Primary port
  * @param storageRoot
- * @param withDiscovery
  * @param hostname
  * @param mode The mode to run in: 'both', 'node', or 'gateway'
  * @returns
@@ -126,7 +125,6 @@ export async function startGateway(
 export async function startDaemon(
   port: number,
   storageRoot: string,
-  withDiscovery: boolean = false,
   hostname: string = process.env.NEUS_HOST || "127.0.0.1",
   mode: "both" | "node" | "gateway" = "both"
 ): Promise<void> {
@@ -221,16 +219,10 @@ export async function startDaemon(
     log.info(`🌐 Web Gateway active on port ${port}`);
   }
 
-  // 5. LAN Discovery (mDNS)
-  if ((mode === "both" || mode === "node") && withDiscovery && context.domain) {
-    const { advertiseNode } = await import("../core/network");
-    advertiseNode(context.domain, nodePort);
-  }
-
   log.info(`🌌 Neusnet Lifecycle [Mode: ${mode.toUpperCase()}] started.`);
   log.info(`📂 Storage root: ${storageRoot}`);
 
-  // 6. IPC Heartbeat
+  // 5. IPC Heartbeat
   if (process.send) {
     process.send({ type: "ready" });
 
