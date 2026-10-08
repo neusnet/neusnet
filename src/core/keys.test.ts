@@ -1,5 +1,6 @@
-import { describe, expect, test } from "bun:test";
-import { generateKeyPair, signMessage, verifySignature } from "./keys";
+import { describe, expect, spyOn, test } from "bun:test";
+import * as dnsPromises from "dns/promises";
+import { generateKeyPair, parsePublicKeyHex, resolveDomainKey, signMessage, verifySignature } from "./keys";
 import { canonicalStringify } from "./manifest";
 
 describe("Identity & Cryptography", () => {
@@ -56,5 +57,31 @@ describe("Identity & Cryptography", () => {
     // 4. Try to verify A's signature with B's public key
     const isValid = verifySignature(signature, new TextEncoder().encode(content), keysB.publicKey);
     expect(isValid).toBe(false);
+  });
+
+  test("parsePublicKeyHex accepts only 32-byte hex keys", () => {
+    const hex = "ab".repeat(32);
+    expect(parsePublicKeyHex(hex).length).toBe(32);
+    expect(() => parsePublicKeyHex(hex.slice(2))).toThrow("Malformed");
+    expect(() => parsePublicKeyHex(hex + " junk")).toThrow("Malformed");
+    expect(() => parsePublicKeyHex("zz".repeat(32))).toThrow("Malformed");
+  });
+
+  test("resolveDomainKey reads the _neusnet TXT record", async () => {
+    const hex = "cd".repeat(32);
+    const records: Record<string, string[][]> = {
+      // Chunked record: must be joined before matching
+      "_neusnet.chunked.com": [["unrelated"], ["v=neus1; k=", hex]],
+      "_neusnet.short.com": [["v=neus1; k=abcd"]],
+      "_neusnet.none.com": [["v=spf1 -all"]],
+    };
+    const spy = spyOn(dnsPromises, "resolveTxt").mockImplementation(async (name: string) => records[name] ?? []);
+    try {
+      expect(Buffer.from(await resolveDomainKey("chunked.com")).toString("hex")).toBe(hex);
+      await expect(resolveDomainKey("short.com")).rejects.toThrow("Malformed");
+      await expect(resolveDomainKey("none.com")).rejects.toThrow("No identity record");
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

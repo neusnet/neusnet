@@ -1,4 +1,4 @@
-import { resolveTxt } from "dns/promises";
+import { parsePublicKeyHex, resolveDomainKey } from "../../core/keys";
 import { fetchAndVerifyManifest, saveMirroredManifest, syncBucket } from "../../core/mirror";
 import { updateSubscription } from "../../core/subscription";
 import { normalizePath, stripBucketPrefix } from "../../core/utils/paths";
@@ -26,23 +26,17 @@ export async function mirrorAction(
 
   if (options.skipVerify) {
     warn(`WARNING: Skipping signature verification. Identity for ${domain} is UNVERIFIED.`);
-  } else if (options.key) {
-    console.log(`🛡️  Using manually provided identity key.`);
-    publicKey = new Uint8Array(Buffer.from(options.key, 'hex'));
   } else {
-    // DNS-based resolution: Intended for scenarios beyond local simulation.
-    console.log(`🔍 Resolving identity via DNS...`);
     try {
-      const records = await resolveTxt(`_neusnet.${domain}`);
-      const keyRecord = records.flat().find(r => r.startsWith("v=neus1; k="));
-      if (!keyRecord) throw new Error("No identity record found.");
-
-      const keyHex = keyRecord.split("k=")[1];
-      if (!keyHex) throw new Error("Invalid identity record format.");
-
-      publicKey = Buffer.from(keyHex, 'hex');
+      if (options.key) {
+        console.log(`🛡️  Using manually provided identity key.`);
+        publicKey = parsePublicKeyHex(options.key);
+      } else {
+        console.log(`🔍 Resolving identity via DNS...`);
+        publicKey = await resolveDomainKey(domain);
+      }
     } catch (err) {
-      fail(`Could not resolve identity for ${domain}. Use --key <hex> for local testing or --skip-verify to bypass.`);
+      fail(`Could not resolve identity for ${domain}: ${(err as Error).message} Use --key <hex> for local testing or --skip-verify to bypass.`);
       process.exit(1);
     }
   }

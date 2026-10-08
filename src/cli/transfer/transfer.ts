@@ -1,14 +1,11 @@
-import { resolveTxt } from "dns/promises";
 import { existsSync } from "fs";
 import { mkdir } from "fs/promises";
 import { dirname, join, relative } from "path";
-import { MANIFEST_PATH } from "../../core/constants";
-import { verifySignature } from "../../core/keys";
-import { canonicalStringify } from "../../core/manifest";
+import { parsePublicKeyHex, resolveDomainKey } from "../../core/keys";
 import { parseProtocolUri } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
 import { normalizePath } from "../../core/utils/paths";
-import { downloadBlob } from "../../core/mirror";
+import { downloadBlob, fetchAndVerifyManifest } from "../../core/mirror";
 import { copyFileWithProgress } from "../../core/utils/files";
 import { sanitizeHash } from "../../core/hash";
 import { renderProgressBar, renderSessionProgress } from "../utils/cli";
@@ -41,39 +38,28 @@ export async function transferAction(
   console.log(`📡 Transferring ${uri} -> ${baseDestination} ...`);
 
   // 1. Resolve Public Key (DNS or Manual Key)
-  let publicKeyHex: string | undefined = options.key;
-  let publicKey: Uint8Array = new Uint8Array(32); // Default dummy
+  let publicKey: Uint8Array | undefined;
 
   if (options.skipVerify) {
     console.log(`⏩ Skipping identity resolution (--skip-verify set)`);
-  } else if (publicKeyHex) {
-    console.log(`🛡️  Using manually provided identity key.`);
-    publicKey = new Uint8Array(Buffer.from(publicKeyHex, 'hex'));
   } else {
-    console.log(`🔍 Resolving identity for ${domain} via DNS...`);
     try {
-      const records = await resolveTxt(`_neusnet.${domain}`);
-      const flatRecords = records.flat();
-      const keyRecord = flatRecords.find(r => r.startsWith("v=neus1; k="));
-
-      if (!keyRecord) {
-        throw new Error(`No Neusnet identity record found for ${domain}.`);
+      if (options.key) {
+        console.log(`🛡️  Using manually provided identity key.`);
+        publicKey = parsePublicKeyHex(options.key);
+      } else {
+        console.log(`🔍 Resolving identity for ${domain} via DNS...`);
+        publicKey = await resolveDomainKey(domain);
       }
-      const parts = keyRecord.split("k=");
-      if (parts.length < 2) {
-        throw new Error(`Invalid Neusnet identity record format for ${domain}.`);
-      }
-      publicKeyHex = parts[1]!;
-      publicKey = Buffer.from(publicKeyHex, 'hex');
     } catch (err) {
-      fail(`DNS Resolution failed: ${(err as Error).message}`);
+      fail(`Identity resolution failed: ${(err as Error).message}`);
       console.log(`💡 Tip: You can bypass DNS by providing the public key manually with --key <hex>`);
       console.log(`    Or skip verification entirely with --skip-verify`);
       process.exit(1);
     }
   }
 
-  // 2. Fetch Remote Manifest
+  // 2. Fetch & Verify Remote Manifest
   let baseUrl = targetHost;
   if (!baseUrl.includes("://")) {
     baseUrl = `http://${baseUrl}`;
@@ -85,29 +71,18 @@ export async function transferAction(
     urlObj.port = protocolPort.toString();
   }
 
-  const manifestUrl = new URL(MANIFEST_PATH, urlObj.href).href;
   let manifest: Manifest;
   try {
-    const response = await fetch(manifestUrl);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    manifest = (await response.json()) as Manifest;
+    manifest = await fetchAndVerifyManifest(domain, urlObj.origin, publicKey, { skipVerify: options.skipVerify });
   } catch (err) {
-    fail(`Failed to fetch manifest [${manifestUrl}]: ${(err as Error).message}`);
+    fail(`Manifest rejected: ${(err as Error).message}`);
     if (process.env.NODE_ENV === 'test') throw err;
     process.exit(1);
   }
 
-  // 3. Verify Manifest Signature
-  const contentBytes = canonicalStringify(manifest.content);
-  const signatureBytes = Buffer.from(manifest.signature, 'hex');
-
   if (options.skipVerify) {
     warn(`WARNING: Skipping manifest signature verification (--skip-verify set)`);
   } else {
-    if (!verifySignature(signatureBytes, contentBytes, publicKey)) {
-      fail(`Manifest signature verification failed!`);
-      process.exit(1);
-    }
     success(`Manifest signature verified.`);
   }
 

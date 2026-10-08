@@ -35,6 +35,12 @@ export async function fetchAndVerifyManifest(
 
   const manifest = (await response.json()) as Manifest;
 
+  // `domain` sits outside the signed `content` block, so pin it to the requested
+  // domain. Enforced even with skipVerify: callers build storage paths from it.
+  if (manifest.domain !== domain) {
+    throw new Error(`Domain mismatch: requested ${domain}, manifest claims ${manifest.domain}`);
+  }
+
   if (options.skipVerify) {
     return manifest;
   }

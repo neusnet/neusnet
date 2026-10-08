@@ -156,6 +156,10 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
       errorCaught = true;
     }
     expect(errorCaught).toBe(true);
+
+    // 3. Domain mismatch (unsigned field): rejected even when verification is skipped
+    await expect(fetchAndVerifyManifest("other.com", "http://test", keyPair.publicKey)).rejects.toThrow("Domain mismatch");
+    await expect(fetchAndVerifyManifest("other.com", "http://test", undefined, { skipVerify: true })).rejects.toThrow("Domain mismatch");
   });
 
   test("saveMirroredManifest and removeMirroredData", async () => {
