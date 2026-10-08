@@ -20,5 +20,5 @@ The P2P wire protocol is stateless HTTP/1.1 (`src/server/protocol.ts`, `handlePr
 
 Anything else returns `null` (falls through to the gateway/404).
 
-**Escape hatch, use with care**: `mirror` and `transfer` accept `--skip-verify`, which bypasses manifest signature verification and prints a loud `⚠️ WARNING` (`mirror` says the identity is UNVERIFIED; `transfer` also skips DNS identity resolution). Code: `src/cli/mirror/mirror.ts`, `src/cli/transfer/transfer.ts`. Default is verify-on; only skip for trusted/testing peers.
+**Escape hatch, use with care**: `mirror` and `transfer` accept `--skip-verify`, which bypasses manifest signature verification and prints a loud `⚠️ WARNING` and skips DNS identity resolution (`mirror` says the identity is UNVERIFIED). The manifest `domain` check still applies. Both commands fetch through `fetchAndVerifyManifest` — see [[manifest-signing]]. Code: `src/cli/mirror/mirror.ts`, `src/cli/transfer/transfer.ts`. Default is verify-on; only skip for trusted/testing peers.
 
