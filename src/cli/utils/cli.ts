@@ -2,9 +2,10 @@ import type { DownloadProgress, SessionStatus } from "../../types";
 
 /**
  * Renders an APT-style progress bar to the terminal.
- * 
+ *
  * @param p The current download progress.
  * @param sessionStartTime The timestamp when the session started (for speed calc).
+ * @param sessionBytesDone
  * @param options Styling options.
  */
 export function renderProgressBar(

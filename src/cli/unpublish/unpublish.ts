@@ -12,6 +12,7 @@ import { brand, fail, paint, warn } from "../utils/style";
  *
  * @param virtualLocation - The virtual path of the resource to remove (e.g. docs/readme.md).
  * @param storageRoot - The root directory of the Neusnet storage.
+ * @param options
  */
 export async function unpublishAction(
   virtualLocation: string,

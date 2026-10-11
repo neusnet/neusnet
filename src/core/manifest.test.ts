@@ -5,7 +5,7 @@ import { canonicalStringify, createBucketIndex, createBucketPointer, createManif
 
 describe("Manifest System", () => {
   test("should create a verifiable signed manifest", () => {
-    // 1. Setup the Identity
+    // 1. Set up the Identity
     const keys = generateKeyPair();
     const domain = "neusnet.org";
 
