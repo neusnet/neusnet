@@ -8,7 +8,8 @@ import { updateMerkleDag } from "./merkle";
  * Core Logic: Publishes a local folder to a Neusnet bucket.
  * Handles Merkle-DAG assembly, deep-merging, and manifest signing.
  *
- * @param folderPath - The local path to the folder to publish.
+ * @param objectPath
+ * @param objectType
  * @param options - The options for publishing.
  * @returns The result of the publish operation.
  */

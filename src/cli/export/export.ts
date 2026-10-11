@@ -10,7 +10,7 @@ import { fail, warn } from "../utils/style";
 /**
  * Export a resource from the Neusnet node to the local filesystem.
  *
- * @param uri - The URI of the resource to export (e.g., neus://example.domain/photos/cat.jpg).
+ * @param virtualPath
  * @param options - The options for exporting the resource.
  * @param options.destination - The destination path for the exported resource.
  * @param options.storageRoot - The root directory of the Neusnet storage.

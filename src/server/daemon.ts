@@ -25,6 +25,7 @@ function sanitizeHash(hash: string): string {
  * @param port
  * @param context
  * @param storageRoot
+ * @param hostname
  * @returns
  */
 export async function startNode(
