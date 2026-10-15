@@ -34,6 +34,10 @@ uv tool install graphifyy  # or: pip install graphifyy
 graphify update .          # after code changes: refresh graph.json (AST-only, no LLM cost)
 ```
 
+Doc and image changes need an LLM pass. Run `/graphify . --update` inside Claude Code (requires
+the graphify skill; costs tokens), then commit `graphify-out/graph.json` and `GRAPH_REPORT.md`.
+Nothing enforces freshness, so a slightly stale graph is expected.
+
 ## Pull requests
 
 - **One concern per PR.** No drive-by refactors, reformatting or renames outside the scope.

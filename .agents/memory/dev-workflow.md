@@ -25,7 +25,8 @@ Runtime is **Bun** (not Node). No build step needed to run — execute TS direct
 - `bun build ./src/cli/index.ts --compile --minify --sourcemap --target=bun-linux-x64 --outfile dist/neus` — standalone binary
 - `flatc --ts -o src/core/flatbuffers/ src/core/flatbuffers/schema/idx.fbs` — **regenerate FlatBuffers after any schema change** (`bun run gen:proto`). Generated code in `src/core/flatbuffers/neusnet/`; don't hand-edit it.
 - `uv tool install graphifyy` (or `pip install graphifyy`) — optional one-time install of the `graphify` CLI. The graphify rules in `AGENTS.md` use it when present; agents without it search the code normally. No hooks depend on it.
-- `graphify update .` — refresh `graphify-out/graph.json` after code changes (AST-only, no LLM cost). Versioned: `graph.json`, `GRAPH_REPORT.md`, `manifest.json`; the rest of `graphify-out/` is gitignored. Doc changes need a full `/graphify --update` (LLM pass).
+- `graphify update .` — refresh `graphify-out/graph.json` after code changes (AST-only, no LLM cost). Versioned: `graph.json`, `GRAPH_REPORT.md`; the rest of `graphify-out/` is gitignored (`manifest.json` holds per-file mtimes, so it would churn on every rebuild).
+- `/graphify . --update` — inside Claude Code (needs the graphify skill): re-extracts changed docs/images with an LLM pass (costs tokens) plus code. No CI check guards drift — refresh occasionally (e.g. before a release) and commit `graph.json` + `GRAPH_REPORT.md`. On a fresh clone there's no local manifest/cache, so the first run re-extracts everything.
 - **Before commit**: `bun test` and `bunx tsc --noEmit --downlevelIteration` both green. After a `.fbs` edit, run `gen:proto` first — the typecheck fails on stale generated code.
 
 **Conventions**
