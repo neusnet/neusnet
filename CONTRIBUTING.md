@@ -25,6 +25,19 @@ bun run gen:proto # after editing src/core/flatbuffers/schema/idx.fbs
 
 Both `bun test` and `bun run check` must pass. CI runs them on every PR.
 
+The repo versions a [graphify](https://github.com/safishamsi/graphify) knowledge graph in
+`graphify-out/` that coding agents query before searching the code. It's optional — nothing
+in the build, tests or CI needs it. To use it, install the CLI once:
+
+```bash
+uv tool install graphifyy  # or: pip install graphifyy
+graphify update .          # after code changes: refresh graph.json (AST-only, no LLM cost)
+```
+
+Doc and image changes need an LLM pass. Run `/graphify . --update` inside Claude Code (requires
+the graphify skill; costs tokens), then commit `graphify-out/graph.json` and `GRAPH_REPORT.md`.
+Nothing enforces freshness, so a slightly stale graph is expected.
+
 ## Pull requests
 
 - **One concern per PR.** No drive-by refactors, reformatting or renames outside the scope.
