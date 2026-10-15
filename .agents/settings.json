@@ -17,29 +17,5 @@
   "attribution": {
     "commit": "",
     "pr": ""
-  },
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash|Grep",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "C:/Users/rosa/.local/bin/graphify.EXE hook-guard search",
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "Read|Glob",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "C:/Users/rosa/.local/bin/graphify.EXE hook-guard read",
-            "timeout": 10
-          }
-        ]
-      }
-    ]
   }
 }
