@@ -46,6 +46,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 docker/volumes
 
 # Maintainer-local agent instructions
+AGENTS.local.md
 CLAUDE.local.md
 
 # Test scratch storage
