@@ -21,6 +21,7 @@ Back to the [index](MEMORY.md).
 **Paths**
 - **Storage root**: `~/neus/` — contains `pool/`, `mirror/`, `virtual/`, `tmp/`, `SUBSCRIPTIONS`. Override via `NEUS_STORAGE` env or `neus.conf` (tilde is expanded). CLI `-s/--storage` flag defaults to `process.env.NEUS_STORAGE || "~/neus"`.
 - **Logs**: `~/neus/logs/` (`<level>.log`, written by `src/core/logger.ts`). Override via `NEUS_LOG_PATH`; never relative to cwd, so running `neus` from a read-only dir (e.g. `C:\Windows\System32`) still logs. Docker sets `NEUS_LOG_PATH=/app/logs` to match the compose volume.
+- **Metrics CSV**: unset by default; `NEUS_METRICS=<file>` makes `neus mirror` append one memory row per run — see [[mirror-vfs]].
 - **Identity key**: `<storage root>/identity.key` (`src/core/utils/keys.ts`; priority: `--key` flag → `identity.key` in storage → env var). Created by `neus init`.
 - **User config**: `~/.neus/neus.conf` — user-level config only, no keys. Distinct from the storage root; don't conflate `~/neus` (data + key) with `~/.neus` (config).
 

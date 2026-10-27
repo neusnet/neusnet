@@ -232,11 +232,10 @@ export async function syncBucket(
     onProgress?: (progress: DownloadProgress & { hash: string }, totalBytesDone: number) => void,
     targetPath?: string
   } = {}
-): Promise<{ synced: number, total: number }> {
+): Promise<{ synced: number, total: number, bytes: number }> {
   const bucketName = bucket.id;
-  const stats = { synced: 0, total: 0 };
+  const stats = { synced: 0, total: 0, bytes: 0 };
   const peers = new PeerList(remoteUrls);
-  let bytesDone = 0;
 
   // 1. Recursive Traversal starting from bucket.index_hash
   const queue: { hash: string; path: string }[] = [{ hash: bucket.index_hash, path: "" }];
@@ -270,10 +269,10 @@ export async function syncBucket(
       } else {
         if (!existsSync(getPoolPath(entry.hash, storageRoot))) {
           await downloadFromPeers(entry.hash, peers, storageRoot, {
-            onProgress: (p) => options.onProgress?.({ ...p, hash: sanitizeHash(entry.hash) }, bytesDone)
+            onProgress: (p) => options.onProgress?.({ ...p, hash: sanitizeHash(entry.hash) }, stats.bytes)
           });
           stats.synced++;
-          bytesDone += entry.size;
+          stats.bytes += entry.size;
         }
       }
 
