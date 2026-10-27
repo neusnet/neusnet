@@ -277,6 +277,18 @@ program
     const storageRoot = expandTilde(options.storage);
     await unmirrorAction(domain, storageRoot);
   });
+
+program
+  .command("verify")
+  .description("Re-hash every blob of a saved manifest, offline")
+  .argument("<domain>", "The mirrored (or own) domain to verify")
+  .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
+  .option("-k, --key <hex>", "Re-check the manifest signature against this public key")
+  .action(async (domain, options) => {
+    const { verifyAction } = await import("./verify/verify");
+    const storageRoot = expandTilde(options.storage);
+    await verifyAction(domain, storageRoot, options);
+  });
 ""
 program
   .command("gc")
