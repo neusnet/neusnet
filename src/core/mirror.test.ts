@@ -8,6 +8,7 @@ import { downloadBlob, fetchAndVerifyManifest, saveMirroredManifest, removeMirro
 import { generateKeyPair, signMessage } from "./keys";
 import { canonicalStringify } from "./manifest";
 import * as storage from "./storage";
+import { MANIFEST_PATH, MANIFEST_RELAY_HEADER, manifestRelayPath } from "./constants";
 
 describe("Resilient Sync Engine (mirror.ts)", () => {
   const testDir = join(import.meta.dir, "../../test/mirror-temp");
@@ -160,6 +161,43 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
     // 3. Domain mismatch (unsigned field): rejected even when verification is skipped
     await expect(fetchAndVerifyManifest("other.com", "http://test", keyPair.publicKey)).rejects.toThrow("Domain mismatch");
     await expect(fetchAndVerifyManifest("other.com", "http://test", undefined, { skipVerify: true })).rejects.toThrow("Domain mismatch");
+  });
+
+  test("fetchAndVerifyManifest: asks the relay route first, falls back only on a plain 404", async () => {
+    const mockManifest = { spec_version: "1.0", domain: "test.com", content: {}, signature: "" };
+    let requested: string[] = [];
+    const mockPeer = (relay: Response) => spyOn(globalThis, "fetch").mockImplementation((async (url: any) => {
+      requested.push(String(url));
+      if (String(url).endsWith(MANIFEST_PATH)) return new Response(JSON.stringify(mockManifest), { status: 200 });
+      return relay;
+    }) as any);
+
+    // 1. Relay peer serves the domain: no fallback
+    fetchSpy = mockPeer(new Response(JSON.stringify(mockManifest), { status: 200, headers: { [MANIFEST_RELAY_HEADER]: "1" } }));
+    await fetchAndVerifyManifest("test.com", "http://test", undefined, { skipVerify: true });
+    expect(requested).toEqual([`http://test${manifestRelayPath("test.com")}`]);
+    fetchSpy.mockRestore();
+
+    // 2. Old peer (plain 404 on the relay route): falls back to the legacy path
+    requested = [];
+    fetchSpy = mockPeer(new Response("Not found", { status: 404 }));
+    const manifest = await fetchAndVerifyManifest("test.com", "http://test", undefined, { skipVerify: true });
+    expect(manifest.domain).toBe("test.com");
+    expect(requested).toEqual([`http://test${manifestRelayPath("test.com")}`, `http://test${MANIFEST_PATH}`]);
+    fetchSpy.mockRestore();
+
+    // 3. Relay peer that doesn't carry the domain (marked 404): no fallback
+    requested = [];
+    fetchSpy = mockPeer(new Response("Not found", { status: 404, headers: { [MANIFEST_RELAY_HEADER]: "1" } }));
+    await expect(fetchAndVerifyManifest("test.com", "http://test", undefined, { skipVerify: true })).rejects.toThrow("peer does not carry test.com");
+    expect(requested).toHaveLength(1);
+    fetchSpy.mockRestore();
+
+    // 4. Rejected domain (400): no fallback
+    requested = [];
+    fetchSpy = mockPeer(new Response("Invalid domain", { status: 400, headers: { [MANIFEST_RELAY_HEADER]: "1" } }));
+    await expect(fetchAndVerifyManifest("test.com", "http://test", undefined, { skipVerify: true })).rejects.toThrow("HTTP 400");
+    expect(requested).toHaveLength(1);
   });
 
   test("saveMirroredManifest and removeMirroredData", async () => {
