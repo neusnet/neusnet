@@ -9,6 +9,7 @@ paths:
   - "src/core/subscription.ts"
   - "src/cli/mirror/**"
   - "src/core/metrics.ts"
+  - "src/cli/verify/**"
 ---
 
 # Mirroring & VFS
@@ -22,6 +23,8 @@ Back to the [index](MEMORY.md).
 **Rollback check** (`checkRollback`, `src/cli/mirror/mirror.ts`): after verification and before the subscription ledger or the manifest is written, the incoming manifest's signed `content.metadata.updated` is compared with the saved `mirror/<domain>/neusnet.manifest.json`. Older → `Rollback detected` and exit 1 with nothing changed on disk, unless `--allow-rollback`; equal → "already up to date" and the sync runs (fills missing blobs); no saved copy or an unparsable date → no check. `updated`, not `timestamp`: the latter has 1-second resolution. The date is only as trustworthy as the signature — under `--skip-verify` a peer can fake it.
 
 **Metrics** (`NEUS_METRICS=<file.csv>`, `src/core/metrics.ts`): `mirror` runs in the CLI process, outside the daemon's memory readings, so it measures itself. With the env set, `mirrorAction` starts a 100 ms heap/RSS sampler at its top and appends one row per run, `ok` at the end and `fail` before either `process.exit(1)` (identity resolution, or anything in the main `try`). Columns: `domain,status,duration_ms,peak_heap_bytes,peak_rss_bytes,blobs_synced,bytes_synced`; the header is written only when the file is new, so repeated runs share one file. `bytes_synced` sums the sizes of file blobs downloaded (index blobs excluded; `syncBucket` returns it as `bytes`). A failed write only warns. The sampler can miss a peak shorter than its interval; the container's `memory.peak` is the cross-check. Not tilde-expanded when set in `neus.conf`.
+
+**Offline verify** (`neus verify <domain>`, `src/cli/verify/verify.ts`): re-hashes everything a saved manifest references with no network — no fetch, no DNS. Manifest: `mirror/<domain>/neusnet.manifest.json`, else the node's own `<storage>/neusnet.manifest.json` when its `domain` matches. The signature is re-checked only with `--key` (DNS would be network); a mismatch exits 1 **before** the walk, since the hashes come from that manifest. The walk is `syncBucket`'s queue without downloads: each index shard and file blob is checked for existence, then `calculateFileHash` (streams) vs `sanitizeHash(hash)`; a missing or corrupt shard is reported and its children skipped. Report: checked/ok/missing/corrupt counts, then one `<status> <hex> <path>` line per bad blob; exit 1 if any. No per-hash cache, so a blob referenced twice is hashed twice. A partial mirror (`mirror --at`) reports everything outside its subtree as missing — the subscription's `target_path` is not consulted.
 
 **VFS** (`src/core/vfs.ts`): a symlink bridge giving zero-copy human-readable access to pool blobs. Layout:
 ```
