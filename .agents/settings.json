@@ -17,5 +17,18 @@
   "attribution": {
     "commit": "",
     "pr": ""
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.agents/hooks/guard.sh\""
+          }
+        ],
+        "matcher": "Bash"
+      }
+    ]
   }
 }
