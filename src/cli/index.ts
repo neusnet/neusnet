@@ -259,6 +259,7 @@ program
   .option("-k, --key <key>", "The remote public key hex (bypasses DNS)")
   .option("-a, --at <path>", "Sync only this specific virtual path (e.g. docs/images)")
   .option("--skip-verify", "Bypass cryptographic signature verification (dangerous!)")
+  .option("--allow-rollback", "Accept a manifest older than the local copy")
   .action(async (domain, options) => {
     const { mirrorAction } = await import("./mirror/mirror");
     const storageRoot = expandTilde(options.storage);
