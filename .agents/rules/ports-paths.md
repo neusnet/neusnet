@@ -2,6 +2,7 @@
 paths:
   - "src/core/config.ts"
   - "neus.conf.example"
+  - "src/core/logger.ts"
 ---
 
 # Ports & Paths
