@@ -218,7 +218,7 @@ export async function resolvePathToEntry(
  *
  * @param domain The domain to sync.
  * @param bucket The bucket to sync.
- * @param remoteUrl The URL of the remote domain.
+ * @param remoteUrls The peer URLs to fetch blobs from, tried in order.
  * @param storageRoot The root directory of the local storage.
  * @param options Additional sync options (e.g., targetPath for partial sync).
  * @returns A promise that resolves when the bucket is synced.
@@ -226,7 +226,7 @@ export async function resolvePathToEntry(
 export async function syncBucket(
   domain: string,
   bucket: Bucket,
-  remoteUrl: string,
+  remoteUrls: string[],
   storageRoot: string,
   options: {
     onProgress?: (progress: DownloadProgress & { hash: string }, totalBytesDone: number) => void,
@@ -235,6 +235,7 @@ export async function syncBucket(
 ): Promise<{ synced: number, total: number }> {
   const bucketName = bucket.id;
   const stats = { synced: 0, total: 0 };
+  const peers = new PeerList(remoteUrls);
   let bytesDone = 0;
 
   // 1. Recursive Traversal starting from bucket.index_hash
@@ -246,7 +247,7 @@ export async function syncBucket(
 
     // 1. Ensure the index blob is downloaded locally
     if (!existsSync(getPoolPath(hash, storageRoot))) {
-      await downloadBlob(hash, remoteUrl, storageRoot);
+      await downloadFromPeers(hash, peers, storageRoot);
     }
 
     // 2. Load the index locally
@@ -268,7 +269,7 @@ export async function syncBucket(
         queue.push({ hash: entry.hash, path: entryPath });
       } else {
         if (!existsSync(getPoolPath(entry.hash, storageRoot))) {
-          await downloadBlob(entry.hash, remoteUrl, storageRoot, {
+          await downloadFromPeers(entry.hash, peers, storageRoot, {
             onProgress: (p) => options.onProgress?.({ ...p, hash: sanitizeHash(entry.hash) }, bytesDone)
           });
           stats.synced++;
@@ -283,6 +284,67 @@ export async function syncBucket(
 
   log.info(`Sync for ${domain}/${bucketName} completed.`);
   return stats;
+}
+
+/**
+ * The ordered peers of one sync run. A peer that fails to connect or sends
+ * bytes that don't match their hash is marked dead for the rest of the run,
+ * so later blobs don't pay its retry backoff again.
+ */
+export class PeerList {
+  private readonly dead = new Set<string>();
+
+  constructor(private readonly urls: string[]) {}
+
+  alive(): string[] {
+    return this.urls.filter(url => !this.dead.has(url));
+  }
+
+  /**
+   * Two attempts while another peer can take over (the second covers a 416 restart),
+   * the full retry budget for the last one.
+   */
+  retriesFor(url: string): number | undefined {
+    const alive = this.alive();
+    return alive.indexOf(url) < alive.length - 1 ? 2 : undefined;
+  }
+
+  /** An HTTP error only means this peer lacks this blob; anything else (connection, hash mismatch) kills it. */
+  report(url: string, err: unknown): void {
+    const message = err instanceof Error ? err.message : String(err);
+    log.warn(`Peer ${url} failed: ${message}`);
+    if (!message.startsWith("Download failed: HTTP")) {
+      this.dead.add(url);
+    }
+  }
+}
+
+/**
+ * Downloads a blob from the first peer that can provide it.
+ *
+ * @param hash The hash of the blob to download.
+ * @param peers The peers of this sync run.
+ * @param storageRoot The root directory of the local storage.
+ * @returns A promise that resolves when the blob is in the pool.
+ */
+export async function downloadFromPeers(
+  hash: string,
+  peers: PeerList,
+  storageRoot: string,
+  options: { onProgress?: (progress: DownloadProgress) => void } = {}
+): Promise<void> {
+  const errors: string[] = [];
+  for (const peer of peers.alive()) {
+    try {
+      // The tmp file is named by hash, so a partial download from a failed peer
+      // resumes from the next one; the final hash check covers the whole file.
+      return await downloadBlob(hash, peer, storageRoot, { ...options, maxRetries: peers.retriesFor(peer) });
+    } catch (err) {
+      peers.report(peer, err);
+      errors.push(`${peer}: ${(err as Error).message}`);
+    }
+  }
+  throw new Error(`No peer could provide ${sanitizeHash(hash)}${errors.length ? ` (${errors.join("; ")})` : ""}`);
 }
 
 /**

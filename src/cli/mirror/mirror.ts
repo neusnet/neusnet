@@ -10,16 +10,13 @@ import { fail, success, warn } from "../utils/style";
 export async function mirrorAction(
   domain: string,
   storageRoot: string,
-  options: { peer?: string, key?: string, skipVerify?: boolean, at?: string }
+  options: { peer?: string | string[], key?: string, skipVerify?: boolean, at?: string }
 ) {
-  // 1. Resolve Remote Address (Default to domain if no peer specified)
-  const peer = options.peer || domain;
-  let remoteUrl = peer;
-  if (!peer.startsWith("http")) {
-    remoteUrl = peer.includes(":") ? `http://${peer}` : `http://${peer}:22123`;
-  }
+  // 1. Resolve Remote Addresses (Default to domain if no peer specified), tried in order
+  const peers = [options.peer ?? []].flat();
+  const remoteUrls = (peers.length > 0 ? peers : [domain]).map(toPeerUrl);
 
-  console.log(`📡 Mirroring domain: ${domain} via ${remoteUrl}...`);
+  console.log(`📡 Mirroring domain: ${domain} via ${remoteUrls.join(", ")}...`);
 
   // 2. Resolve Public Key
   let publicKey: Uint8Array | undefined;
@@ -43,7 +40,7 @@ export async function mirrorAction(
 
   try {
     // 3. Fetch & Verify Manifest
-    const manifest = await fetchAndVerifyManifest(domain, remoteUrl, publicKey, { skipVerify: options.skipVerify });
+    const manifest = await fetchManifestFromPeers(domain, remoteUrls, publicKey, options.skipVerify);
     if (options.skipVerify) {
       console.log(`⏩ Manifest loaded for ${domain} (verification skipped)`);
     } else {
@@ -110,7 +107,7 @@ export async function mirrorAction(
       }
 
       const startTime = Date.now();
-      const { synced, total } = await syncBucket(domain, bucket, remoteUrl, storageRoot, {
+      const { synced, total } = await syncBucket(domain, bucket, remoteUrls, storageRoot, {
         targetPath: syncSubPath,
         onProgress: (p, bytesDone) => renderProgressBar(p, startTime, bytesDone)
       });
@@ -137,4 +134,31 @@ export async function mirrorAction(
     fail(`Mirror failed: ${(err as Error).message}`);
     process.exit(1);
   }
+}
+
+function toPeerUrl(peer: string): string {
+  if (peer.startsWith("http")) return peer;
+  return peer.includes(":") ? `http://${peer}` : `http://${peer}:22123`;
+}
+
+/**
+ * Tries each peer in order. A connection error, an HTTP error and a failed
+ * verification all move on to the next peer: a bad manifest is as good as none.
+ */
+async function fetchManifestFromPeers(
+  domain: string,
+  remoteUrls: string[],
+  publicKey: Uint8Array | undefined,
+  skipVerify?: boolean
+) {
+  const errors: string[] = [];
+  for (const remoteUrl of remoteUrls) {
+    try {
+      return await fetchAndVerifyManifest(domain, remoteUrl, publicKey, { skipVerify });
+    } catch (err) {
+      errors.push(`${remoteUrl}: ${(err as Error).message}`);
+    }
+  }
+  if (errors.length === 1) throw new Error(errors[0]);
+  throw new Error(`No peer provided a valid manifest for ${domain}:\n  ${errors.join("\n  ")}`);
 }

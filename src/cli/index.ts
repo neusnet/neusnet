@@ -18,6 +18,11 @@ function getLogo() {
 }
 
 /**
+ * Collects a repeatable option into a list, in the order given.
+ */
+const collect = (value: string, previous: string[]) => [...previous, value];
+
+/**
  * Ensures that a configuration file exists.
  */
 function verifyConfig() {
@@ -250,7 +255,7 @@ program
   .description("Mirror a remote Neusnet domain to the local pool and VFS")
   .argument("<domain>", "The domain to mirror")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
-  .option("-p, --peer <host>", "Directly connect to this peer (e.g. localhost:22123)")
+  .option("-p, --peer <host>", "Peer to fetch from, e.g. localhost:22123 (repeatable, tried in order)", collect, [])
   .option("-k, --key <key>", "The remote public key hex (bypasses DNS)")
   .option("-a, --at <path>", "Sync only this specific virtual path (e.g. docs/images)")
   .option("--skip-verify", "Bypass cryptographic signature verification (dangerous!)")
