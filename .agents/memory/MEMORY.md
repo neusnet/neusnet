@@ -7,7 +7,7 @@ Project knowledge graph. Each entry links to a single-fact memory file.
 - [CAS Storage](cas-storage.md) — sharded pool, atomic writes, path resolution
 - [Manifest & Signing](manifest-signing.md) — canonicalStringify, what gets signed, limits
 - [Mirroring & VFS](mirror-vfs.md) — federation, reserved `mirror` bucket, symlink bridge
-- [Wire Protocol](wire-protocol.md) — the two HTTP endpoints, range fetch, signature-skip
+- [Wire Protocol](wire-protocol.md) — the three HTTP endpoints (incl. manifest relay), range fetch, signature-skip
 - [Gateway UI](gateway-ui.md) — templates: escape every interpolated value, no values in inline JS
 - [CLI Output](cli-output.md) — style via `src/cli/utils/style.ts`, no raw ANSI; stderr messages checked against stderr
 - [Ports & Paths](ports-paths.md) — 22123 / 23221, storage/identity roots, env overrides

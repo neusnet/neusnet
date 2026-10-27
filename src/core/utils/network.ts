@@ -5,8 +5,9 @@
  */
 
 import type { BunFile } from "bun";
-import type { RangeInfo, ServerContext } from "../../types";
-import { DEFAULT_MIME_TYPE } from "../constants";
+import { join } from "path";
+import type { Manifest, RangeInfo, ServerContext } from "../../types";
+import { DEFAULT_MIME_TYPE, MANIFEST_FILENAME, MANIFEST_RELAY_HEADER } from "../constants";
 import { getPoolPath } from "./sharding";
 
 /**
@@ -62,6 +63,57 @@ export async function respondWithManifest(
     headers: { "Content-Type": "application/json" },
     status: 200
   });
+}
+
+const DOMAIN_PATTERN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+
+/**
+ * Relays the signed manifest of any domain this node carries: its own, or one
+ * it mirrors. Safe because clients verify it against the requested domain's key.
+ *
+ * @param storageRoot The root directory of the storage pool.
+ * @param rawDomain The domain taken from the request path (not decoded).
+ * @returns The manifest, 400 for an invalid domain, or 404 when not carried.
+ */
+export async function respondWithDomainManifest(
+  storageRoot: string,
+  rawDomain: string,
+): Promise<Response> {
+  const relayHeaders = { [MANIFEST_RELAY_HEADER]: "1" };
+  const domain = rawDomain.toLowerCase();
+
+  // Validated before any disk access: blocks traversal like `..%2F..%2Fetc`
+  if (domain.length > 253 || !DOMAIN_PATTERN.test(domain)) {
+    return new Response("Invalid domain", { status: 400, headers: relayHeaders });
+  }
+
+  const candidates = [
+    join(storageRoot, MANIFEST_FILENAME),
+    join(storageRoot, "mirror", domain, MANIFEST_FILENAME),
+  ];
+
+  for (const path of candidates) {
+    const file = Bun.file(path);
+    if (!(await file.exists())) continue;
+
+    // Read from disk on every request: the daemon context is built once at
+    // startup and would go stale after a republish or re-mirror.
+    const text = await file.text();
+    let manifest: Manifest;
+    try {
+      manifest = JSON.parse(text);
+    } catch {
+      continue;
+    }
+    if (manifest.domain !== domain) continue;
+
+    return new Response(text, {
+      headers: { "Content-Type": "application/json", ...relayHeaders },
+      status: 200
+    });
+  }
+
+  return new Response("Not found", { status: 404, headers: relayHeaders });
 }
 
 /**

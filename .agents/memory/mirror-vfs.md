@@ -14,7 +14,7 @@ paths:
 
 Back to the [index](MEMORY.md).
 
-**Mirroring/federation** (`src/core/mirror.ts`, `src/cli/mirror/`): pulls a remote domain's manifest + blobs. Every downloaded blob (files and indices) is hash-verified before it enters the pool — see [[cas-storage]]. The `mirror` bucket name is **reserved** for internal namespace discovery — see [[key-invariants]].
+**Mirroring/federation** (`src/core/mirror.ts`, `src/cli/mirror/`): pulls a remote domain's manifest + blobs. The peer can be the origin or any node that mirrors it: the manifest comes through the relay route and blobs through the blob route, which serves any hash in the pool (mirror chains) — see [[wire-protocol]]. Every downloaded blob (files and indices) is hash-verified before it enters the pool — see [[cas-storage]]. The `mirror` bucket name is **reserved** for internal namespace discovery — see [[key-invariants]].
 
 **VFS** (`src/core/vfs.ts`): a symlink bridge giving zero-copy human-readable access to pool blobs. Layout:
 ```
