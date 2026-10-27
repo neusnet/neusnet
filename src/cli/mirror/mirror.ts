@@ -1,8 +1,10 @@
+import { join } from "path";
 import { parsePublicKeyHex, resolveDomainKey } from "../../core/keys";
+import { loadManifest } from "../../core/manifest";
 import { fetchAndVerifyManifest, saveMirroredManifest, syncBucket } from "../../core/mirror";
 import { updateSubscription } from "../../core/subscription";
 import { normalizePath, stripBucketPrefix } from "../../core/utils/paths";
-import { ParticipationMode } from "../../types";
+import { ParticipationMode, type Manifest } from "../../types";
 import { renderProgressBar } from "../utils/cli";
 import { vfsAction } from "../vfs/vfs";
 import { fail, success, warn } from "../utils/style";
@@ -10,7 +12,7 @@ import { fail, success, warn } from "../utils/style";
 export async function mirrorAction(
   domain: string,
   storageRoot: string,
-  options: { peer?: string | string[], key?: string, skipVerify?: boolean, at?: string }
+  options: { peer?: string | string[], key?: string, skipVerify?: boolean, at?: string, allowRollback?: boolean }
 ) {
   // 1. Resolve Remote Addresses (Default to domain if no peer specified), tried in order
   const peers = [options.peer ?? []].flat();
@@ -46,6 +48,9 @@ export async function mirrorAction(
     } else {
       success(`Manifest verified for ${domain}`);
     }
+
+    // 3b. Rollback Check: refuse a manifest older than the saved copy
+    await checkRollback(manifest, storageRoot, options.allowRollback);
 
     let targetBucketId: string | undefined;
     let targetSubPath: string | undefined;
@@ -133,6 +138,29 @@ export async function mirrorAction(
     console.error("");
     fail(`Mirror failed: ${(err as Error).message}`);
     process.exit(1);
+  }
+}
+
+/**
+ * Compares the signed `updated` date of the incoming manifest with the saved copy.
+ * `updated` rather than `timestamp`: the latter has 1-second resolution.
+ * Throws on an older manifest unless allowed; no saved copy means a first sync.
+ */
+async function checkRollback(manifest: Manifest, storageRoot: string, allowRollback?: boolean) {
+  const saved = await loadManifest(join(storageRoot, "mirror", manifest.domain, "neusnet.manifest.json"), manifest.domain);
+  if (!saved) return;
+
+  const incoming = Date.parse(manifest.content.metadata.updated);
+  const local = Date.parse(saved.content.metadata.updated);
+
+  if (incoming < local) {
+    const message = `peer offers manifest from ${manifest.content.metadata.updated}, local copy is from ${saved.content.metadata.updated}.`;
+    if (!allowRollback) {
+      throw new Error(`Rollback detected: ${message} Use --allow-rollback to accept.`);
+    }
+    warn(`Rollback accepted (--allow-rollback): ${message}`);
+  } else if (incoming === local) {
+    success(`Manifest for ${manifest.domain} already up to date`);
   }
 }
 
