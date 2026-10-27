@@ -1,6 +1,7 @@
 import { join } from "path";
 import { parsePublicKeyHex, resolveDomainKey } from "../../core/keys";
 import { loadManifest } from "../../core/manifest";
+import { appendMetricsRow, startMemorySampler } from "../../core/metrics";
 import { fetchAndVerifyManifest, saveMirroredManifest, syncBucket } from "../../core/mirror";
 import { updateSubscription } from "../../core/subscription";
 import { normalizePath, stripBucketPrefix } from "../../core/utils/paths";
@@ -14,6 +15,13 @@ export async function mirrorAction(
   storageRoot: string,
   options: { peer?: string | string[], key?: string, skipVerify?: boolean, at?: string, allowRollback?: boolean }
 ) {
+  // 0. Metrics: one CSV row per run when NEUS_METRICS names a file, also on failure
+  const sampler = process.env.NEUS_METRICS ? startMemorySampler() : undefined;
+  let totalSynced = 0;
+  let totalBytes = 0;
+  const recordMetrics = (status: "ok" | "fail") =>
+    writeMetricsRow(sampler, { domain, status, blobs: totalSynced, bytes: totalBytes });
+
   // 1. Resolve Remote Addresses (Default to domain if no peer specified), tried in order
   const peers = [options.peer ?? []].flat();
   const remoteUrls = (peers.length > 0 ? peers : [domain]).map(toPeerUrl);
@@ -36,6 +44,7 @@ export async function mirrorAction(
       }
     } catch (err) {
       fail(`Could not resolve identity for ${domain}: ${(err as Error).message} Use --key <hex> for local testing or --skip-verify to bypass.`);
+      await recordMetrics("fail");
       process.exit(1);
     }
   }
@@ -93,7 +102,6 @@ export async function mirrorAction(
     await saveMirroredManifest(storageRoot, manifest);
 
     // 6. Sync Buckets (The "Bits")
-    let totalSynced = 0;
     let totalAnnounced = 0;
 
     for (const bucket of manifest.content.buckets) {
@@ -112,12 +120,13 @@ export async function mirrorAction(
       }
 
       const startTime = Date.now();
-      const { synced, total } = await syncBucket(domain, bucket, remoteUrls, storageRoot, {
+      const { synced, total, bytes } = await syncBucket(domain, bucket, remoteUrls, storageRoot, {
         targetPath: syncSubPath,
         onProgress: (p, bytesDone) => renderProgressBar(p, startTime, bytesDone)
       });
       process.stdout.write("\r\x1b[K"); // Clear the line before the final summary
       totalSynced += synced;
+      totalBytes += bytes;
       totalAnnounced += total;
 
       // Update progress in the ledger after each bucket finish
@@ -137,7 +146,35 @@ export async function mirrorAction(
   } catch (err) {
     console.error("");
     fail(`Mirror failed: ${(err as Error).message}`);
+    await recordMetrics("fail");
     process.exit(1);
+  }
+
+  await recordMetrics("ok");
+}
+
+/**
+ * Stops the sampler and appends the run's row to NEUS_METRICS.
+ * A failed write only warns: it must not change the sync's outcome.
+ */
+async function writeMetricsRow(
+  sampler: ReturnType<typeof startMemorySampler> | undefined,
+  run: { domain: string, status: "ok" | "fail", blobs: number, bytes: number }
+) {
+  if (!sampler) return;
+  const { durationMs, peakHeap, peakRss } = sampler.stop();
+  try {
+    await appendMetricsRow(process.env.NEUS_METRICS!, {
+      domain: run.domain,
+      status: run.status,
+      duration_ms: Math.round(durationMs),
+      peak_heap_bytes: peakHeap,
+      peak_rss_bytes: peakRss,
+      blobs_synced: run.blobs,
+      bytes_synced: run.bytes
+    });
+  } catch (err) {
+    warn(`Could not write metrics to ${process.env.NEUS_METRICS}: ${(err as Error).message}`);
   }
 }
 

@@ -8,6 +8,7 @@ paths:
   - "src/core/vfs.ts"
   - "src/core/subscription.ts"
   - "src/cli/mirror/**"
+  - "src/core/metrics.ts"
 ---
 
 # Mirroring & VFS
@@ -19,6 +20,8 @@ Back to the [index](MEMORY.md).
 **Several peers** (`neus mirror -p a -p b`, tried in order; none → the domain itself): the manifest comes from the first peer that answers with one that verifies (`fetchManifestFromPeers`, `src/cli/mirror/mirror.ts`); a connection, HTTP or verification error moves to the next, and if all fail every peer's error is shown. Blobs go through `downloadFromPeers` with a per-run `PeerList` (`src/core/mirror.ts`): a connection error or a hash mismatch marks the peer **dead for the rest of the run**, a plain HTTP error (peer lacks that blob) only skips it for that blob. Non-last peers get 2 attempts (`retriesFor`), the last one `downloadBlob`'s full 5 — otherwise an offline first peer costs ~6 s of backoff per blob. A partial `tmp/download-<hash>` left by a failed peer resumes from the next one by Range; the final hash check covers the whole file. `transfer --peer` still takes one peer. The `mirror` bucket name is **reserved** for internal namespace discovery — see [[key-invariants]].
 
 **Rollback check** (`checkRollback`, `src/cli/mirror/mirror.ts`): after verification and before the subscription ledger or the manifest is written, the incoming manifest's signed `content.metadata.updated` is compared with the saved `mirror/<domain>/neusnet.manifest.json`. Older → `Rollback detected` and exit 1 with nothing changed on disk, unless `--allow-rollback`; equal → "already up to date" and the sync runs (fills missing blobs); no saved copy or an unparsable date → no check. `updated`, not `timestamp`: the latter has 1-second resolution. The date is only as trustworthy as the signature — under `--skip-verify` a peer can fake it.
+
+**Metrics** (`NEUS_METRICS=<file.csv>`, `src/core/metrics.ts`): `mirror` runs in the CLI process, outside the daemon's memory readings, so it measures itself. With the env set, `mirrorAction` starts a 100 ms heap/RSS sampler at its top and appends one row per run, `ok` at the end and `fail` before either `process.exit(1)` (identity resolution, or anything in the main `try`). Columns: `domain,status,duration_ms,peak_heap_bytes,peak_rss_bytes,blobs_synced,bytes_synced`; the header is written only when the file is new, so repeated runs share one file. `bytes_synced` sums the sizes of file blobs downloaded (index blobs excluded; `syncBucket` returns it as `bytes`). A failed write only warns. The sampler can miss a peak shorter than its interval; the container's `memory.peak` is the cross-check. Not tilde-expanded when set in `neus.conf`.
 
 **VFS** (`src/core/vfs.ts`): a symlink bridge giving zero-copy human-readable access to pool blobs. Layout:
 ```
