@@ -4,7 +4,8 @@ description: CLI terminal output — style through src/cli/utils/style.ts, never
 metadata:
   type: feedback
 paths:
-  - "src/cli/**"
+  - "src/cli/utils/style.ts"
+  - "src/cli/utils/cli.ts"
 ---
 
 # CLI Output

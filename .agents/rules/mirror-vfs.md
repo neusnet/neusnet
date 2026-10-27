@@ -4,6 +4,8 @@ paths:
   - "src/core/vfs.ts"
   - "src/core/subscription.ts"
   - "src/cli/mirror/**"
+  - "src/core/metrics.ts"
+  - "src/cli/verify/**"
 ---
 
 # Mirroring & VFS
