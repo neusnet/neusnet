@@ -1,16 +1,27 @@
 # Contributing to Neusnet
 
-Neusnet is a protocol: two peers must produce byte-identical manifests, hashes and
-signatures. A small careless change can silently break content integrity for everyone.
-Contributions are welcome, but they are reviewed with that in mind.
+Neusnet is a protocol, not an app: two peers must produce byte-identical manifests, hashes
+and signatures. Signed manifests are stored and replicated across peers, there is no central
+server to patch, and peers running different versions still have to agree. A small careless
+change can silently break content integrity for the whole network, and a bad change that
+ships can't be fully recalled. Every PR is reviewed with that in mind.
+
+The bar is the same for everyone and comes from what Neusnet is, not from who (or what)
+wrote the change.
+
+New here? Docs, tests and CLI output are the lower-risk places to start. Protocol code is
+where we go slowly.
 
 ## Before you start
 
 - **Open an issue first** for anything beyond a typo or a small, obvious fix. Wait for the
   maintainer to agree on the approach. Large unsolicited PRs get closed.
-- Read [`AGENTS.md`](AGENTS.md), especially **Critical invariants**, and the memory note in
-  [`.agents/memory/`](.agents/memory/MEMORY.md) that covers the area you're changing.
-  These are written for agents, but they're the best map of the codebase for humans too.
+- **Protocol changes always need an issue first, however small.** That means anything that
+  touches manifest structure, `canonicalStringify`, sort order, path handling, hashing or
+  signing, the `.fbs` schema, wire endpoints, or the CAS/pool layout. A one-line change
+  there is not a "small, obvious fix".
+- Read the [protocol invariants](.agents/memory/key-invariants.md) and make sure your
+  change keeps every one of them.
 
 ## Development
 
@@ -25,19 +36,6 @@ bun run gen:proto # after editing src/core/flatbuffers/schema/idx.fbs
 
 Both `bun test` and `bun run check` must pass. CI runs them on every PR.
 
-The repo versions a [graphify](https://github.com/safishamsi/graphify) knowledge graph in
-`graphify-out/` that coding agents query before searching the code. It's optional — nothing
-in the build, tests or CI needs it. To use it, install the CLI once:
-
-```bash
-uv tool install graphifyy  # or: pip install graphifyy
-graphify update .          # after code changes: refresh graph.json (AST-only, no LLM cost)
-```
-
-Doc and image changes need an LLM pass. Run `/graphify . --update` inside Claude Code (requires
-the graphify skill; costs tokens), then commit `graphify-out/graph.json` and `GRAPH_REPORT.md`.
-Nothing enforces freshness, so a slightly stale graph is expected.
-
 ## Pull requests
 
 - **One concern per PR.** No drive-by refactors, reformatting or renames outside the scope.
@@ -47,21 +45,43 @@ Nothing enforces freshness, so a slightly stale graph is expected.
   Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`. Keep it concise, one line if possible.
 - **Title:** `{type}: {description}`, matching the branch. A workflow sets it from the branch
   name when you open the PR.
-- **Description:** technical, simple and clean. Say what changed, why, and how you verified it.
+- **Description:** short and direct: the problem, what you changed, how you verified it. A
+  few lines per section is enough; don't restate the diff.
 - **Memory notes:** if your change makes a note in `.agents/memory/` wrong, update it in
   the same PR.
 - **Template:** fill in the PR template in your own words.
 
+## You own your PR
+
+Whoever opens the PR is the author and is accountable for every line, however it was
+written:
+
+- **Understand it.** You must be able to explain any part of the diff without help from
+  an agent or anyone else. The maintainer will ask.
+- **Know what it can break.** For a protocol change (the list under *Before you start*),
+  be able to say which invariant it touches, what happens to peers and manifests created
+  before it, and why it stays byte-identical across platforms. For anything else, know what
+  your change affects.
+- **Verify it.** Run the tests, read the code and check it against the invariants.
+
+## How review works
+
+Review is as strict as the stakes:
+
+- **Protocol code** (signing, serialization, sort order, paths, wire format, CAS layout):
+  every line is checked against the invariants. Expect questions and slow merges.
+- **Everything else** (docs, CLI output, test helpers): still reviewed, with a lighter
+  touch. Style preferences are marked optional and don't need to be addressed to merge.
+
+Optional comments start with `nit:`; anything else needs a response.
+
 ## AI-assisted contributions
 
-Using agents to read, understand or write code is fine. You are still the author, and
-you're accountable for every line:
+Using agents to read, understand or write code is welcome. The rules above apply unchanged;
+an agent doesn't lower the bar or move the accountability.
 
-- **Understand it.** You must be able to explain any part of the diff without the agent.
-  Reviewers will ask.
-- **Verify it.** Run the tests, read the generated code and check it against the invariants.
-  Agents often invent APIs, edit generated FlatBuffers code by hand and "fix" sort order
-  with `localeCompare`.
+- **Check what agents get wrong here.** They often invent APIs, edit generated FlatBuffers
+  code by hand and "fix" sort order with `localeCompare`.
 - **Disclose it.** Say in the PR what the agent did and how you checked it.
 
 PRs that look generated and unreviewed get closed without detailed review. Signs include
@@ -70,5 +90,7 @@ answers that restate the code instead of explaining it.
 
 ## Maintainer's discretion
 
-This is a small project with one maintainer. PRs may be closed without long explanations,
-and repeated low-effort submissions may lead to being blocked from the repository.
+This is a small project with one maintainer, and a protocol change takes careful review.
+A PR that can't be reviewed with confidence, because the author can't explain it or its
+effect on the network, may be closed without a long explanation. This isn't personal.
+Repeated low-effort submissions may lead to being blocked from the repository.

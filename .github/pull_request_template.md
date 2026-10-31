@@ -1,18 +1,23 @@
-<!-- Answer in your own words. See CONTRIBUTING.md. -->
+<!-- Keep it short: a few lines per section, in your own words. See CONTRIBUTING.md. -->
 
 Closes #
 
-## What and why
+## Problem
 
-<!-- What does this change, and why is it needed? -->
+<!-- What is wrong or missing, and why it matters. -->
 
-## Which invariant could this break, and why doesn't it?
+## Change
 
-<!-- Sort order, relative paths, signing only the content block, canonicalStringify,
-     atomic writes, the reserved `mirror` bucket, worker offloading… (see AGENTS.md).
-     "None, because …" is a valid answer. "None" on its own is not. -->
+<!-- What this PR does about it. Don't restate the diff. -->
 
-## How did you verify it?
+## Protocol impact
+
+<!-- Which invariant, or what peers exchange, store or sign, does this touch, and why does
+     it still hold (including for peers and manifests from before this change)?
+     "None, because …" is a valid answer. "None" on its own is not.
+     "N/A, docs only" (or tests only) is fine. -->
+
+## Verified
 
 <!-- Tests added or changed, commands run, manual steps. -->
 
