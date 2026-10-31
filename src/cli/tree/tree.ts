@@ -2,9 +2,8 @@ import { join } from "path";
 import { calculateFileHash } from "../../core/hash";
 import { loadManifest } from "../../core/manifest";
 import { parseProtocolUri } from "../../core/resolve";
-import { getPoolPath } from "../../core/storage";
+import { getPoolPath, loadBucketIndex } from "../../core/storage";
 import { joinProtocolPaths, normalizePath, stripBucketPrefix } from "../../core/utils/paths";
-import type { BucketIndex } from "../../types";
 import { fail, symbols } from "../utils/style";
 
 /**
@@ -87,7 +86,7 @@ export async function treeAction(uri: string, storageRoot: string) {
         return;
       }
 
-      const index: BucketIndex = await Bun.file(indexPath).json();
+      const index = await loadBucketIndex(expectedHash!, storageRoot);
       const entry = index.entries.find(e => e.name === part);
 
       if (!entry) {
@@ -135,7 +134,7 @@ async function printBranch(currentHash: string, indent: string, storageRoot: str
     return;
   }
 
-  const index: BucketIndex = await indexFile.json();
+  const index = await loadBucketIndex(expectedHash, storageRoot);
   const entries = index.entries;
 
   for (let i = 0; i < entries.length; i++) {
