@@ -241,7 +241,7 @@ program
 program
   .command("tree")
   .description("Visualizes the Merkle-DAG structure of a bucket or path")
-  .argument("[uri]", "The neus:// URI to visualize", "neus://localhost/")
+  .argument("[uri]", "The neus:// URI to visualize", `neus://${process.env.NEUS_DOMAIN || "localhost"}/`)
   .option("-s, --storage <path>", "Storage root", process.env.NEUS_STORAGE || "~/neus")
   .action(async (uri, options) => {
     const { treeAction } = await import("./tree/tree");
