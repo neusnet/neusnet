@@ -1,6 +1,6 @@
 <div align="center">
   <img src="resources/img/neusnet-logo.png" width="400" alt="Neusnet Logo"><br>
-  <small><i>Note: The figure represents an 17th-century British Royal Navy Captain.</i></small><br><br>
+  <small><i>Note: The figure represents an 17th-century British Royal Navy Captain. See <a href="./BRAND.md">BRAND.md</a> for the name and the logo.</i></small><br><br>
 
   <h1>Neusnet</h1>
 
@@ -16,389 +16,243 @@
 
 ---
 
-_Officially pronounced "neus" (like "news") — because information is meant to be shared._
-
----
-
 ## What Is Neusnet?
 
-Neusnet is a **domain-anchored, federated content distribution protocol** that enables a domain name to function as a distributed filesystem.
+Neusnet is a **domain-anchored, federated content distribution protocol**. A domain name acts as a
+distributed filesystem: the owner publishes files, and anyone can mirror them and serve them on.
 
-It combines the **trust of DNS**, the **resilience of federation**, and the **simplicity of HTTP** into a protocol where:
+- **Identity**: a DNS TXT record holds the domain's Ed25519 public key (`neus://domain.com`).
+- **Content**: files are stored by SHA-256 hash and listed in a signed Merkle-DAG manifest.
+- **Transport**: stateless HTTP/1.1, with Range support for resumable downloads.
+- **Runtime**: [Bun](https://bun.sh), written in TypeScript.
 
-- Domain ownership serves as identity (`neus://domain.com`)
-- Popular content achieves priority distribution (Edge-to-Edge Federation)
-- Cooperative Mirroring: LAN nodes mirror from Public Edges for local speed
-- All data is verified cryptographically
-
-**No blockchain. No tokens. No corporate control. Just the web, working right.**
-
----
-
-## Why "Neus"?
-
-The name carries a multilingual pun:
-
-- **German "neu"** = "new" — Suggesting a new way for the web to work
-- **English "news"** — Information spreading freely across the network
-- **German reading "noise"** — Phonetically, "neus" (noys) sounds like "noise." This represents the "digital noise" of content-addressed blob transfers — thousands of data chunks resounding across server nodes, appearing as noise to observers but becoming a clear signal once reassembled by a subscriber.
-
-While it is officially pronounced like "news" in English, the "noise" reading highlights the protocol's reality: a decentralized background hum of data distribution where trust turns noise into information.
-
-The protocol scheme `neus://` is short, meaningful, and operates universally across any regional language.
+No blockchain, no tokens. Why it exists and where it is going: [MANIFESTO.md](./MANIFESTO.md).
 
 ---
 
-## The Problem
+## Status
 
-**For Content Creators:**
+**Alpha (1.0.0-alpha).** The protocol and the CLI can change.
 
-- Hosting costs scale with popularity (success creates financial burden)
-- Platforms exercise control to remove content or ban accounts
-- Creators lack a sovereign distribution channel
+**Working**
 
-**For Content Consumers:**
+- Content-addressed pool storage with sharding
+- Deterministic manifest generation and Ed25519 signing
+- DNS-anchored identity verification, with rollback protection on `mirror`
+- `publish` / `unpublish`, `transfer`, `mirror` / `unmirror`, `verify`, `tree`, `export`
+- Zero-copy VFS bridge (symlinks into the pool)
+- Garbage collection of orphaned blobs (`neus gc`)
+- HTTP Range requests, served and resumed
+- Gateway with a web explorer
 
-- Content disappears when servers go offline
-- Popular downloads are slow (everyone hits the same server)
-- No offline access without manual work
+**Not built yet**
 
-**For Communities:**
-
-- Archiving requires expensive infrastructure
-- Preservation depends on a few dedicated people
-- Centralized platforms die and take content with them
+- Background sync and automated polling
+- Lazy hydration for the VFS
+- Selective syncing by bucket or folder (`mirror --at <path>` takes one subtree today)
+- Client-side encryption
 
 ---
 
-## The Solution
+## Install
 
-Neusnet turns content distribution into a **collaborative grid**:
+There is no published package yet; run it from source.
 
-1. **Domain Owner** publishes files at `neus://example.com`
-2. **Subscribers** choose what to mirror (all, some, or on-demand)
-3. **The Network** automatically routes downloads between Edge Mirrors and the Origin
-4. **Popular content** becomes faster and more resilient as more servers join the federation
+```bash
+git clone https://github.com/neusnet/neusnet.git
+cd neusnet
+bun install
 
+bun ./src/cli/index.ts --help     # or: bun run neus --help
 ```
-Traditional Centralized Web:     Neusnet Cooperative Federation:
 
-    [Origin]                     [Origin Domain]
-       ↓                                ↓
-    Everyone                  [Authorized Edge 1] ←───→ [Authorized Edge 2]
-    downloads                  ↓ (WAN Pull)              ↓ (WAN Pull)
-    from here            [LAN Node / Mirror]       [LAN Node / Mirror]
-                               (Private)                 (Private)
+You need [Bun](https://bun.sh). `flatc` (the FlatBuffers compiler) is only needed if you change the
+`.fbs` schema. A domain is only needed to publish.
 
-(Slow, fragile)               (Fast, resilient, and collaborative)
+To build a standalone binary:
+
+```bash
+bun run compile     # dist/neus (linux-x64 target)
 ```
+
+The examples below use `neus` for `bun ./src/cli/index.ts`.
 
 ---
 
 ## Quick Start
 
-### Prerequisites
-
-- **Bun** (Node.js/npm compatible runtime)
-- **flatc** (FlatBuffers Compiler - required for protocol development)
-- A domain name (for publishing)
-- Basic command line knowledge
-
-### Installation
+### Publish
 
 ```bash
-# Install the Neusnet CLI
-bun install -g neusnet
-
-# Verify installation
-neus --version
-```
-
-### Publishing Content
-
-```bash
-# 1. Initialize a node for a domain
+# 1. Create an identity: Ed25519 key + empty signed manifest, in ~/neus/
 neus init --domain yourdomain.com
 
-# 2. Add the DNS Identity Record (from output)
-# _neusnet.yourdomain.com TXT "v=neus1; k=YOUR_PUBLIC_KEY"
+# 2. Print the public key and the DNS record to add
+neus id
+#    _neusnet.yourdomain.com TXT "v=neus1; k=<PUBLIC_KEY_HEX>"
 
-# 3. Publish a folder to a bucket (Merkle-DAG assembly)
+# 3. Publish a folder into a bucket
 neus publish ./docs --bucket public --at collection
 
-# The content is now live at: neus://domain.com/public/collection/
+# 4. Serve it (copy neus.conf.example to ~/.neus/neus.conf first)
+neus serve
 ```
 
-### Subscribing & Mirroring
+The content is addressed as `neus://yourdomain.com/public/collection/`.
+
+### Fetch
 
 ```bash
-# Transfer a specific resource to the local disk
-neus transfer neus://example.com/docs/report.pdf -o ./downloads/
+# One resource, copied out to a folder
+neus transfer neus://example.com/docs/report.pdf -o ./downloads
 
-# Mirror an entire domain to a local node
+# A whole domain, kept in the local pool (and served to others)
 neus mirror example.com
 
-# Build the virtual filesystem view
+# Symlink view of the mirrored domain, under ~/neus/virtual/
 neus vfs --mirror example.com
 
-# Content appears in:
-~/neus/virtual/mirror/example.com/
+# Check every blob of a saved manifest against its hash
+neus verify example.com
 ```
+
+Every command and flag: [docs/cli/](./docs/cli/.cli.md).
 
 ---
 
 ## How It Works
 
-### 1. Identity Through DNS
+### 1. Identity through DNS
 
-Domains prove ownership by publishing a public key in DNS:
+A domain proves ownership by publishing its public key in DNS:
 
 ```
 _neusnet.example.com. IN TXT "v=neus1; k=HEX_PUBLIC_KEY"
 ```
 
-### 2. Content Addressing
+### 2. Content addressing
 
-Files are stored by their SHA-256 hash, ensuring:
+Files are stored by SHA-256 hash, which gives:
 
-- Immutability (can't be changed without detection)
-- Deduplication (same file = same hash)
-- Integrity (corruption is immediately visible)
+- Integrity: a corrupted blob is detected by its hash
+- Deduplication: the same file is stored once
+- Immutability: a changed file is a different hash
 
-### 3. Signed Manifests
+### 3. Signed manifests
 
-Domain owners publish a signed manifest on the daemon port:
+The node serves its signed manifest at:
 
 ```
 http://example.com:22123/.well-known/neusnet.manifest.json
 ```
 
-Clients verify:
+A client checks that the manifest's Ed25519 signature matches the key in the domain's DNS record,
+then walks the Merkle-DAG of bucket indexes, verifying each against its hash.
 
-- DNS public key matches manifest signature
-- Manifest signature is valid (Ed25519)
-- HTTPS certificate matches domain (when reachable via HTTPS)
+### 4. Fetching
 
-### 4. Federated Fetching
+`mirror` downloads the manifest and the bucket indexes, then requests the missing blobs with plain
+HTTP GET, from the domain itself or from the peers you list with `-p`. A pull needs no open port;
+a node that others mirror from does.
 
-When mirroring content:
+### 5. Ports
 
-- The local node downloads the manifest and sharded bucket indexes.
-- All file data is requested via stateless HTTP GET requests.
-- Port-forwarding is only required for Edge Servers acting as mirror sources.
+| Port | What | Env |
+|---|---|---|
+| `22123` | node: serves manifests and blobs to peers | `NEUS_PORT` |
+| `23221` | gateway: web explorer and HTTP API | `NEUS_GATEWAY_PORT` |
 
-### 5. Selective Mirroring
-
-Choose how to interact with each bucket:
-
-- **IGNORE** - Don't show these files
-- **LAZY** - Show as virtual symlinks, download on-demand (Coming Soon)
-- **MIRROR** - Proactively sync and serve to others
-
-### 6. Infrastructure & Global Standards
-
-#### The "De Facto" Protocol Port: 22123
-
-The choice of `22123` is a deliberate act of **Independent Infrastructure Design**:
-
-- **Non-Colliding**: Outside the standard ranges for databases, web servers, and development tools.
-- **Institutional Signal**: Located in the IANA Registered Port range, signaling a dedicated network service.
-- **Independent Strategy**: Establishing port `22123` to provide a clear signal for institutional firewalls.
+Why `22123`: [docs/architecture/port-strategy.md](./docs/architecture/port-strategy.md).
 
 ---
 
-## Architecture Overview
+## Storage
 
-The protocol separates **Global Settings** (identity, private keys) from **Local Data** (blobs, caches).
+Two folders, not to be confused:
 
-- **Settings**: `~/.neus/` (Global configuration and signing keys)
-- **Data (The Pool)**: `~/neus/` (The default storage root)
+| Path | Holds |
+|---|---|
+| `~/neus/` (storage root, `NEUS_STORAGE`) | data: `pool/`, `mirror/`, `virtual/`, `subscriptions.json`, and `identity.key` |
+| `~/.neus/neus.conf` | settings only, no keys |
 
 ```
 ~/neus/
-├── pool/              # Content-addressed storage
-│   └── sha256/        # Files sharded by hash (ab/cd/ef/...)
-├── mirror/            # Manifests and indexes of other domains
-├── SUBSCRIPTIONS      # Subscription metadata
-└── virtual/           # Symlinked user-facing filesystem
+├── identity.key       # Ed25519 private key
+├── subscriptions.json # domains this node mirrors
+├── pool/              # content-addressed storage
+│   └── sha256/        # files sharded by hash (ab/cd/ef/...)
+├── mirror/            # manifests and indexes of other domains
+└── virtual/           # symlinked, user-facing view
     └── mirror/
         └── domain.com/
             └── file.txt → ../../../pool/sha256/abc123...
 ```
 
-**Key Insight:** Files in `virtual/` are just symlinks to hashes in `pool/`. The same file can appear in multiple places while only using disk space once.
-
----
-
-## Use Cases
-
-### 🎓 Academic Research
-
-Universities publish datasets. Other institutions mirror them to provide local high-speed access for researchers. Knowledge flows freely without cloud egress bills.
-
-### 🧪 Independent Researchers
-
-Researchers release datasets at `uni.edu/archive/`. Fans and relays mirror the content. The institution's home server handles thousands of requests with near-zero overhead.
-
-### 📚 Digital Archives
-
-Community archives publish collections. Volunteers mirror what they care about. Content survives even if the original archive faces pressure or technical failure.
-
-### 💾 Open Source Software
-
-Developers publish releases directly. Contributors mirror binaries to edge nodes. Downloads get faster as projects become popular, with no reliance on centralized CDNs.
-
-### 🗂️ Personal Publishing
-
-Any domain owner can publish content. No paywalls or algorithms are required. Distribution follows the domain's own rules and sovereign identity.
-
----
-
-## Project Status
-
-**Current Phase:** Edge Federation (v1.0.0-alpha-vfs)
-
-**Working:**
-
-- ✅ Content-addressed pool storage with 3-level sharding
-- ✅ Manifest generation with deterministic signing
-- ✅ DNS-anchored identity verification
-- ✅ Remote resource transfer & `mirror` sync
-- ✅ Zero-copy VFS Bridge (Symlink-based)
-
-**In Progress:**
-
-- 🚧 Background sync & automated polling
-- 🚧 Garbage Collection (GC) for orphaned blobs
-- 🚧 Selective syncing by bucket/folder
-
-**Planned:**
-
-- 📋 Web Dashboard/Explorer
-- 📋 On-the-fly lazy hydration for VFS
-- 📋 HTTP Range Request support
-
----
-
-## Documentation
-
-- **[Manifesto](./MANIFESTO.md)** - The vision and philosophy
-- **[Future Outlook](./docs/future/ipv6-and-nat-death.md)** - IPv6 and the End-to-End Internet
-- **[Technical Specification](./docs/architecture/technical-spec.md)** - Architecture and protocol details
-
----
-
-## Technology Stack
-
-- **Runtime**: Bun (Optimized for protocol performance)
-- **Language**: TypeScript
-- **Cryptography**: Ed25519 (via `@noble/ed25519`)
-- **Transport**: Stateless HTTP/1.1 (Default Port 22123, configurable via NEUS_PORT)
-- **VFS**: Symbolic link bridge (Zero-copy)
+Files in `virtual/` are symlinks into `pool/`, so the same file can appear in many places and take
+disk space once.
 
 ---
 
 ## Security
 
-### What Neusnet Protects Against
+**What Neusnet protects against**
 
-- ✅ **Content Tampering** - Cryptographic hashes verify every blob
-- ✅ **Impersonation** - DNS + signatures prove domain authority
-- ✅ **MITM Attacks** - Manifest delivery is verified against DNS identity
+- Content tampering: every blob is verified against its hash
+- Impersonation: the manifest signature must match the key in the domain's DNS record
+- Manifest rollback: `mirror` refuses an older manifest than the local copy (`--allow-rollback` overrides)
 
-### What Neusnet Does NOT Protect Against
+**What it does not protect against**
 
-- ❌ **Domain Hijacking** — DNSSEC support and registrar monitoring are recommended
-- ❌ **Compromised Keys** — Private key protection is equivalent to sovereignty
-- ❌ **Mirror DoS** - Always fallback to the origin server
+- Domain hijacking: DNSSEC and registrar monitoring are recommended
+- Compromised keys: whoever holds `identity.key` can publish as the domain
+- Mirror DoS: fall back to the origin server
 
----
-
-## 🔐 Autonomous Privacy & The "HNDL" Warning
-
-Neusnet enables direct content distribution without intermediaries, but requires the assumption of responsibilities inherent in a Federated system.
-
-### ⚠️ The "Harvest Now, Decrypt Later" Reality
-
-When publishing **Encrypted Buckets**, note:
-
-- **Ciphertext is Permanent**: Once a mirror node acquires encrypted blobs, they are retained indefinitely.
-- **Quantum Threat**: Data that is uncrackable today might become vulnerable to future compute capabilities.
-
-### 🛡️ Local-First Best Practices
-
-- **Public by Default**: Use Neusnet primarily for content that _should_ be preserved by the world.
-- **Data Governance**: Independence requires active stewardship of data and associated risks.
+Everything published is public. There is no encryption yet, so don't publish anything you need to
+keep private.
 
 ---
 
 ## FAQ
 
-### Q: Do I need to port forward?
+**Do I need to port-forward?**
+Not to pull content: that is outbound HTTP. Only a node that others mirror from needs an open port,
+and it must bind to a reachable address (`-H` / `NEUS_HOST`; the default is `127.0.0.1`).
 
-**A:** Not to pull content. End-users (Subscribers) utilize outbound HTTP. Open ports are only required when hosting an **Edge Server** for others to mirror from.
-
-### Q: How is this different from Syncthing?
-
-**A:** Syncthing is for personal sync between private devices. Neusnet is for **public distribution** to an unlimited federation of subscribers.
-
-### Q: Why use HTTP Port 22123?
-
-**A:** HTTP is utilized as a universal transport layer. A dedicated port (22123 by default, configurable via `NEUS_PORT`) ensures no conflict with standard website services while providing a clear signal for institutional firewalls.
+**How is this different from Syncthing?**
+Syncthing syncs private devices. Neusnet distributes public content to any number of subscribers.
 
 ---
 
-## Getting Involved
+## Technology
 
-Neusnet is **open source** and community-driven. Project participation from contributors, testers, and mirror operators is encouraged.
-
-1. **Star this repo** - Help visibility.
-2. **Join discussions** - Share ideas in GitHub Discussions.
-3. **Submit PRs** - Code contributions welcome.
+- Runtime: Bun
+- Language: TypeScript
+- Signatures: Ed25519 (`@noble/ed25519`)
+- Index format: FlatBuffers
+- CLI: commander
 
 ---
+
+## Documentation
+
+- [CLI guide](./docs/cli/.cli.md)
+- [Technical specification](./docs/architecture/technical-spec.md)
+- [Architecture notes](./docs/architecture/)
+- [Manifesto](./MANIFESTO.md): vision and roadmap
+- [Brand](./BRAND.md): the name and the logo
+- [Contributing](./CONTRIBUTING.md)
+
+---
+
+## Contributing
+
+Read [CONTRIBUTING.md](./CONTRIBUTING.md) first: it covers issue-first changes and how
+contributions are reviewed.
 
 ## License
 
-Apache License 2.0 - See [LICENSE](./LICENSE) and [NOTICE](./NOTICE) for details
-
----
+Apache License 2.0. See [LICENSE](./LICENSE) and [NOTICE](./NOTICE).
 
 ## Acknowledgments
 
-Inspired by:
-
-- **DNS** - 40 years of federated identity.
-- **Usenet** - The original distributed newsgroups.
-- **HTTP** - The universal transport that powers Neusnet.
-- **Bun** - Powering the protocol at speed.
-
----
-
-## ⚓ Symbolism and Design Philosophy
-
-The Neusnet logo is not merely decorative; it is a visual representation of the protocol's architecture and the ethos of a modern, federated internet.
-
-### The Hero Pose: Triumph over the Dangers of the Sea
-
-The Captain’s triumphant stance represents the protocol's ability to successfully navigate the "dangerous seas" of the modern web — characterized by link rot, centralized gatekeeping, and data volatility. It signifies the safe traversal of precious cargo (archived data) through a "dangerous" network.
-
-### A New Era of Leadership: The Woman of Neusnet
-
-Choosing a woman as the figurehead represents a departure from the old guard of the internet. She symbolizes a new era of leadership and a new protocol designed for a decentralized, inclusive, and modern internet landscape. This aligns with the project's guiding slogan: _"The world is hers, but she can share it with you."_
-
-### The Royal Navy Captain: A Symbol of Authority
-
-The choice of a Royal Navy Captain is a deliberate nod to authority and trust. In the Neusnet protocol, this represents the trusted domains that serve as the anchor for identity and content distribution. It reflects a disciplined, orderly approach to data stewardship.
-
-### The Ship: Neusnet as the Vessel
-
-The ship represents Neusnet itself—the technological vessel that carries information across the federation. It is the infrastructure designed to ensure that data remains afloat and accessible, regardless of the turbulent conditions of individual server nodes.
-
-### The Woman: The Spirit and Philosophy
-
-The figure is the living spirit of the protocol. She embodies the philosophy that information is a resource meant to be shared. Her presence ensures that the technical layers of the protocol (the "Ship") remain dedicated to the human goal of free and resilient information exchange.
-
----
-
-**Neusnet: the preservation of knowledge is everyone's responsibility.**
+Inspired by DNS, Usenet and HTTP, and built on Bun.
