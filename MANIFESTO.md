@@ -23,15 +23,9 @@ It's designed to answer one simple question:
 
 > **"What if your domain name could become a distributed filesystem that anyone can access, and authorized partner edges can help host?"**
 
-### Why "Neus"?
+### A New Usenet
 
-The protocol scheme `neus://` carries a layered meaning:
-
-- **German "neu"** means "new" — this is the new way the internet should work.
-- **English "news"** — the sound evokes information sharing and spreading knowledge.
-- **The "New Usenet"** — when pronounced, the name creates a bridge to **Usenet**, the original decentralized content network.
-
-Neusnet is a modern reimagining of the Usenet philosophy: content that flows between nodes, resides on local disks, and belongs to the community rather than a central platform. It is 4 characters short, memorable, and focuses on the mission: distributing content as freely as news once spread, with the resilience of the classic distributed web.
+Neusnet is a modern reimagining of the Usenet philosophy: content that flows between nodes, resides on local disks, and belongs to the community rather than a central platform. It aims to distribute content as freely as news once spread, with the resilience of the classic distributed web. (The name and the logo: [BRAND.md](./BRAND.md).)
 
 ### In Practice
 
@@ -171,12 +165,6 @@ Neusnet doesn't reinvent the wheel. It combines battle-tested technologies:
 
 ---
 
-## Comparison to Existing Solutions
-
-| **Legal Accountability** | Clear (domain owner) | Unclear (anonymous) | Unclear (anonymous) | Clear (provider) |
-
----
-
 ## Why Now?
 
 Several trends make this possible today that weren't feasible 10 years ago:
@@ -214,16 +202,19 @@ IPv6 is restoring the original "flat" architecture of the internet by eliminatin
 - Edge-to-Edge recursive mirroring.
 - Zero-copy mirrored views.
 - Subscription ledger for node intent.
+- Garbage Collection (GC) for orphaned blobs (`neus gc`).
 
 ### Phase 3: Polish & Scale (Q4 2026)
 - Gateway lazy loading (50k+ file support).
 - Background sync & automated polling.
-- Garbage Collection (GC) for orphaned blobs.
+- Selective syncing by bucket/folder.
 
 ### Phase 4: Privacy & Mesh (2027+)
 - Client-side AES-256 encryption.
 - Blind Mirroring (hosting ciphertext).
 - Global Edge Relays.
+
+**Harvest Now, Decrypt Later.** Encryption will not make a mirror forget. Once a mirror node holds an encrypted blob it keeps it indefinitely, and data that is uncrackable today might become vulnerable to future compute. Neusnet is best used for content that *should* be preserved by the world; independence means actively stewarding your data and its risks.
 
 ---
 
@@ -275,13 +266,15 @@ The goal is not to dismantle existing structures, but to restore the original in
 
 ## Collaboration
 
-- **Repository:** [Coming Soon - Q2 2026]
-- **Discussion:** [Coming Soon]
-- **Specification:** [See Technical Documentation]
+- **Repository:** [github.com/neusnet/neusnet](https://github.com/neusnet/neusnet)
+- **Contributing:** [CONTRIBUTING.md](./CONTRIBUTING.md)
+- **Specification:** [Technical Specification](./docs/architecture/technical-spec.md)
 
 **The future of the internet is defined not by platforms, but by independent participants.**
 
 **Standardization and resilient distribution are achieved through community collaboration.**
+
+**Neusnet: the preservation of knowledge is everyone's responsibility.**
 
 ---
 
