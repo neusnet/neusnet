@@ -76,7 +76,7 @@ Unlike many decentralized protocols that require specialized software or dedicat
 ## Core Principles
 
 ### 1. **Identity Through DNS**
-A domain serves as a permanent identity. No anonymous hashes or complex wallet addresses are required. Resources are identified via `neus://domain.com` — human-readable, verifiable, and sovereign.
+A domain serves as a permanent identity. No anonymous hashes or complex wallet addresses are required. Resources are identified via `neus://domain.com`—human-readable, verifiable, and sovereign.
 
 ### 2. **Ownership Through Cryptography**
 Every manifest is signed with a private key. Every client verifies the signature against the domain's DNS record. Impersonation and tampering are cryptographically prevented.
@@ -104,7 +104,7 @@ This is open source infrastructure, not a product seeking Series A funding. Like
 Neusnet focuses on solving one specific problem: **sustainable, distributed content sharing**. While websites, web apps, and interactive services serve their designated purposes, Neusnet addresses challenges where standard HTTP is less efficient: **large files, archival content, and community distribution**.
 
 ### ❌ Not Anonymous
-IPFS provides anonymous but unaccountable hashes. Neusnet provides `neus://domain.com` — an accountable but autonomous identity. Domain owners remain reachable for legal or administrative notices, ensuring decentralization with accountability rather than anonymity with chaos.
+IPFS provides anonymous but unaccountable hashes. Neusnet provides `neus://domain.com`—an accountable but autonomous identity. Domain owners remain reachable for legal or administrative notices, ensuring decentralization with accountability rather than anonymity with chaos.
 
 ---
 
@@ -155,11 +155,11 @@ Independent creators (authors, photographers, researchers) publish directly via 
 
 Neusnet doesn't reinvent the wheel. It combines battle-tested technologies:
 
-- **DNS (RFC 1035, 1987)** — 40 years of proven identity infrastructure
-- **HTTP/HTTPS (RFC 2616, 1999)** — Universal, cached, understood by every device
-- **Ed25519 Signatures (2011)** — Fast, secure, standard cryptography
-- **Content-Addressable Storage** — Sharded, global deduplication at the edge
-- **Merkle Trees (1979)** — Efficient verification of large datasets
+- **DNS (RFC 1035, 1987)**—40 years of proven identity infrastructure
+- **HTTP/HTTPS (RFC 2616, 1999)**—Universal, cached, understood by every device
+- **Ed25519 Signatures (2011)**—Fast, secure, standard cryptography
+- **Content-Addressable Storage**—Sharded, global deduplication at the edge
+- **Merkle Trees (1979)**—Efficient verification of large datasets
 
 **If these technologies can run the internet, they can run Neusnet.**
 
@@ -173,7 +173,7 @@ Several trends make this possible today that weren't feasible 10 years ago:
 Modern high-speed home connections (Fiber/5G) provide significant upload bandwidth, enabling any household to function as a high-fidelity CDN node.
 
 ### 2. **Hardware Is Cheap**
-Raspberry Pi, old laptops, NAS devices — everyone has spare hardware that can run 24/7.
+Raspberry Pi, old laptops, NAS devices—everyone has spare hardware that can run 24/7.
 
 ### 3. **Platform Fatigue Is Real**
 Twitter chaos. Reddit API lockdown. YouTube demonetization. People want alternatives.
@@ -223,11 +223,11 @@ IPv6 is restoring the original "flat" architecture of the internet by eliminatin
 Neusnet is **open source** from day one. This isn't a startup pitch; it's a call to collaborate.
 
 ### Required Roles:
-- **Developers** — Help build the reference implementation
-- **Sysadmins** — Run early relay nodes
-- **Writers** — Document use cases and tutorials
-- **Users** — Test, provide feedback, and spread the word
-- **Domain Owners** — Be among the first publishers
+- **Developers**—Help build the reference implementation
+- **Sysadmins**—Run early relay nodes
+- **Writers**—Document use cases and tutorials
+- **Users**—Test, provide feedback, and spread the word
+- **Domain Owners**—Be among the first publishers
 
 ### Out of Scope:
 - Venture capital
@@ -246,7 +246,7 @@ Imagine a web where:
 - Researchers share data without institutional budgets
 - Archives preserve culture collaboratively
 - Communities own their platforms
-- Success doesn't require money — just content people want
+- Success doesn't require money—just content people want
 
 **That's not utopian. It's just peer-to-peer distribution with good UX.**
 
@@ -279,4 +279,4 @@ The goal is not to dismantle existing structures, but to restore the original in
 ---
 
 *Neusnet: The Autonomous Content Protocol*
-*Version 1.0 Manifesto — February 2026*
+*Version 1.0 Manifesto—February 2026*

@@ -1,17 +1,17 @@
-# Neusnet — Name and Logo
+# Neusnet: Name and Logo
 
 ## Pronunciation
 
-Officially pronounced "neus" (like "news") — because information is meant to be shared.
+Officially pronounced "neus" (like "news")—because information is meant to be shared.
 
 ## Why "Neus"?
 
 The name carries a multilingual pun:
 
-- **German "neu"** = "new" — Suggesting a new way for the web to work
-- **English "news"** — Information spreading freely across the network
-- **The "New Usenet"** — A bridge to **Usenet**, the original decentralized content network. Neusnet reimagines that philosophy: content that flows between nodes, resides on local disks, and belongs to the community rather than a central platform.
-- **German reading "noise"** — Phonetically, "neus" (noys) sounds like "noise." This represents the "digital noise" of content-addressed blob transfers — thousands of data chunks resounding across server nodes, appearing as noise to observers but becoming a clear signal once reassembled by a subscriber.
+- **German "neu"** = "new"—Suggesting a new way for the web to work
+- **English "news"**—Information spreading freely across the network
+- **The "New Usenet"**—A bridge to **Usenet**, the original decentralized content network. Neusnet reimagines that philosophy: content that flows between nodes, resides on local disks, and belongs to the community rather than a central platform.
+- **German reading "noise"**—Phonetically, "neus" (noys) sounds like "noise." This represents the "digital noise" of content-addressed blob transfers—thousands of data chunks resounding across server nodes, appearing as noise to observers but becoming a clear signal once reassembled by a subscriber.
 
 While it is officially pronounced like "news" in English, the "noise" reading highlights the protocol's reality: a decentralized background hum of data distribution where trust turns noise into information.
 
@@ -27,7 +27,7 @@ The Neusnet logo is not merely decorative; it is a visual representation of the 
 
 ### The Hero Pose: Triumph over the Dangers of the Sea
 
-The Captain’s triumphant stance represents the protocol's ability to successfully navigate the "dangerous seas" of the modern web — characterized by link rot, centralized gatekeeping, and data volatility. It signifies the safe traversal of precious cargo (archived data) through a "dangerous" network.
+The Captain’s triumphant stance represents the protocol's ability to successfully navigate the "dangerous seas" of the modern web—characterized by link rot, centralized gatekeeping, and data volatility. It signifies the safe traversal of precious cargo (archived data) through a "dangerous" network.
 
 ### A New Era of Leadership: The Woman of Neusnet
 
