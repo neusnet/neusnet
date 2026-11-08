@@ -143,6 +143,11 @@ Client fetches the signed manifest from the daemon port:
 GET http://domain.com:22123/.well-known/neusnet/domains/domain.com/manifest.json
 ```
 
+The same URL shape works on the origin and on any mirror; there is no separate route for a
+node's own manifest. The `<domain>` segment is the canonical form only: the lowercase A-label
+(punycode) with LDH syntax and no trailing dot. A node answers 404 for any other spelling of a
+domain, as for a domain it does not carry, so each domain has exactly one URL.
+
 #### Step 3: Signature Verification
 
 The manifest contains:

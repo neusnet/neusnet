@@ -1,4 +1,5 @@
 import { existsSync } from "fs";
+import { domainToASCII } from "url";
 import { mkdir, unlink } from "fs/promises";
 import { join } from "path";
 import type { Bucket, DirectoryEntry, DownloadProgress, Manifest } from "../types";
@@ -26,6 +27,11 @@ export async function fetchAndVerifyManifest(
   publicKey?: Uint8Array,
   options: { skipVerify?: boolean } = {}
 ): Promise<Manifest> {
+  // The relay accepts only the canonical form (lowercase A-label, no trailing dot).
+  const canonical = domainToASCII(domain.trim()).replace(/\.$/, "");
+  if (!canonical) throw new Error(`Invalid domain: ${domain}`);
+  domain = canonical;
+
   // Ask for the requested domain's manifest by name, so a mirror can relay it.
   const response = await fetch(`${remoteUrl}${manifestRelayPath(domain)}`);
 

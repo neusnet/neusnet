@@ -1,6 +1,6 @@
 ---
 name: wire-protocol
-description: The HTTP endpoints the daemon serves — own manifest, manifest relay by domain, node descriptor, range-capable blob fetch at the announced location — plus the signature-skip escape hatch
+description: The HTTP endpoints the daemon serves — manifest relay by domain (own included), node descriptor, range-capable blob fetch at the announced location — plus the signature-skip escape hatch
 metadata:
   type: reference
 paths:
@@ -13,13 +13,12 @@ paths:
 
 Back to the [index](MEMORY.md).
 
-The P2P wire protocol is stateless HTTP/1.1 (`src/server/protocol.ts`, `handleProtocolRequest`). Exactly four endpoints:
+The P2P wire protocol is stateless HTTP/1.1 (`src/server/protocol.ts`, `handleProtocolRequest`). Exactly three endpoints:
 
 Every well-known URL sits under the one name `/.well-known/neusnet/` (`WELL_KNOWN_PREFIX`), so a single RFC 8615 registration covers them all. `node.json` and `feed.json` sit directly under the prefix; domains live in their own `domains/` segment, so they are never read as a domain.
 
-- **`GET /.well-known/neusnet/manifest.json`** → the node's **own** signed manifest (`respondWithManifest`). Path is `MANIFEST_PATH` constant. No client in the repo fetches it; clients use the relay route. See [[manifest-signing]].
-- **`GET /.well-known/neusnet/domains/<domain>/manifest.json`** → manifest relay (`respondWithDomainManifest`, path from `manifestRelayPath`): the signed manifest of any domain the node carries — its own `<storage>/neusnet.manifest.json` or a mirrored `mirror/<domain>/neusnet.manifest.json`, served only if the file's `domain` field matches. Read from disk per request (the daemon context is built once at startup). The domain is lowercased and validated against a hostname regex before any disk access (blocks `..%2F` traversal; `URL.pathname` is not decoded) → 400. Not carried → 404.
-  - Client (`fetchAndVerifyManifest`, `src/core/mirror.ts`) asks only the relay route, even when the peer is the domain itself. 404 → fails ("peer does not carry"); any other error → fails with the HTTP status. No fallback path: the protocol is pre-release, so there are no old peers to support.
+- **`GET /.well-known/neusnet/domains/<domain>/manifest.json`** → manifest relay (`respondWithDomainManifest`, path from `manifestRelayPath`): the signed manifest of any domain the node carries, **the only manifest route** (the origin is no special case) — its own `<storage>/neusnet.manifest.json` or a mirrored `mirror/<domain>/neusnet.manifest.json`, served only if the file's `domain` field matches. Read from disk per request (the daemon context is built once at startup). The segment must already be canonical (lowercase A-label/punycode, LDH syntax, no trailing dot, ≤253): it is validated against `DOMAIN_PATTERN` before any disk access (blocks `..%2F` traversal; `URL.pathname` is not decoded) and **never normalized**, so one domain has one URL. Anything else, or a domain not carried, → 404 (no 400).
+  - Client (`fetchAndVerifyManifest`, `src/core/mirror.ts`) asks only the relay route, even when the peer is the domain itself, after canonicalizing the domain (`domainToASCII`, lowercase, trailing dot stripped; empty → "Invalid domain"). 404 → fails ("peer does not carry"); any other error → fails with the HTTP status. No fallback path: the protocol is pre-release, so there are no old peers to support.
   - Safe because the key comes from DNS (or `--key`) for the *requested* domain and `domain` is pinned. It proves **integrity, not freshness**: a relay can serve an older manifest that is still validly signed (rollback/freeze). With `--skip-verify` the relay is fully trusted — it controls `domain` too.
 - **`GET /.well-known/neusnet/node.json`** → the node descriptor (`respondWithNodeDescriptor`): `{spec_version, domain?, blobs}`. Unsigned on purpose (blobs verify by hash, manifests against DNS). `blobs` is a URI template with one `{hash}`: a `/path/{hash}` or an absolute `http(s)` URL; `domain` only when the node has its own manifest. Why it exists: BCP 190 (RFC 8820) — a spec must not fix paths on someone else's origin, so the blob path is the node's choice. Set by `NEUS_BLOBS_PATH` (default `DEFAULT_BLOBS_TEMPLATE`), validated by `parseBlobsTemplate` when the context is built (invalid → the daemon refuses to start) and kept on `ServerContext.blobsTemplate`.
   - Client (`resolveBlobTemplate` / `blobUrl`, `src/core/mirror.ts`): `downloadBlob` fetches the descriptor from the peer's **origin** and expands the template. **Required, no fallback to a default path**: missing or invalid → "Peer has no node descriptor", which `PeerList` treats as a dead peer. Cached per origin for 5 min; failures are not cached (`clearBlobTemplateCache` for tests). The announced URL is untrusted input: only `http(s)` is accepted. A peer can send blobs through another host (hash-verified, so no trust needed), but it can also make the client issue GETs to hosts of its choosing.

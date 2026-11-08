@@ -77,10 +77,26 @@ describe("Manifest Relay: Miku -> Kaito -> Luka", () => {
     expect(res.status).toBe(404);
   });
 
-  it("should answer 400 for an invalid domain", async () => {
+  it("should answer 404 for anything but the canonical domain form", async () => {
     await setupRelay();
-    const res = await fetch(`http://localhost:${kaitoServer.port}/.well-known/neusnet/domains/..%2F..%2Fetc/manifest.json`);
-    expect(res.status).toBe(400);
+    const relay = (segment: string) =>
+      fetch(`http://localhost:${kaitoServer.port}/.well-known/neusnet/domains/${segment}/manifest.json`);
+
+    expect((await relay(MIKU_DOMAIN)).status).toBe(200);
+    for (const segment of ["..%2F..%2Fetc", "MIKU.voc", `${MIKU_DOMAIN}.`, "miku_voc", "m%C3%ADku.voc"]) {
+      expect((await relay(segment)).status).toBe(404);
+    }
+  });
+
+  it("should serve the origin's own domain through the same route as any mirrored one", async () => {
+    await setupRelay();
+    const res = await fetch(`http://localhost:${mikuServer.port}/.well-known/neusnet/domains/${MIKU_DOMAIN}/manifest.json`);
+    expect(res.status).toBe(200);
+    expect((await res.json() as any).domain).toBe(MIKU_DOMAIN);
+
+    // The shorthand own-manifest route is gone
+    const old = await fetch(`http://localhost:${mikuServer.port}/.well-known/neusnet/manifest.json`);
+    expect(old.status).toBe(404);
   });
 
   it("should reject a relayed manifest that was tampered with", async () => {

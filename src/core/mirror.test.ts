@@ -219,6 +219,26 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
     await expect(fetchAndVerifyManifest("other.com", "http://test", undefined, { skipVerify: true })).rejects.toThrow("Domain mismatch");
   });
 
+  test("fetchAndVerifyManifest: asks for the canonical domain form", async () => {
+    const requested: string[] = [];
+    fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (url: any) => {
+      requested.push(String(url));
+      return new Response("Not found", { status: 404 });
+    }) as any);
+
+    for (const input of ["Example.COM", "example.com.", " example.com ", "bücher.example"]) {
+      await expect(fetchAndVerifyManifest(input, "http://test", undefined, { skipVerify: true })).rejects.toThrow("peer does not carry");
+    }
+    expect(requested).toEqual([
+      `http://test${manifestRelayPath("example.com")}`,
+      `http://test${manifestRelayPath("example.com")}`,
+      `http://test${manifestRelayPath("example.com")}`,
+      `http://test${manifestRelayPath("xn--bcher-kva.example")}`,
+    ]);
+
+    await expect(fetchAndVerifyManifest("", "http://test", undefined, { skipVerify: true })).rejects.toThrow("Invalid domain");
+  });
+
   test("fetchAndVerifyManifest: asks only the relay route", async () => {
     const mockManifest = { spec_version: "1.0", domain: "test.com", content: {}, signature: "" };
     let requested: string[] = [];

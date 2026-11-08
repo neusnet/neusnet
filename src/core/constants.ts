@@ -4,7 +4,6 @@
 
 // Every well-known URL of the protocol lives under this one name (RFC 8615)
 export const WELL_KNOWN_PREFIX = "/.well-known/neusnet/";
-export const MANIFEST_PATH = `${WELL_KNOWN_PREFIX}manifest.json`;
 export const MANIFEST_FILENAME = "neusnet.manifest.json";
 // Domains sit in their own segment, so the prefix stays free for other files
 export const MANIFEST_RELAY_PREFIX = `${WELL_KNOWN_PREFIX}domains/`;

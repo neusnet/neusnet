@@ -49,24 +49,6 @@ export function parseRange(
 }
 
 /**
- * Helper function to respond with the manifest file.
- *
- * @param storageRoot The root directory of the storage pool.
- * @returns A Response object containing the manifest file.
- */
-export async function respondWithManifest(
-  storageRoot: string,
-) {
-  const file = Bun.file(`${storageRoot}/neusnet.manifest.json`);
-  if (!(await file.exists())) return null;
-
-  return new Response(file, {
-    headers: { "Content-Type": "application/json" },
-    status: 200
-  });
-}
-
-/**
  * Validates the blob location a node announces and mounts.
  *
  * @param raw The configured template (NEUS_BLOBS_PATH), or undefined for the default.
@@ -128,17 +110,17 @@ const DOMAIN_PATTERN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z
  *
  * @param storageRoot The root directory of the storage pool.
  * @param rawDomain The domain taken from the request path (not decoded).
- * @returns The manifest, 400 for an invalid domain, or 404 when not carried.
+ * @returns The manifest, or 404 when the domain is not carried or not in canonical form.
  */
 export async function respondWithDomainManifest(
   storageRoot: string,
   rawDomain: string,
 ): Promise<Response> {
-  const domain = rawDomain.toLowerCase();
-
-  // Validated before any disk access: blocks traversal like `..%2F..%2Fetc`
+  // Only the canonical form is a valid segment (lowercase A-label, no trailing dot), so one
+  // domain has one URL. Checked before any disk access: it also blocks traversal like `..%2F..%2Fetc`.
+  const domain = rawDomain;
   if (domain.length > 253 || !DOMAIN_PATTERN.test(domain)) {
-    return new Response("Invalid domain", { status: 400 });
+    return new Response("Not found", { status: 404 });
   }
 
   const candidates = [

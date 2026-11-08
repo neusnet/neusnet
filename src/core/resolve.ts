@@ -4,7 +4,6 @@ import { calculateFileHash, sanitizeHash } from "./hash";
 import { getPoolPath, loadBucketIndex } from "./storage";
 import { walkDir } from "./utils/files";
 import { ensureTrailingSlash, getVirtualPathFromUri, joinProtocolPaths, normalizePath, stripBucketPrefix } from "./utils/paths";
-import { MANIFEST_PATH } from "./constants";
 
 /**
  * Resolves a protocol path (e.g., /music/song.mp3) to its file metadata
