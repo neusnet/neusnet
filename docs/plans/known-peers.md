@@ -37,7 +37,7 @@ adds those remembered peers as fallbacks. With the setting off, nothing changes.
 
 ## Storage
 
-`<storage>/mirror/<domain>/peers.json`, next to the saved `neusnet.manifest.json`:
+`<storage>/mirror/<domain>/peers.json`, next to the saved `manifest.json`:
 
 ```json
 {

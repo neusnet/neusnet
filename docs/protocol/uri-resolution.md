@@ -7,7 +7,7 @@ Format: `neus://<domain>/<path>`
 
 ## Resolution Flow
 1.  **Domain Resolution**: The `domain` is mapped to a public key (via DNS TXT records or local cache).
-2.  **Manifest Retrieval**: Every domain has a root `neusnet.manifest.json`.
+2.  **Manifest Retrieval**: Every domain has one signed manifest, fetched from `/.well-known/neusnet/domains/<domain>/manifest.json` on any node that carries it.
 3.  **Bucket Mapping**: The `path` is checked against the `buckets` listed in the manifest to find the correct shard.
 4.  **Shard Lookup**: The bucket points to an `index_hash`. This hash is retrieved from the CAS pool as a [Binary Index](binary-indices.md) blob.
 5.  **File Resolution**: The `path` is resolved within the binary `BucketIndex` to find the specific content hash.

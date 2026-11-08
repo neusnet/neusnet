@@ -45,7 +45,7 @@ describe("CLI Unpublish Action", () => {
 
     expect(result).toBe(true);
 
-    const manifest = JSON.parse(await readFile(join(TEST_STORAGE, "neusnet.manifest.json"), "utf-8"));
+    const manifest = JSON.parse(await readFile(join(TEST_STORAGE, "manifest.json"), "utf-8"));
     const bucket = manifest.content.buckets[0];
 
     // Verify file count updated (3 total: index.html, miku.png, rin.png -> 2)
@@ -65,7 +65,7 @@ describe("CLI Unpublish Action", () => {
 
     expect(result).toBe(true);
 
-    const manifest = JSON.parse(await readFile(join(TEST_STORAGE, "neusnet.manifest.json"), "utf-8"));
+    const manifest = JSON.parse(await readFile(join(TEST_STORAGE, "manifest.json"), "utf-8"));
     const bucket = manifest.content.buckets[0];
 
     // index.html remains
@@ -83,7 +83,7 @@ describe("CLI Unpublish Action", () => {
 
     expect(result).toBe(true);
 
-    const manifest = JSON.parse(await readFile(join(TEST_STORAGE, "neusnet.manifest.json"), "utf-8"));
+    const manifest = JSON.parse(await readFile(join(TEST_STORAGE, "manifest.json"), "utf-8"));
     const bucket = manifest.content.buckets[0];
     expect(bucket.file_count).toBe(2); // index.html + rin.png
 
@@ -111,7 +111,7 @@ describe("CLI Unpublish Action", () => {
     // 2. Remove index.html
     await unpublishAction(`index.html`, TEST_STORAGE, { domain: TEST_DOMAIN, key: TEST_KEY });
 
-    const manifest = JSON.parse(await readFile(join(TEST_STORAGE, "neusnet.manifest.json"), "utf-8"));
+    const manifest = JSON.parse(await readFile(join(TEST_STORAGE, "manifest.json"), "utf-8"));
     expect(manifest.content.buckets.length).toBe(1);
     expect(manifest.content.buckets[0].file_count).toBe(0);
   });
@@ -121,7 +121,7 @@ describe("CLI Unpublish Action", () => {
     const result = await unpublishAction(path, TEST_STORAGE, { domain: TEST_DOMAIN, key: TEST_KEY });
 
     expect(result).toBe(true);
-    const manifest = JSON.parse(await readFile(join(TEST_STORAGE, "neusnet.manifest.json"), "utf-8"));
+    const manifest = JSON.parse(await readFile(join(TEST_STORAGE, "manifest.json"), "utf-8"));
     expect(manifest.content.buckets.length).toBe(0);
   });
 });

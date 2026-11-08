@@ -1,4 +1,5 @@
 import { join } from "path";
+import { MANIFEST_FILENAME } from "../../core/constants";
 import { canonicalStringify, createManifest, loadManifest } from "../../core/manifest";
 import { unpublishPath } from "../../core/unpublish";
 import { resolveIdentity } from "../../core/utils/id";
@@ -31,7 +32,7 @@ export async function unpublishAction(
   console.log(`\n${paint("red", `🗑️  Unpublishing ${normalizedPath}`)}`);
 
   // 1. Load Manifest
-  const manifestPath = join(storageRoot, "neusnet.manifest.json");
+  const manifestPath = join(storageRoot, MANIFEST_FILENAME);
   const manifest = await loadManifest(manifestPath, domain);
   if (!manifest) throw new Error("Manifest not found. Ensure the storage root is correct.");
 

@@ -2,6 +2,7 @@ import type { Server } from "bun";
 import { existsSync, readdirSync, watch } from "fs";
 import { join } from "path";
 import { getMemoryLimit } from "../core/config";
+import { MANIFEST_FILENAME } from "../core/constants";
 import { Logger } from "../core/logger";
 import { getPoolPath } from "../core/storage";
 import { parseBlobsTemplate } from "../core/utils/network";
@@ -36,7 +37,7 @@ export async function startNode(
   hostname: string = "127.0.0.1"
 ): Promise<Server<undefined>> {
   if (!context) {
-    context = await buildContext(`${storageRoot}/neusnet.manifest.json`, storageRoot);
+    context = await buildContext(join(storageRoot, MANIFEST_FILENAME), storageRoot);
     log.info(`🛡️  Neusnet Node: Protocol Engine active [Port ${port}]`);
     log.info(`📂 Pool linked at: ${storageRoot}`);
   }
@@ -81,7 +82,7 @@ export async function startGateway(
   hostname: string = "127.0.0.1"
 ): Promise<Server<undefined>> {
   if (!context) {
-    context = await buildContext(`${storageRoot}/neusnet.manifest.json`, storageRoot);
+    context = await buildContext(join(storageRoot, MANIFEST_FILENAME), storageRoot);
     log.info(`🌐 Neusnet Gateway: Web Interface active [Port ${port}]`);
     log.info(`💎 Explorer namespace: /neus/`);
   }
@@ -131,7 +132,7 @@ export async function startDaemon(
   hostname: string = process.env.NEUS_HOST || "127.0.0.1",
   mode: "both" | "node" | "gateway" = "both"
 ): Promise<void> {
-  const manifestPath = `${storageRoot}/neusnet.manifest.json`;
+  const manifestPath = join(storageRoot, MANIFEST_FILENAME);
 
   // 1. Initial Load
   let context = await buildContext(manifestPath, storageRoot);
@@ -194,7 +195,7 @@ export async function startDaemon(
   }
 
   watch(mirrorDir, { recursive: true }, async (event, filename) => {
-    if (filename === "neusnet.manifest.json" || filename?.endsWith(".json")) {
+    if (filename === MANIFEST_FILENAME || filename?.endsWith(".json")) {
         await performContextSwap(`mirror:${filename || "unknown"}`);
     }
   });
@@ -286,7 +287,7 @@ export async function buildContext(
       .map(dirent => dirent.name);
 
     for (const domain of domains) {
-      const mirrorManifestPath = join(mirrorRoot, domain, "neusnet.manifest.json");
+      const mirrorManifestPath = join(mirrorRoot, domain, MANIFEST_FILENAME);
       // Mirrored content is namespaced under /mirror/<domain>/
       const virtualPrefix = `/mirror/${domain}`;
       await ingestManifest(mirrorManifestPath, virtualPrefix, context, storageRoot);

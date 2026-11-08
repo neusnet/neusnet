@@ -2,7 +2,7 @@
 
 ## The Problem
 During development, a "Desync" occurs when a user runs the `publish` command while the `serve` daemon is already running.
-- **Symptom**: The daemon's in-memory `metaMap` (hash -> metadata) remains stale, even though the `neusnet.manifest.json` on disk has been updated.
+- **Symptom**: The daemon's in-memory `metaMap` (hash -> metadata) remains stale, even though the `manifest.json` on disk has been updated.
 - **Result**: Browsers receive correct binary bits (synced via disk) but incorrect metadata (e.g., MIME type default "application/octet-stream" and filename "download").
 
 ---

@@ -49,7 +49,7 @@ describe("Mirror Simulation: Miku to Kaito", () => {
     });
 
     // 3. Start Miku's node
-    const context = await buildContext(join(MIKU_STORAGE, "neusnet.manifest.json"), MIKU_STORAGE);
+    const context = await buildContext(join(MIKU_STORAGE, "manifest.json"), MIKU_STORAGE);
     mikuServer = await startNode(0, context, MIKU_STORAGE);
     const mikuPort = mikuServer.port;
 
@@ -60,7 +60,7 @@ describe("Mirror Simulation: Miku to Kaito", () => {
     });
 
     // 5. Verify Kaito's storage
-    const mirroredManifestPath = join(KAITO_STORAGE, "mirror", MIKU_DOMAIN, "neusnet.manifest.json");
+    const mirroredManifestPath = join(KAITO_STORAGE, "mirror", MIKU_DOMAIN, "manifest.json");
     expect(existsSync(mirroredManifestPath)).toBe(true);
 
     const kaitoManifest = JSON.parse(await readFile(mirroredManifestPath, "utf-8"));
@@ -101,7 +101,7 @@ describe("Mirror Simulation: Miku to Kaito", () => {
     });
 
     // 3. Start Miku's node
-    const context = await buildContext(join(MIKU_STORAGE, "neusnet.manifest.json"), MIKU_STORAGE);
+    const context = await buildContext(join(MIKU_STORAGE, "manifest.json"), MIKU_STORAGE);
     mikuServer = await startNode(0, context, MIKU_STORAGE);
     const mikuPort = mikuServer.port;
 

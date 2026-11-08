@@ -1,5 +1,6 @@
 import { join } from "path";
 import type { Bucket, IngestProgressEvent, PublishResult } from "../types";
+import { MANIFEST_FILENAME } from "./constants";
 import { ingestObjectWorker } from "./ingest";
 import { canonicalStringify, createManifest, loadManifest } from "./manifest";
 import { updateMerkleDag } from "./merkle";
@@ -57,7 +58,7 @@ export async function publishObject(
   );
 
   // 2. LOAD MANIFEST
-  const manifestPath = join(storageRoot, "neusnet.manifest.json");
+  const manifestPath = join(storageRoot, MANIFEST_FILENAME);
   const oldManifest = await loadManifest(manifestPath, domain);
 
   // 3. MERGE LOGIC: Determine how this content fits into the bucket

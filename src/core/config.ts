@@ -19,7 +19,6 @@ export function findProjectRoot(startDir: string = process.cwd()): string | null
     // Look for markers in the current directory
     const markers = [
       join(curr, ".neus"),
-      join(curr, "neusnet.manifest.json"),
       join(curr, "neus.conf"),
       join(curr, "neus.config")
     ];

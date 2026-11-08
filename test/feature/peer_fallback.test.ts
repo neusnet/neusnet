@@ -38,7 +38,7 @@ describe("Peer Fallback: --peer tried in order", () => {
       key: MIKU_PRIV
     });
 
-    const mikuContext = await buildContext(join(MIKU_STORAGE, "neusnet.manifest.json"), MIKU_STORAGE);
+    const mikuContext = await buildContext(join(MIKU_STORAGE, "manifest.json"), MIKU_STORAGE);
     mikuServer = await startNode(0, mikuContext, MIKU_STORAGE);
     return `http://localhost:${mikuServer.port}`;
   }
@@ -86,7 +86,7 @@ describe("Peer Fallback: --peer tried in order", () => {
     expect(existsSync(kaitoBlob)).toBe(true);
     await writeFile(kaitoBlob, randomBytes(64));
 
-    const kaitoContext = await buildContext(join(KAITO_STORAGE, "neusnet.manifest.json"), KAITO_STORAGE);
+    const kaitoContext = await buildContext(join(KAITO_STORAGE, "manifest.json"), KAITO_STORAGE);
     kaitoServer = await startNode(0, kaitoContext, KAITO_STORAGE);
 
     await mirrorAction(MIKU_DOMAIN, LUKA_STORAGE, { peer: [`http://localhost:${kaitoServer.port}`, miku], key: MIKU_PUB });

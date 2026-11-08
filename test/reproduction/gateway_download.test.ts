@@ -35,7 +35,7 @@ describe("Gateway Folder Download", () => {
     });
 
     // 2. Build server context
-    const manifestPath = join(STORAGE, "neusnet.manifest.json");
+    const manifestPath = join(STORAGE, "manifest.json");
     const context = await buildContext(manifestPath, STORAGE);
 
     // 3. Mock a gateway request for the folder download

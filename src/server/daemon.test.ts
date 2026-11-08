@@ -17,7 +17,7 @@ async function putIndex(index: BucketIndex): Promise<string> {
 }
 
 async function writeManifest(manifest: Manifest): Promise<string> {
-  const path = join(testDir, "neusnet.manifest.json");
+  const path = join(testDir, "manifest.json");
   await writeFile(path, JSON.stringify(manifest));
   return path;
 }
@@ -73,7 +73,7 @@ describe("buildContext", () => {
     ]);
     await writeManifest(manifest);
 
-    const ctx = await buildContext(join(testDir, "neusnet.manifest.json"), testDir);
+    const ctx = await buildContext(join(testDir, "manifest.json"), testDir);
 
     expect(ctx.domain).toBe("mynode.local");
     expect(ctx.manifests.has("mynode.local")).toBe(true);
@@ -90,7 +90,7 @@ describe("buildContext", () => {
     ]);
     await writeManifest(manifest);
 
-    const ctx = await buildContext(join(testDir, "neusnet.manifest.json"), testDir);
+    const ctx = await buildContext(join(testDir, "manifest.json"), testDir);
 
     // Only the bucket whose pool shard exists should be counted
     expect(ctx.bucketCount).toBe(1);
@@ -110,7 +110,7 @@ describe("buildContext", () => {
     ]);
     await writeManifest(manifest);
 
-    const ctx = await buildContext(join(testDir, "neusnet.manifest.json"), testDir);
+    const ctx = await buildContext(join(testDir, "manifest.json"), testDir);
 
     expect(ctx.totalSize).toBe(100);
     expect(ctx.fileCount).toBe(1);
@@ -126,7 +126,7 @@ describe("buildContext", () => {
     ]);
     await writeManifest(manifest);
 
-    const ctx = await buildContext(join(testDir, "neusnet.manifest.json"), testDir);
+    const ctx = await buildContext(join(testDir, "manifest.json"), testDir);
 
     // The "/" root directory must contain "docs/"
     expect(ctx.directories.has("/")).toBe(true);
@@ -144,7 +144,7 @@ describe("buildContext", () => {
     const mirrorManifest = makeManifest("remote.local", [
       { id: "m1", path: "/", total_size: 0, file_count: 0, index_hash: mirrorHash }
     ]);
-    await writeFile(join(mirrorDir, "neusnet.manifest.json"), JSON.stringify(mirrorManifest));
+    await writeFile(join(mirrorDir, "manifest.json"), JSON.stringify(mirrorManifest));
 
     // Local manifest can be absent (no primary)
     const ctx = await buildContext(join(testDir, "nonexistent.json"), testDir);
@@ -157,9 +157,9 @@ describe("buildContext", () => {
   });
 
   test("handles a corrupt/invalid manifest file gracefully", async () => {
-    await writeFile(join(testDir, "neusnet.manifest.json"), "{ not valid json ::::");
+    await writeFile(join(testDir, "manifest.json"), "{ not valid json ::::");
     // Should not throw — ingestManifest catches and logs the error
-    const ctx = await buildContext(join(testDir, "neusnet.manifest.json"), testDir);
+    const ctx = await buildContext(join(testDir, "manifest.json"), testDir);
     expect(ctx.bucketCount).toBe(0);
   });
 });

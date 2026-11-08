@@ -1,6 +1,7 @@
 import { existsSync } from "fs";
 import { mkdir } from "fs/promises";
 import { dirname, join, relative } from "path";
+import { MANIFEST_FILENAME } from "../../core/constants";
 import { parseProtocolUri, resolveAllByPrefix, resolveProtocolPath } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
 import { normalizePath } from "../../core/utils/paths";
@@ -26,7 +27,7 @@ export async function exportAction(
     console.log(`🔍 Resolving local path: ${virtualPath} ...`);
 
     // 1. Load Local Manifest
-    const manifestPath = join(options.storageRoot, "neusnet.manifest.json");
+    const manifestPath = join(options.storageRoot, MANIFEST_FILENAME);
     const file = Bun.file(manifestPath);
     if (!(await file.exists())) {
       fail(`Local manifest not found at ${manifestPath}. Run 'neus init' or 'neus transfer' first.`);

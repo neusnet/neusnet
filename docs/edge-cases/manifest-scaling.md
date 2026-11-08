@@ -15,7 +15,7 @@ Initially, the `neusnet.manifest.json` was a monolithic file. While excellent fo
 Neusnet has transitioned to a **Merkle-Indexed Sharding** model. The root manifest no longer carries the full weight of the metadata.
 
 ### 1. The Root Manifest (Discovery)
-The primary `neusnet.manifest.json` acts as a lightweight entry point.
+The primary `manifest.json` acts as a lightweight entry point.
 - **Bucket Pointers**: Instead of including a full `files: []` array, it only includes an `indexHash` (e.g., `sha256:abcd...`).
 - **Chain of Trust**: The root manifest's Ed25519 signature covers these hashes. If a sub-index shard is tampered with, the root signature becomes invalid.
 

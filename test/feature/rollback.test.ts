@@ -17,7 +17,7 @@ describe("Rollback Check: mirror refuses an older manifest", () => {
   const MIKU_PUB = "8ef05a8faa2b74020bbe744a72c0d982733422491849272696d46def034941ad";
   const MIKU_DOMAIN = "miku.voc";
 
-  const LUKA_MANIFEST = join(LUKA_STORAGE, "mirror", MIKU_DOMAIN, "neusnet.manifest.json");
+  const LUKA_MANIFEST = join(LUKA_STORAGE, "mirror", MIKU_DOMAIN, "manifest.json");
 
   let mikuServer: any;
   let kaitoServer: any;
@@ -36,7 +36,7 @@ describe("Rollback Check: mirror refuses an older manifest", () => {
   }
 
   async function savedUpdated(storage: string) {
-    const manifest = JSON.parse(await readFile(join(storage, "mirror", MIKU_DOMAIN, "neusnet.manifest.json"), "utf-8"));
+    const manifest = JSON.parse(await readFile(join(storage, "mirror", MIKU_DOMAIN, "manifest.json"), "utf-8"));
     return manifest.content.metadata.updated as string;
   }
 
@@ -48,7 +48,7 @@ describe("Rollback Check: mirror refuses an older manifest", () => {
   // Kaito is left serving v1: a stale (or malicious) mirror with a validly signed manifest.
   async function setup() {
     await publishMiku("v1");
-    const mikuContext = await buildContext(join(MIKU_STORAGE, "neusnet.manifest.json"), MIKU_STORAGE);
+    const mikuContext = await buildContext(join(MIKU_STORAGE, "manifest.json"), MIKU_STORAGE);
     mikuServer = await startNode(0, mikuContext, MIKU_STORAGE);
     miku = `http://localhost:${mikuServer.port}`;
 
@@ -62,7 +62,7 @@ describe("Rollback Check: mirror refuses an older manifest", () => {
     await mirrorAction(MIKU_DOMAIN, LUKA_STORAGE, { peer: miku, key: MIKU_PUB });
     const v2 = await savedUpdated(LUKA_STORAGE);
 
-    const kaitoContext = await buildContext(join(KAITO_STORAGE, "neusnet.manifest.json"), KAITO_STORAGE);
+    const kaitoContext = await buildContext(join(KAITO_STORAGE, "manifest.json"), KAITO_STORAGE);
     kaitoServer = await startNode(0, kaitoContext, KAITO_STORAGE);
     kaito = `http://localhost:${kaitoServer.port}`;
 

@@ -277,7 +277,7 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
       } as any;
 
       await saveMirroredManifest(testDir, mockManifest);
-      const manifestPath = join(testDir, "mirror/test.com/neusnet.manifest.json");
+      const manifestPath = join(testDir, "mirror/test.com/manifest.json");
       expect(await Bun.file(manifestPath).exists()).toBe(true);
 
       await removeMirroredData("test.com", testDir);

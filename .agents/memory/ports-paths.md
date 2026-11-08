@@ -20,12 +20,12 @@ Back to the [index](MEMORY.md).
 - Peer URLs default to `http://<peer>:22123` when no port given (`src/cli/mirror/mirror.ts`).
 
 **Paths**
-- **Storage root**: `~/neus/` — contains `pool/`, `mirror/`, `virtual/`, `tmp/`, `SUBSCRIPTIONS`. Override via `NEUS_STORAGE` env or `neus.conf` (tilde is expanded). CLI `-s/--storage` flag defaults to `process.env.NEUS_STORAGE || "~/neus"`.
+- **Storage root**: `~/neus/` — contains the node's own `manifest.json` (`MANIFEST_FILENAME`; mirrored copies at `mirror/<domain>/manifest.json`), `pool/`, `mirror/`, `virtual/`, `tmp/`, `SUBSCRIPTIONS`. Override via `NEUS_STORAGE` env or `neus.conf` (tilde is expanded). CLI `-s/--storage` flag defaults to `process.env.NEUS_STORAGE || "~/neus"`.
 - **Logs**: `~/neus/logs/` (`<level>.log`, written by `src/core/logger.ts`). Override via `NEUS_LOG_PATH`; never relative to cwd, so running `neus` from a read-only dir (e.g. `C:\Windows\System32`) still logs. Docker sets `NEUS_LOG_PATH=/app/logs` to match the compose volume.
 - **Metrics CSV**: unset by default; `NEUS_METRICS=<file>` makes `neus mirror` append one memory row per run — see [[mirror-vfs]].
 - **Identity key**: `<storage root>/identity.key` (`src/core/utils/keys.ts`; priority: `--key` flag → `identity.key` in storage → env var). Created by `neus init`.
 - **User config**: `~/.neus/neus.conf` — user-level config only, no keys. Distinct from the storage root; don't conflate `~/neus` (data + key) with `~/.neus` (config).
 
-**Config precedence** (`src/core/config.ts`): project-local `.neus` (walks up from cwd) → user-level `~/.neus/neus.conf`. `NEUS_STORAGE` and `NEUS_LOG_PATH` values get tilde-expanded on load. Example config: `neus.conf.example`.
+**Config precedence** (`src/core/config.ts`): project-local `.neus` (walks up from cwd to the first folder holding `.neus`, `neus.conf` or `neus.config`; the manifest is not a marker, since a bare `manifest.json` also marks unrelated projects) → user-level `~/.neus/neus.conf`. `NEUS_STORAGE` and `NEUS_LOG_PATH` values get tilde-expanded on load. Example config: `neus.conf.example`.
 
 See [[cas-storage]] and [[mirror-vfs]] for what lives under these roots.

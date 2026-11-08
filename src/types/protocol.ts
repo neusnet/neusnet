@@ -76,7 +76,7 @@ export interface RelayInfo {
 }
 
 /**
- * The root manifest file (neusnet.manifest.json).
+ * The root manifest file (manifest.json).
  */
 export interface Manifest {
   spec_version: string;

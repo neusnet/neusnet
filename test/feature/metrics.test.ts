@@ -41,7 +41,7 @@ describe("NEUS_METRICS: mirror records memory per run", () => {
       domain: MIKU_DOMAIN,
       key: MIKU_PRIV
     });
-    const mikuContext = await buildContext(join(MIKU_STORAGE, "neusnet.manifest.json"), MIKU_STORAGE);
+    const mikuContext = await buildContext(join(MIKU_STORAGE, "manifest.json"), MIKU_STORAGE);
     mikuServer = await startNode(0, mikuContext, MIKU_STORAGE);
     miku = `http://localhost:${mikuServer.port}`;
 

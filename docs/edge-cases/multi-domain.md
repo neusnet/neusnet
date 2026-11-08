@@ -16,7 +16,7 @@ For the initial implementation, Neusnet assumes a **One-to-One mapping**.
 In the future, a "Relay" or "Mega-Node" might want to host multiple manifests.
 
 ### Implementation Challenges:
-- **Storage Isolation**: How is `miku/neusnet.manifest.json` separated from `kaito/neusnet.manifest.json` if they share the same `~/neus/pool`?
+- **Storage Isolation**: How is `miku/manifest.json` separated from `kaito/manifest.json` if they share the same `~/neus/pool`?
 - **Request Routing**: How does the server know which domain the client is looking for? (Solved: the domain is in the URL, `GET /.well-known/neusnet/domains/<domain>/manifest.json`, for the node's own domain and mirrored ones alike. Only the canonical form is accepted: lowercase A-label, no trailing dot; anything else is a 404.)
 - **Signing Delegation**: The node would need multiple private keys (one per domain) or a way for publishers to "pre-sign" their manifests before uploading them to the relay.
 

@@ -1,3 +1,4 @@
+import { MANIFEST_FILENAME } from "../core/constants";
 import { resolveDirectoryListing, resolveProtocolPath } from "../core/resolve";
 import { getPoolPath } from "../core/storage";
 import { respondWithFile } from "../core/utils/network";
@@ -125,7 +126,7 @@ async function handleFolderDownload(
 ): Promise<Response | null> {
   const { resolveAllByPrefix } = await import("../core/resolve");
   const { loadManifest } = await import("../core/manifest");
-  const manifestPath = `${storageRoot}/neusnet.manifest.json`;
+  const manifestPath = `${storageRoot}/${MANIFEST_FILENAME}`;
   const manifest = await loadManifest(manifestPath, context.domain);
 
   if (!manifest) return null;
