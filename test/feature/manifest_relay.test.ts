@@ -73,14 +73,13 @@ describe("Manifest Relay: Miku -> Kaito -> Luka", () => {
 
   it("should answer 404 for a domain the node does not carry", async () => {
     await setupRelay();
-    const res = await fetch(`http://localhost:${kaitoServer.port}/.well-known/neusnet/nobody.test/manifest.json`);
+    const res = await fetch(`http://localhost:${kaitoServer.port}/.well-known/neusnet/domains/nobody.test/manifest.json`);
     expect(res.status).toBe(404);
-    expect(res.headers.get("X-Neus-Relay")).toBe("1");
   });
 
   it("should answer 400 for an invalid domain", async () => {
     await setupRelay();
-    const res = await fetch(`http://localhost:${kaitoServer.port}/.well-known/neusnet/..%2F..%2Fetc/manifest.json`);
+    const res = await fetch(`http://localhost:${kaitoServer.port}/.well-known/neusnet/domains/..%2F..%2Fetc/manifest.json`);
     expect(res.status).toBe(400);
   });
 

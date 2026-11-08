@@ -7,7 +7,7 @@
 import type { BunFile } from "bun";
 import { join } from "path";
 import type { Manifest, RangeInfo, ServerContext } from "../../types";
-import { DEFAULT_MIME_TYPE, MANIFEST_FILENAME, MANIFEST_RELAY_HEADER } from "../constants";
+import { DEFAULT_MIME_TYPE, MANIFEST_FILENAME } from "../constants";
 import { getPoolPath } from "./sharding";
 
 /**
@@ -79,12 +79,11 @@ export async function respondWithDomainManifest(
   storageRoot: string,
   rawDomain: string,
 ): Promise<Response> {
-  const relayHeaders = { [MANIFEST_RELAY_HEADER]: "1" };
   const domain = rawDomain.toLowerCase();
 
   // Validated before any disk access: blocks traversal like `..%2F..%2Fetc`
   if (domain.length > 253 || !DOMAIN_PATTERN.test(domain)) {
-    return new Response("Invalid domain", { status: 400, headers: relayHeaders });
+    return new Response("Invalid domain", { status: 400 });
   }
 
   const candidates = [
@@ -108,12 +107,12 @@ export async function respondWithDomainManifest(
     if (manifest.domain !== domain) continue;
 
     return new Response(text, {
-      headers: { "Content-Type": "application/json", ...relayHeaders },
+      headers: { "Content-Type": "application/json" },
       status: 200
     });
   }
 
-  return new Response("Not found", { status: 404, headers: relayHeaders });
+  return new Response("Not found", { status: 404 });
 }
 
 /**

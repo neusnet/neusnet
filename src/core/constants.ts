@@ -2,13 +2,13 @@
  * Core protocol constants
  */
 
-export const MANIFEST_PATH = "/.well-known/neusnet.manifest.json";
+// Every well-known URL of the protocol lives under this one name (RFC 8615)
+export const WELL_KNOWN_PREFIX = "/.well-known/neusnet/";
+export const MANIFEST_PATH = `${WELL_KNOWN_PREFIX}manifest.json`;
 export const MANIFEST_FILENAME = "neusnet.manifest.json";
-export const MANIFEST_RELAY_PREFIX = "/.well-known/neusnet/";
+// Domains sit in their own segment, so the prefix stays free for other files
+export const MANIFEST_RELAY_PREFIX = `${WELL_KNOWN_PREFIX}domains/`;
 export const MANIFEST_RELAY_SUFFIX = "/manifest.json";
-// Set on every relay-route response, so a client can tell "this peer lacks the
-// domain" (marked 404) from "this peer predates the relay route" (plain 404).
-export const MANIFEST_RELAY_HEADER = "X-Neus-Relay";
 export const manifestRelayPath = (domain: string) =>
   `${MANIFEST_RELAY_PREFIX}${domain}${MANIFEST_RELAY_SUFFIX}`;
 export const ORPHANS_FILENAME = "orphans.json";

@@ -10,15 +10,15 @@ wants to find another copy of a domain has to be told about it directly.
 ## Goal
 
 A node can publish a **signed** feed of the domains it carries at
-`GET /.well-known/neusnet.peers.feed.json` on the daemon port (22123). The feed is a
+`GET /.well-known/neusnet/feed.json` on the daemon port (22123). The feed is a
 [JSON Feed 1.1](https://jsonfeed.org/version/1.1) document, so any feed reader can follow
 it without Neusnet. Readers ignore the `_neusnet` extension, and Neusnet-aware tools use
 it to check the signature. Each node decides whether to publish one. Nodes that don't
 publish return a plain 404.
 
-The path follows the `neusnet.` prefix of `/.well-known/neusnet.manifest.json`, so it
-can't clash with another tool on the same host. It also stays outside the relay prefix
-`/.well-known/neusnet/`, where a file name would be read as a domain.
+The path sits under `/.well-known/neusnet/` next to `manifest.json`, so it can't clash
+with another tool on the same host. Relayed manifests live under `domains/`, so
+`feed.json` is never read as a domain.
 
 Two layers stay separate:
 
@@ -59,7 +59,7 @@ multicast or announcing.
 {
   "version": "https://jsonfeed.org/version/1.1",
   "title": "neus node mirror.example.org",
-  "feed_url": "http://mirror.example.org:22123/.well-known/neusnet.peers.feed.json",
+  "feed_url": "http://mirror.example.org:22123/.well-known/neusnet/feed.json",
   "items": [
     {
       "id": "example.com",

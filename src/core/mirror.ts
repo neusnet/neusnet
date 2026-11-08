@@ -10,7 +10,7 @@ import { yieldEvery } from "./utils/yield";
 
 const log = new Logger("mirror");
 
-import { MANIFEST_PATH, MANIFEST_RELAY_HEADER, manifestRelayPath } from "./constants";
+import { manifestRelayPath } from "./constants";
 
 /**
  * Fetches and verifies a remote manifest.
@@ -27,16 +27,10 @@ export async function fetchAndVerifyManifest(
   options: { skipVerify?: boolean } = {}
 ): Promise<Manifest> {
   // Ask for the requested domain's manifest by name, so a mirror can relay it.
-  // A plain 404 means the peer predates the relay route: fall back to the
-  // legacy path, which serves only the peer's own manifest.
-  let response = await fetch(`${remoteUrl}${manifestRelayPath(domain)}`);
-  const isRelayPeer = response.headers.has(MANIFEST_RELAY_HEADER);
+  const response = await fetch(`${remoteUrl}${manifestRelayPath(domain)}`);
 
-  if (response.status === 404 && isRelayPeer) {
-    throw new Error(`Failed to fetch manifest from ${domain}: peer does not carry ${domain}`);
-  }
   if (response.status === 404) {
-    response = await fetch(`${remoteUrl}${MANIFEST_PATH}`);
+    throw new Error(`Failed to fetch manifest from ${domain}: peer does not carry ${domain}`);
   }
 
   if (!response.ok) {

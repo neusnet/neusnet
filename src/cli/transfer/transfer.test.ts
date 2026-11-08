@@ -50,7 +50,7 @@ describe("Transfer Action", () => {
       await transferAction("neus://example.com/file", "/tmp/store", { output: "/tmp/out" });
     } catch (e: any) {
       errorCaught = true;
-      expect(e.message).toContain("HTTP 404");
+      expect(e.message).toContain("peer does not carry example.com");
     }
 
     expect(errorCaught).toBe(true);
