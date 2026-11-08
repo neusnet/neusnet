@@ -32,7 +32,7 @@ The settings you will use:
 
 | Setting | Default | Used by |
 |---|---|---|
-| `NEUS_DOMAIN` | none (`localhost` for `init` and `tree`) | `init`, `publish`, `unpublish`, `tree` |
+| `NEUS_DOMAIN` | none (`localhost` for `init`, `tree`, `publish` and `unpublish`; the last two warn) | `init`, `publish`, `unpublish`, `tree` |
 | `NEUS_STORAGE` | `~/neus` | every command |
 | `NEUS_PORT` | `22123` | `node` |
 | `NEUS_GATEWAY_PORT` | `23221` | `serve`, `dev`, `gateway` |

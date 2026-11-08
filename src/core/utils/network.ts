@@ -10,6 +10,7 @@ import type { Manifest, RangeInfo, ServerContext } from "../../types";
 // Blob templates look like "/neus/sha256/{hash}" (mounted by this node) or "https://cdn.example/b/{hash}" (hosted elsewhere)
 import { BLOB_HASH_PLACEHOLDER, DEFAULT_BLOBS_TEMPLATE, DEFAULT_MIME_TYPE, MANIFEST_FILENAME, SPEC_VERSION } from "../constants";
 import { calculateHash } from "../hash";
+import { isCanonicalDomain } from "./id";
 import { getPoolPath } from "./sharding";
 
 // Blobs are addressed by their hash, so a URL never changes meaning: caches may keep it forever
@@ -133,8 +134,6 @@ export async function respondWithNodeDescriptor(request: Request, storageRoot: s
   return respondWithRevalidatedJson(request, JSON.stringify(descriptor));
 }
 
-const DOMAIN_PATTERN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
-
 /**
  * Relays the signed manifest of any domain this node carries: its own, or one
  * it mirrors. Safe because clients verify it against the requested domain's key.
@@ -152,7 +151,7 @@ export async function respondWithDomainManifest(
   // Only the canonical form is a valid segment (lowercase A-label, no trailing dot), so one
   // domain has one URL. Checked before any disk access: it also blocks traversal like `..%2F..%2Fetc`.
   const domain = rawDomain;
-  if (domain.length > 253 || !DOMAIN_PATTERN.test(domain)) {
+  if (!isCanonicalDomain(domain)) {
     return new Response("Not found", { status: 404 });
   }
 

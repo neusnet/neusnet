@@ -142,8 +142,9 @@ refused as a rollback if its manifest is older; and a `localhost` node that mirr
 one serves its own manifest at that URL. Choosing a distinct name avoids this, though it
 still proves nothing.
 
-> **Implementation status:** `neus publish` still refuses to run without `--domain` or
-> `NEUS_DOMAIN` (`src/core/utils/id.ts`). That contradicts principle 2 and is a known gap.
+Names are stored and served in canonical form only (lowercase, Unicode as an A-label, no
+trailing dot): `publish` canonicalizes the name it signs for and refuses one that could never
+be served, such as `my_node`.
 
 ### The Neusnet Handshake
 
@@ -173,7 +174,7 @@ GET http://domain.com:22123/.well-known/neusnet/domains/domain.com/manifest.json
 
 The same URL shape works on the origin and on any mirror; there is no separate route for a
 node's own manifest. The `<domain>` segment is the canonical form only: the lowercase A-label
-(punycode) with LDH syntax and no trailing dot. A node answers 404 for any other spelling of a
+(punycode) with LDH syntax, one or more labels (a local node may use `localhost`) and no trailing dot. A node answers 404 for any other spelling of a
 domain, as for a domain it does not carry, so each domain has exactly one URL.
 
 #### Step 3: Signature Verification

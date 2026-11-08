@@ -32,6 +32,16 @@ the folder you give it.
 `--domain` (or `NEUS_DOMAIN`) picks the domain to sign for, and `--key` overrides the key in
 `identity.key`.
 
+The name doesn't need DNS: any name works (`--domain mycoolneusnetnode`), and peers can verify
+it only once the domain's `_neusnet` TXT record holds your key. With no domain set at all,
+`publish` signs for `localhost` and warns that peers can't verify the content; `unpublish`
+picks the same fallback. Every node that keeps the default shares the name `localhost`, so
+choose your own if anyone will mirror you.
+
+The name is stored lowercase, Unicode as punycode and without a trailing dot, so
+`--domain Example.COM.` publishes `example.com`. A name that could never be served, such as
+`my_node` or `a/b`, stops `publish` with `Invalid domain`.
+
 ## `unpublish`
 ```bash
 neus unpublish pictures/cat.jpg     # one file

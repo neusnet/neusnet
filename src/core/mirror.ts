@@ -1,5 +1,4 @@
 import { existsSync } from "fs";
-import { domainToASCII } from "url";
 import { mkdir, unlink } from "fs/promises";
 import { join } from "path";
 import type { Bucket, DirectoryEntry, DownloadProgress, Manifest } from "../types";
@@ -7,6 +6,7 @@ import { verifySignature } from "./keys";
 import { Logger } from "./logger";
 import { canonicalStringify } from "./manifest";
 import { getPoolPath, loadBucketIndex, moveIntoPool } from "./storage";
+import { canonicalDomain } from "./utils/id";
 import { yieldEvery } from "./utils/yield";
 
 const log = new Logger("mirror");
@@ -28,7 +28,7 @@ export async function fetchAndVerifyManifest(
   options: { skipVerify?: boolean } = {}
 ): Promise<Manifest> {
   // The relay accepts only the canonical form (lowercase A-label, no trailing dot).
-  const canonical = domainToASCII(domain.trim()).replace(/\.$/, "");
+  const canonical = canonicalDomain(domain);
   if (!canonical) throw new Error(`Invalid domain: ${domain}`);
   domain = canonical;
 

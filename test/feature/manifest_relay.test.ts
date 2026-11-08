@@ -99,6 +99,48 @@ describe("Manifest Relay: Miku -> Kaito -> Luka", () => {
     expect(old.status).toBe(404);
   });
 
+  // DNS is identity and verification, never a gate: a node with no domain still publishes and serves
+  async function serveLocal(domain: string | undefined, check: (base: string) => Promise<void>) {
+    const previous = process.env.NEUS_DOMAIN;
+    delete process.env.NEUS_DOMAIN;
+    let localServer: any;
+    try {
+      await writeFile(join(MIKU_SOURCE, "hello.txt"), "Hello from a local node");
+      await publishAction(MIKU_SOURCE, { bucket: "root", path: "/", storageRoot: LUKA_STORAGE, domain, key: MIKU_PRIV });
+      const context = await buildContext(join(LUKA_STORAGE, "neusnet.manifest.json"), LUKA_STORAGE);
+      localServer = await startNode(0, context, LUKA_STORAGE);
+      await check(`http://localhost:${localServer.port}/.well-known/neusnet`);
+    } finally {
+      localServer?.stop();
+      if (previous !== undefined) process.env.NEUS_DOMAIN = previous;
+    }
+  }
+
+  it("should publish and serve under localhost when no domain is set", async () => {
+    await serveLocal(undefined, async base => {
+      const res = await fetch(`${base}/domains/localhost/manifest.json`);
+      expect(res.status).toBe(200);
+      expect((await res.json() as any).domain).toBe("localhost");
+      expect((await (await fetch(`${base}/node.json`)).json() as any).domain).toBe("localhost");
+    });
+  });
+
+  it("should serve a dummy single-label name in its canonical form", async () => {
+    await serveLocal("MyCoolNeusnetNode", async base => {
+      const res = await fetch(`${base}/domains/mycoolneusnetnode/manifest.json`);
+      expect(res.status).toBe(200);
+      expect((await res.json() as any).domain).toBe("mycoolneusnetnode");
+    });
+  });
+
+  it("should mirror a domain-less node only when the peer opts out of verification", async () => {
+    await serveLocal(undefined, async base => {
+      const peer = base.replace("/.well-known/neusnet", "");
+      await mirrorAction("localhost", KAITO_STORAGE, { peer, skipVerify: true });
+      expect(existsSync(join(KAITO_STORAGE, "mirror", "localhost", "neusnet.manifest.json"))).toBe(true);
+    });
+  });
+
   it("should reject a relayed manifest that was tampered with", async () => {
     await setupRelay();
     const relayedPath = join(KAITO_STORAGE, "mirror", MIKU_DOMAIN, "neusnet.manifest.json");
