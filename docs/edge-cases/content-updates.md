@@ -13,7 +13,7 @@ A publisher updates an existing file (e.g., `report.docx`).
 ### 1. The Observation: Discovering the Change
 Before a client can swap the file, it must discover that a change has occurred.
 - **Manual Mirroring**: The user runs `neus mirror domain.com` again. The client fetches the manifest, hashes the content block, and sees that it differs from the locally cached manifest.
-- **Poll-and-Fetch (Planned)**: The daemon periodically fetches `/.well-known/neusnet.manifest.json`. If the Merkle root hash (or the signature) has changed, a reconciliation cycle is triggered automatically.
+- **Poll-and-Fetch (Planned)**: The daemon periodically fetches `/.well-known/neusnet/domains/<domain>/manifest.json`. If the Merkle root hash (or the signature) has changed, a reconciliation cycle is triggered automatically.
 
 ---
 

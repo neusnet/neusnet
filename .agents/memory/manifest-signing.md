@@ -22,6 +22,6 @@ Back to the [index](MEMORY.md).
 - **Go through `src/core/keys.ts`, never import `@noble/ed25519` directly.** v3's sync `sign`/`verify`/`getPublicKey` throw `hashes.sha512 not set` unless the hook is filled; `keys.ts` sets it (Bun `CryptoHasher`) on import and is the only module that touches the library.
 - **Soft limits** (warn only, don't hard-fail): 50 buckets/domain, 50k files/bucket (~10MB JSON), 500k files/domain.
 
-Constants (`src/core/constants.ts`): `SPEC_VERSION = "1.0"`, own manifest served at `/.well-known/neusnet.manifest.json` (`MANIFEST_PATH`), any carried domain's at `/.well-known/neusnet/<domain>/manifest.json` (`manifestRelayPath`, marked by `MANIFEST_RELAY_HEADER`; see [[wire-protocol]]), filename `neusnet.manifest.json`, default MIME `application/octet-stream`.
+Constants (`src/core/constants.ts`): `SPEC_VERSION = "1.0"`, own manifest served at `/.well-known/neusnet/manifest.json` (`MANIFEST_PATH`), any carried domain's at `/.well-known/neusnet/domains/<domain>/manifest.json` (`manifestRelayPath`; see [[wire-protocol]]), filename `neusnet.manifest.json`, default MIME `application/octet-stream`.
 
 See [[key-invariants]] for the sign-content-not-filenames rule and [[cas-storage]] for blob hashing.

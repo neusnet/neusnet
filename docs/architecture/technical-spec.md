@@ -140,7 +140,7 @@ Clients pick the record that starts with `v=neus1; k=`. `neus id` prints the exa
 Client fetches the signed manifest from the daemon port:
 
 ```
-GET http://domain.com:22123/.well-known/neusnet.manifest.json
+GET http://domain.com:22123/.well-known/neusnet/domains/domain.com/manifest.json
 ```
 
 #### Step 3: Signature Verification
@@ -166,7 +166,7 @@ async function verifyDomain(domain) {
   const publicKey = extractPublicKey(dnsRecord);
 
   // 2. Fetch manifest
-  const response = await fetch(`http://${domain}:22123/.well-known/neusnet.manifest.json`);
+  const response = await fetch(`http://${domain}:22123/.well-known/neusnet/domains/${domain}/manifest.json`);
   const manifest = await response.json();
 
   // 3. Verify signature
@@ -331,7 +331,7 @@ Neusnet replaces brittle P2P swarming with a **Hub-and-Spoke Federation**.
 ### 1. Server-to-Server Handshake
 When an Edge Server is configured to mirror another domain:
 1. It resolves `_neusnet.target-domain.com` to get the public key.
-2. It fetches the manifest from `http://target-domain.com:22123/.well-known/neusnet.manifest.json`.
+2. It fetches the manifest from `http://target-domain.com:22123/.well-known/neusnet/domains/target-domain.com/manifest.json`.
 3. It validates the signature and proceeds to download missing blobs.
 
 ### 2. Client Resolution

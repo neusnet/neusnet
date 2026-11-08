@@ -143,7 +143,7 @@ Files are stored by SHA-256 hash, which gives:
 The node serves its signed manifest at:
 
 ```
-http://example.com:22123/.well-known/neusnet.manifest.json
+http://example.com:22123/.well-known/neusnet/manifest.json
 ```
 
 A client checks that the manifest's Ed25519 signature matches the key in the domain's DNS record,

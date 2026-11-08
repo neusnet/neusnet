@@ -17,7 +17,7 @@ In the future, a "Relay" or "Mega-Node" might want to host multiple manifests.
 
 ### Implementation Challenges:
 - **Storage Isolation**: How is `miku/neusnet.manifest.json` separated from `kaito/neusnet.manifest.json` if they share the same `~/neus/pool`?
-- **Request Routing**: When a client requests `GET /.well-known/neusnet.manifest.json`, how does the server know which domain the client is looking for? (Solution: Use the HTTP `Host` header, just like traditional Apache/Nginx virtual hosts).
+- **Request Routing**: When a client requests `GET /.well-known/neusnet/manifest.json`, how does the server know which domain the client is looking for? (Solution: Use the HTTP `Host` header, just like traditional Apache/Nginx virtual hosts).
 - **Signing Delegation**: The node would need multiple private keys (one per domain) or a way for publishers to "pre-sign" their manifests before uploading them to the relay.
 
 ---
