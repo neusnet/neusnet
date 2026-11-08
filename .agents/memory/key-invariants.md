@@ -1,6 +1,6 @@
 ---
 name: key-invariants
-description: Non-negotiable protocol rules — lexicographic sort, relative paths, signing, canonical serialization, reserved bucket, worker offloading
+description: Non-negotiable protocol rules — lexicographic sort, relative paths, signing, canonical serialization, reserved bucket, worker offloading, DNS as identity but never a gate
 metadata:
   type: feedback
 paths:
@@ -21,6 +21,7 @@ Protocol determinism depends on these. Breaking any one silently corrupts Merkle
 - **Canonical serialization**: always `canonicalStringify` (sorts keys → stable bytes) before signing/writing manifests. See [[manifest-signing]].
 - **Reserved bucket**: `mirror` is reserved for internal namespace discovery — never publish a user bucket named `mirror`. See [[mirror-vfs]].
 - **Worker offloading**: heavy directory ingestion runs in `Bun.Worker` (`src/core/workers/`) for event-loop fairness. Don't move it back onto the main thread.
+- **DNS is identity and verification, never a gate** (maintainer's core principle; spec § Identity & Verification → Core Principle): a domain's `_neusnet` TXT record is the only identity. A node **without a domain must still run, publish, serve and be mirrored**; its content is simply unverified (peers opt in with `--skip-verify` / `--key`). Never make the daemon, publish or serving depend on a domain or on DNS resolving. No key-derived identity: a domain-less node has none. Known gap: `publish` still requires `--domain` / `NEUS_DOMAIN` (`src/core/utils/id.ts`).
 
 **Why:** cross-peer content integrity — every node must derive byte-identical hashes/signatures from the same input.
 **How to apply:** when touching manifest/index/sort/path code, preserve these exactly; add a determinism test if changing serialization.

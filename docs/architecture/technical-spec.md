@@ -117,6 +117,34 @@ The protocol separates **Global Settings** (identity, private keys) from **Local
 
 ## Identity & Verification
 
+### Core Principle: DNS Is Identity and Verification, Never a Gate
+
+1. **Identity and verification come from DNS.** A node's identity is its domain. The
+   domain's `_neusnet.<domain>` TXT record holds the Ed25519 public key, and a manifest is
+   authentic only if its signature verifies against that key.
+2. **DNS is never a precondition to operate.** A node without a domain must still run,
+   publish, serve and be mirrored. No part of the daemon may block or degrade because a
+   node has no domain or its DNS can't be resolved.
+3. **Without a domain there is no identity.** Content from a domain-less node is
+   **unverified**. Peers can take it only by opting in explicitly: `--skip-verify`, or a
+   key supplied out of band with `--key`. Clients must say loudly that it is unverified,
+   and must never present it as coming from a domain.
+
+**Names without DNS.** A node may publish under any name, with or without a DNS record:
+`mycoolneusnetnode` is served at `/.well-known/neusnet/domains/mycoolneusnetnode/manifest.json`
+like any domain. With no name set, the node falls back to `localhost`. Anyone can serve a
+manifest under any name; only DNS verification gives the name meaning. A peer refuses such
+a manifest by default: there is no TXT record, or a real domain's record holds another key.
+
+**Limits of the `localhost` default.** Every node that keeps the default shares the name, so:
+a peer that mirrors two of them keeps one, in `mirror/localhost/`; a later mirror may be
+refused as a rollback if its manifest is older; and a `localhost` node that mirrors another
+one serves its own manifest at that URL. Choosing a distinct name avoids this, though it
+still proves nothing.
+
+> **Implementation status:** `neus publish` still refuses to run without `--domain` or
+> `NEUS_DOMAIN` (`src/core/utils/id.ts`). That contradicts principle 2 and is a known gap.
+
 ### The Neusnet Handshake
 
 The verification flow ensures that content genuinely comes from the claimed domain owner.

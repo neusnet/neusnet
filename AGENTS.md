@@ -66,6 +66,11 @@ corrupts content integrity network-wide. Details: `.agents/memory/key-invariants
 - **Atomic writes**: blobs land via tmp→`rename()` into the sharded pool, never written in place.
   (`.agents/memory/cas-storage.md`)
 
+Core principle (not about bytes, just as binding): **DNS is identity and verification, never a
+gate.** A node without a domain must still run, publish, serve and be mirrored — its content is
+just unverified. Never make anything depend on having a domain or on DNS resolving.
+(`docs/architecture/technical-spec.md` § Core Principle, `.agents/memory/key-invariants.md`)
+
 ## Do NOT widen tsconfig
 
 `tsconfig.json` uses `include: ["src", "test"]` and excludes `docker`. **Do not widen these.**
