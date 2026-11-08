@@ -8,7 +8,7 @@ import { parseBlobsTemplate } from "../core/utils/network";
 import { loadSubscriptions } from "../core/subscription";
 import type { Manifest, ServerContext, SystemError } from "../types";
 import { handleGatewayRequest } from "./gateway";
-import { handleProtocolRequest } from "./protocol";
+import { handleProtocolRequest, withCors } from "./protocol";
 import { render404 } from "./templates/404.template";
 
 const log = new Logger("daemon");
@@ -53,7 +53,8 @@ export async function startNode(
         const protocolResponse = await handleProtocolRequest(request, safeContext, storageRoot);
         if (protocolResponse) return protocolResponse;
 
-        return new Response("Not found", { status: 404 });
+        // A missing blob must stay readable to a browser, so the 404 carries CORS too
+        return withCors(new Response("Not found", { status: 404 }));
       }
     });
   } catch (err: unknown) {

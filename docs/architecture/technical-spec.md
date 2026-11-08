@@ -398,8 +398,24 @@ Content-Type: application/octet-stream
 **Benefits:**
 - Resume interrupted downloads
 - Parallel chunk downloads
-- Standard HTTP caching works
+- Standard HTTP caching works (see below)
 - CDNs and reverse proxies compatible
+
+### Caching and CORS
+
+Blobs are immutable by construction, so a node serves them with
+`Cache-Control: public, max-age=31536000, immutable` and the hash as `ETag` (quoted).
+A request with a matching `If-None-Match` gets `304 Not Modified`. Any proxy or CDN in
+front of a node can cache blobs forever.
+
+Manifests and `node.json` can change on republish: `Cache-Control: public, max-age=60`
+plus an `ETag` of the exact body, with `304` on a match.
+
+Every public route (manifests, blobs, `node.json`) sends `Access-Control-Allow-Origin: *`
+and exposes `Content-Length`, `Content-Range`, `Accept-Ranges` and `ETag`; `OPTIONS` on
+these routes answers a preflight for `Range` and `If-None-Match`. The content is public and
+verified by hash and signature, so a plain web page can fetch and verify it in the browser
+with no gateway involved.
 
 ### Stateless Download Strategy
 
