@@ -19,6 +19,7 @@ async function putIndex(index: BucketIndex): Promise<string> {
 function makeContext(overrides: Partial<ServerContext> = {}): ServerContext {
   return {
     domain: "test.local",
+    blobsTemplate: "/neus/sha256/{hash}",
     bucketCount: 0,
     totalSize: 0,
     fileCount: 0,
@@ -151,6 +152,7 @@ describe("handleGatewayRequest", () => {
   test("renders an explorer page for a known directory", async () => {
     const ctx = makeContext({
       domain: "test.local",
+      blobsTemplate: "/neus/sha256/{hash}",
       directories: new Map([
         ["/", new Set(["music/"])],
         ["/music", new Set()],
@@ -170,6 +172,7 @@ describe("handleGatewayRequest", () => {
   test("renders the root explorer page for /neus/", async () => {
     const ctx = makeContext({
       domain: "test.local",
+      blobsTemplate: "/neus/sha256/{hash}",
       directories: new Map([["/", new Set(["photos/"])]]),
     });
 
@@ -190,6 +193,7 @@ describe("handleGatewayRequest", () => {
 
     const ctx = makeContext({
       domain: "test.local",
+      blobsTemplate: "/neus/sha256/{hash}",
       manifests: new Map([["remote.local", mirrorManifest]]),
       directories: new Map([
         ["/", new Set(["mirror/"])],

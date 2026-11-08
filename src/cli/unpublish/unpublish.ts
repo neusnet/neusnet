@@ -23,7 +23,8 @@ export async function unpublishAction(
   } = {}
 ): Promise<boolean> {
   const resolveOptions = { ...options, storageRoot };
-  const domain = await resolveIdentity(resolveOptions);
+  const { domain, isFallback } = await resolveIdentity(resolveOptions);
+  if (isFallback) warn(`No domain set: unpublishing from "${domain}". Set --domain or NEUS_DOMAIN for another domain.`);
   const privateKey = await resolvePrivateKey(resolveOptions);
   const normalizedPath = normalizePath(virtualLocation);
 

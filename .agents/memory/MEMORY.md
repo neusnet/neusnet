@@ -3,7 +3,7 @@
 Project knowledge graph. Each entry links to a single-fact memory file.
 
 - [Architecture Overview](architecture-overview.md) — what neusnet is, module layout, data flow
-- [Key Invariants](key-invariants.md) — non-negotiable protocol rules (sort, paths, signing)
+- [Key Invariants](key-invariants.md) — non-negotiable protocol rules (sort, paths, signing; DNS is identity, never a gate)
 - [CAS Storage](cas-storage.md) — sharded pool, atomic writes, path resolution
 - [Manifest & Signing](manifest-signing.md) — canonicalStringify, what gets signed, limits
 - [Mirroring & VFS](mirror-vfs.md) — federation, reserved `mirror` bucket, symlink bridge

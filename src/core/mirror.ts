@@ -6,11 +6,12 @@ import { verifySignature } from "./keys";
 import { Logger } from "./logger";
 import { canonicalStringify } from "./manifest";
 import { getPoolPath, loadBucketIndex, moveIntoPool } from "./storage";
+import { canonicalDomain } from "./utils/id";
 import { yieldEvery } from "./utils/yield";
 
 const log = new Logger("mirror");
 
-import { manifestRelayPath } from "./constants";
+import { BLOB_HASH_PLACEHOLDER, NODE_DESCRIPTOR_PATH, manifestRelayPath } from "./constants";
 
 /**
  * Fetches and verifies a remote manifest.
@@ -26,6 +27,11 @@ export async function fetchAndVerifyManifest(
   publicKey?: Uint8Array,
   options: { skipVerify?: boolean } = {}
 ): Promise<Manifest> {
+  // The relay accepts only the canonical form (lowercase A-label, no trailing dot).
+  const canonical = canonicalDomain(domain);
+  if (!canonical) throw new Error(`Invalid domain: ${domain}`);
+  domain = canonical;
+
   // Ask for the requested domain's manifest by name, so a mirror can relay it.
   const response = await fetch(`${remoteUrl}${manifestRelayPath(domain)}`);
 
@@ -340,6 +346,59 @@ export async function downloadFromPeers(
   throw new Error(`No peer could provide ${sanitizeHash(hash)}${errors.length ? ` (${errors.join("; ")})` : ""}`);
 }
 
+// A peer's blob location rarely changes; a few minutes keeps a long-lived daemon from holding a stale one
+const BLOB_TEMPLATE_TTL_MS = 5 * 60 * 1000;
+const blobTemplateCache = new Map<string, { template: string; expires: number }>();
+
+/** Forgets every cached node descriptor (tests). */
+export function clearBlobTemplateCache(): void {
+  blobTemplateCache.clear();
+}
+
+/**
+ * Asks a peer where its blobs are. The node descriptor is required: the protocol
+ * fixes no blob path, so there is no default to fall back on. Failures aren't cached.
+ *
+ * @param peerOrigin The origin of the peer (scheme, host and port).
+ * @returns The peer's blob URL template, containing `{hash}`.
+ */
+export async function resolveBlobTemplate(peerOrigin: string): Promise<string> {
+  const cached = blobTemplateCache.get(peerOrigin);
+  if (cached && cached.expires > Date.now()) return cached.template;
+
+  const response = await fetch(`${peerOrigin}${NODE_DESCRIPTOR_PATH}`);
+  if (!response.ok) {
+    throw new Error(`Peer has no node descriptor (HTTP ${response.status})`);
+  }
+
+  let blobs: unknown;
+  try {
+    blobs = ((await response.json()) as { blobs?: unknown }).blobs;
+  } catch {
+    throw new Error("Peer has no node descriptor (invalid JSON)");
+  }
+  if (typeof blobs !== "string" || blobs.split(BLOB_HASH_PLACEHOLDER).length !== 2) {
+    throw new Error(`Peer has no node descriptor (blobs must contain one ${BLOB_HASH_PLACEHOLDER})`);
+  }
+
+  blobTemplateCache.set(peerOrigin, { template: blobs, expires: Date.now() + BLOB_TEMPLATE_TTL_MS });
+  return blobs;
+}
+
+/**
+ * Expands a peer's blob template for one hash. The template may be a path on
+ * the peer or an absolute URL (a CDN): blobs are verified by hash, so another host needs no trust.
+ *
+ * @throws If the result isn't http(s): a peer's descriptor is untrusted input.
+ */
+export function blobUrl(template: string, peerOrigin: string, cleanHash: string): string {
+  const url = new URL(template.replace(BLOB_HASH_PLACEHOLDER, cleanHash), peerOrigin);
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error(`Peer announced a non-http blob location: ${url.protocol}`);
+  }
+  return url.href;
+}
+
 /**
  * Downloads a blob from the remote domain to the local storage root.
  *
@@ -358,7 +417,8 @@ export async function downloadBlob(
   } = {}
 ) {
   const cleanHash = sanitizeHash(hash);
-  const url = `${remoteUrl}/neus/sha256/${cleanHash}`;
+  const peerOrigin = new URL(remoteUrl).origin;
+  const url = blobUrl(await resolveBlobTemplate(peerOrigin), peerOrigin, cleanHash);
   const poolPath = getPoolPath(hash, storageRoot);
   // Named by hash, not a UUID, so an interrupted download resumes across retries and runs
   const tmpPath = join(storageRoot, "tmp", `download-${cleanHash}`);

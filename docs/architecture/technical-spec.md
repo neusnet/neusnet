@@ -117,6 +117,35 @@ The protocol separates **Global Settings** (identity, private keys) from **Local
 
 ## Identity & Verification
 
+### Core Principle: DNS Is Identity and Verification, Never a Gate
+
+1. **Identity and verification come from DNS.** A node's identity is its domain. The
+   domain's `_neusnet.<domain>` TXT record holds the Ed25519 public key, and a manifest is
+   authentic only if its signature verifies against that key.
+2. **DNS is never a precondition to operate.** A node without a domain must still run,
+   publish, serve and be mirrored. No part of the daemon may block or degrade because a
+   node has no domain or its DNS can't be resolved.
+3. **Without a domain there is no identity.** Content from a domain-less node is
+   **unverified**. Peers can take it only by opting in explicitly: `--skip-verify`, or a
+   key supplied out of band with `--key`. Clients must say loudly that it is unverified,
+   and must never present it as coming from a domain.
+
+**Names without DNS.** A node may publish under any name, with or without a DNS record:
+`mycoolneusnetnode` is served at `/.well-known/neusnet/domains/mycoolneusnetnode/manifest.json`
+like any domain. With no name set, the node falls back to `localhost`. Anyone can serve a
+manifest under any name; only DNS verification gives the name meaning. A peer refuses such
+a manifest by default: there is no TXT record, or a real domain's record holds another key.
+
+**Limits of the `localhost` default.** Every node that keeps the default shares the name, so:
+a peer that mirrors two of them keeps one, in `mirror/localhost/`; a later mirror may be
+refused as a rollback if its manifest is older; and a `localhost` node that mirrors another
+one serves its own manifest at that URL. Choosing a distinct name avoids this, though it
+still proves nothing.
+
+Names are stored and served in canonical form only (lowercase, Unicode as an A-label, no
+trailing dot): `publish` canonicalizes the name it signs for and refuses one that could never
+be served, such as `my_node`.
+
 ### The Neusnet Handshake
 
 The verification flow ensures that content genuinely comes from the claimed domain owner.
@@ -142,6 +171,11 @@ Client fetches the signed manifest from the daemon port:
 ```
 GET http://domain.com:22123/.well-known/neusnet/domains/domain.com/manifest.json
 ```
+
+The same URL shape works on the origin and on any mirror; there is no separate route for a
+node's own manifest. The `<domain>` segment is the canonical form only: the lowercase A-label
+(punycode) with LDH syntax, one or more labels (a local node may use `localhost`) and no trailing dot. A node answers 404 for any other spelling of a
+domain, as for a domain it does not carry, so each domain has exactly one URL.
 
 #### Step 3: Signature Verification
 
@@ -286,7 +320,7 @@ For a detailed explanation of the rationale, including security, resiliency, and
 
 The manifest holds only bucket **pointers**. File listings live in content-addressed
 `BucketIndex` blobs in the pool, one per directory, reached from `index_hash` and fetched
-like any blob via `GET /neus/sha256/<hex>` (see [Binary Indices](../protocol/binary-indices.md)).
+like any blob, at the location the node announces in `node.json` (see [Data Transfer](#data-transfer) and [Binary Indices](../protocol/binary-indices.md)).
 
 ### Field Definitions
 
@@ -352,12 +386,33 @@ Verification logic is strictly cryptographic:
 
 ## Data Transfer
 
-### HTTP Range Requests
+### Blob Location (node descriptor)
 
-Files are served using standard HTTP with Range support:
+The protocol fixes no blob path: whoever controls an origin owns its paths (RFC 8820,
+BCP 190). Each node publishes a small unsigned descriptor at the one well-known name:
 
 ```http
-GET /neus/sha256/ab/cd/ef/abcdef123... HTTP/1.1
+GET /.well-known/neusnet/node.json HTTP/1.1
+
+{ "spec_version": "1.0", "domain": "example.com", "blobs": "/neus/sha256/{hash}" }
+```
+
+- `blobs` is required: a URI template (RFC 6570, one `{hash}`) that is either a path on
+  the node or an absolute `http(s)` URL (a CDN, object storage). Clients read it and never
+  assume a path; it resolves against the node's origin.
+- `domain` is a hint, present only when the node publishes its own manifest (a pure mirror
+  omits it). Manifests are verified against DNS, so it carries no trust.
+- No signature: blobs verify by hash, so the announced location needs no trust. Each node
+  announces its own, which is why a mirror can serve blobs from somewhere else than its origin.
+- The reference implementation announces `/neus/sha256/{hash}` unless `NEUS_BLOBS_PATH` says otherwise.
+- Clients cache the descriptor per origin for a few minutes and treat a missing or invalid one as a peer that cannot serve blobs.
+
+### HTTP Range Requests
+
+Blobs are served using standard HTTP with Range support (shown at the default location):
+
+```http
+GET /neus/sha256/abcdef123... HTTP/1.1
 Host: example.com
 Range: bytes=0-5242879
 
@@ -372,8 +427,24 @@ Content-Type: application/octet-stream
 **Benefits:**
 - Resume interrupted downloads
 - Parallel chunk downloads
-- Standard HTTP caching works
+- Standard HTTP caching works (see below)
 - CDNs and reverse proxies compatible
+
+### Caching and CORS
+
+Blobs are immutable by construction, so a node serves them with
+`Cache-Control: public, max-age=31536000, immutable` and the hash as `ETag` (quoted).
+A request with a matching `If-None-Match` gets `304 Not Modified`. Any proxy or CDN in
+front of a node can cache blobs forever.
+
+Manifests and `node.json` can change on republish: `Cache-Control: public, max-age=60`
+plus an `ETag` of the exact body, with `304` on a match.
+
+Every public route (manifests, blobs, `node.json`) sends `Access-Control-Allow-Origin: *`
+and exposes `Content-Length`, `Content-Range`, `Accept-Ranges` and `ETag`; `OPTIONS` on
+these routes answers a preflight for `Range` and `If-None-Match`. The content is public and
+verified by hash and signature, so a plain web page can fetch and verify it in the browser
+with no gateway involved.
 
 ### Stateless Download Strategy
 

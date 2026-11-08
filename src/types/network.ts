@@ -16,6 +16,8 @@ import type { Manifest, SubscriptionLedger } from "./index";
  */
 export interface ServerContext {
   domain: string;
+  /** Blob location announced in node.json: a `/path/{hash}` the daemon mounts, or an absolute URL template */
+  blobsTemplate: string;
   bucketCount: number;
   totalSize: number;
   fileCount: number;

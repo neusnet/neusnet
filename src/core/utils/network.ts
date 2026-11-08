@@ -7,8 +7,43 @@
 import type { BunFile } from "bun";
 import { join } from "path";
 import type { Manifest, RangeInfo, ServerContext } from "../../types";
-import { DEFAULT_MIME_TYPE, MANIFEST_FILENAME } from "../constants";
+// Blob templates look like "/neus/sha256/{hash}" (mounted by this node) or "https://cdn.example/b/{hash}" (hosted elsewhere)
+import { BLOB_HASH_PLACEHOLDER, DEFAULT_BLOBS_TEMPLATE, DEFAULT_MIME_TYPE, MANIFEST_FILENAME, SPEC_VERSION } from "../constants";
+import { calculateHash } from "../hash";
+import { isCanonicalDomain } from "./id";
 import { getPoolPath } from "./sharding";
+
+// Blobs are addressed by their hash, so a URL never changes meaning: caches may keep it forever
+const IMMUTABLE_CACHE = "public, max-age=31536000, immutable";
+// Manifests and the descriptor change on republish: short freshness, then a conditional request
+const REVALIDATE_CACHE = "public, max-age=60";
+
+/**
+ * Whether the request's If-None-Match already names this ETag (weak or strong, or `*`).
+ *
+ * @param request The HTTP request.
+ * @param etag The quoted ETag of the current representation.
+ */
+export function matchesEtag(request: Request, etag: string): boolean {
+  const header = request.headers.get("If-None-Match");
+  if (!header) return false;
+  return header.split(",").some(tag => {
+    const candidate = tag.trim().replace(/^W\//, "");
+    return candidate === "*" || candidate === etag;
+  });
+}
+
+/**
+ * Responds with a small JSON document that can change: short max-age, an ETag
+ * of the body, and 304 when the client already holds that exact body.
+ */
+function respondWithRevalidatedJson(request: Request, body: string): Response {
+  const etag = `"${calculateHash(new TextEncoder().encode(body))}"`;
+  const headers = { "Cache-Control": REVALIDATE_CACHE, ETag: etag };
+
+  if (matchesEtag(request, etag)) return new Response(null, { status: 304, headers });
+  return new Response(body, { status: 200, headers: { ...headers, "Content-Type": "application/json" } });
+}
 
 /**
  * Parses an HTTP Range header and calculates the byte offsets.
@@ -48,42 +83,76 @@ export function parseRange(
 }
 
 /**
- * Helper function to respond with the manifest file.
+ * Validates the blob location a node announces and mounts.
  *
- * @param storageRoot The root directory of the storage pool.
- * @returns A Response object containing the manifest file.
+ * @param raw The configured template (NEUS_BLOBS_PATH), or undefined for the default.
+ * @returns The template: `/path/{hash}` (mounted by the daemon) or an absolute http(s) URL template (announced only).
+ * @throws If the template has no single `{hash}`, or a path template doesn't end with it.
  */
-export async function respondWithManifest(
-  storageRoot: string,
-) {
-  const file = Bun.file(`${storageRoot}/neusnet.manifest.json`);
-  if (!(await file.exists())) return null;
+export function parseBlobsTemplate(raw?: string): string {
+  const template = raw?.trim() || DEFAULT_BLOBS_TEMPLATE;
+  const invalid = (why: string) => new Error(`Invalid NEUS_BLOBS_PATH "${template}": ${why}`);
 
-  return new Response(file, {
-    headers: { "Content-Type": "application/json" },
-    status: 200
-  });
+  if (template.split(BLOB_HASH_PLACEHOLDER).length !== 2) throw invalid(`needs exactly one ${BLOB_HASH_PLACEHOLDER}`);
+  if (/^https?:\/\//.test(template)) return template;
+  if (!template.startsWith("/")) throw invalid("must start with / or be an http(s) URL");
+  if (!template.endsWith(BLOB_HASH_PLACEHOLDER)) throw invalid(`must end with ${BLOB_HASH_PLACEHOLDER}`);
+  return template;
 }
 
-const DOMAIN_PATTERN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+/**
+ * The path prefix the daemon mounts blobs under, or null when the template
+ * points at another host (the operator serves the blobs there).
+ */
+export function blobMountPrefix(template: string): string | null {
+  return template.startsWith("/") ? template.slice(0, -BLOB_HASH_PLACEHOLDER.length) : null;
+}
+
+/**
+ * Serves the node descriptor: where this node's blobs are, and which domain it
+ * publishes. Unsigned on purpose: blobs verify by hash, manifests against DNS.
+ *
+ * @param request The HTTP request.
+ * @param storageRoot The root directory of the storage pool.
+ * @param context The server context.
+ */
+export async function respondWithNodeDescriptor(request: Request, storageRoot: string, context: ServerContext): Promise<Response> {
+  const descriptor: Record<string, string> = { spec_version: SPEC_VERSION };
+
+  // Read from disk like the relay: a pure mirror has no own manifest and omits `domain`
+  const file = Bun.file(join(storageRoot, MANIFEST_FILENAME));
+  if (await file.exists()) {
+    try {
+      const manifest: Manifest = await file.json();
+      if (manifest.domain) descriptor.domain = manifest.domain;
+    } catch {
+      // unreadable own manifest: announce no domain
+    }
+  }
+  descriptor.blobs = context.blobsTemplate;
+
+  return respondWithRevalidatedJson(request, JSON.stringify(descriptor));
+}
 
 /**
  * Relays the signed manifest of any domain this node carries: its own, or one
  * it mirrors. Safe because clients verify it against the requested domain's key.
  *
+ * @param request The HTTP request.
  * @param storageRoot The root directory of the storage pool.
  * @param rawDomain The domain taken from the request path (not decoded).
- * @returns The manifest, 400 for an invalid domain, or 404 when not carried.
+ * @returns The manifest, or 404 when the domain is not carried or not in canonical form.
  */
 export async function respondWithDomainManifest(
+  request: Request,
   storageRoot: string,
   rawDomain: string,
 ): Promise<Response> {
-  const domain = rawDomain.toLowerCase();
-
-  // Validated before any disk access: blocks traversal like `..%2F..%2Fetc`
-  if (domain.length > 253 || !DOMAIN_PATTERN.test(domain)) {
-    return new Response("Invalid domain", { status: 400 });
+  // Only the canonical form is a valid segment (lowercase A-label, no trailing dot), so one
+  // domain has one URL. Checked before any disk access: it also blocks traversal like `..%2F..%2Fetc`.
+  const domain = rawDomain;
+  if (!isCanonicalDomain(domain)) {
+    return new Response("Not found", { status: 404 });
   }
 
   const candidates = [
@@ -106,10 +175,7 @@ export async function respondWithDomainManifest(
     }
     if (manifest.domain !== domain) continue;
 
-    return new Response(text, {
-      headers: { "Content-Type": "application/json" },
-      status: 200
-    });
+    return respondWithRevalidatedJson(request, text);
   }
 
   return new Response("Not found", { status: 404 });
@@ -128,7 +194,7 @@ export async function respondWithFile(
   request: Request,
   file: BunFile,
   metadata: { mimeType: string; fileName: string; disposition: "inline" | "attachment" },
-  options: { csp?: string } = {}
+  options: { csp?: string; headers?: Record<string, string> } = {}
 ): Promise<Response> {
   const rangeHeader = request.headers.get("Range");
 
@@ -143,6 +209,8 @@ export async function respondWithFile(
   if (options.csp) {
     commonHeaders["Content-Security-Policy"] = options.csp;
   }
+
+  Object.assign(commonHeaders, options.headers);
 
   // 2. Handle Range Request (206)
   if (rangeHeader) {
@@ -202,17 +270,24 @@ export async function respondWithBlob(
   const file = Bun.file(poolPath);
   if (!(await file.exists())) return null;
 
-  // 3. Resolve Metadata
+  // 3. Conditional request: the hash is the ETag, so a match needs no body
+  const cacheHeaders = { "Cache-Control": IMMUTABLE_CACHE, ETag: `"${hash.toLowerCase()}"` };
+  if (matchesEtag(request, cacheHeaders.ETag)) {
+    return new Response(null, { status: 304, headers: cacheHeaders });
+  }
+
+  // 4. Resolve Metadata
   const meta = context.hashes.get(hash);
   const mimeType = meta?.mime_type || DEFAULT_MIME_TYPE;
   const fileName = meta?.file_name || "download";
 
-  // 4. Delegate to the generic file responder
+  // 5. Delegate to the generic file responder
   return respondWithFile(request, file, {
     mimeType,
     fileName,
     disposition: "attachment"
   }, {
-    csp: "default-src 'none'; style-src 'none'; script-src 'none';"
+    csp: "default-src 'none'; style-src 'none'; script-src 'none';",
+    headers: cacheHeaders
   });
 }

@@ -4,7 +4,7 @@ import { getIgnoreList } from "../../core/utils/files";
 import { resolveIdentity } from "../../core/utils/id";
 import { resolvePrivateKey } from "../../core/utils/keys";
 import { joinProtocolPaths, normalizePath } from "../../core/utils/paths";
-import { brand, paint, success, symbols } from "../utils/style";
+import { brand, paint, success, symbols, warn } from "../utils/style";
 
 /**
  * The main entry point for the publish action.
@@ -21,7 +21,10 @@ export async function publishAction(
   }
 ): Promise<void> {
   // 1. Resolve Identity
-  const domain = await resolveIdentity(options);
+  const { domain, isFallback } = await resolveIdentity(options);
+  if (isFallback) {
+    warn(`No domain set: publishing as "${domain}". Peers can't verify this content; set --domain or NEUS_DOMAIN (and its _neusnet TXT record) to make it verifiable.`);
+  }
   const privateKey = await resolvePrivateKey(options);
   const publicKey = getPublicKey(privateKey);
   const publicKeyHex = Buffer.from(publicKey).toString('hex');

@@ -16,6 +16,7 @@ Back to the [index](MEMORY.md).
 **Ports**
 - `22123` — daemon / P2P node. Env `NEUS_PORT`.
 - `23221` — gateway (web explorer + HTTP API). Env `NEUS_GATEWAY_PORT`.
+- Blob location: env `NEUS_BLOBS_PATH` (default `/neus/sha256/{hash}`), announced in `node.json` — see [[wire-protocol]].
 - Peer URLs default to `http://<peer>:22123` when no port given (`src/cli/mirror/mirror.ts`).
 
 **Paths**
