@@ -1,5 +1,6 @@
 import { existsSync } from "fs";
 import { join } from "path";
+import { MANIFEST_FILENAME } from "../../core/constants";
 import { calculateFileHash, sanitizeHash } from "../../core/hash";
 import { parsePublicKeyHex, verifySignature } from "../../core/keys";
 import { canonicalStringify, loadManifest } from "../../core/manifest";
@@ -81,10 +82,10 @@ export async function verifyAction(
  * The mirrored copy first; otherwise the node's own manifest, when it belongs to `domain`.
  */
 async function findManifest(domain: string, storageRoot: string): Promise<Manifest | null> {
-  const mirrored = await loadManifest(join(storageRoot, "mirror", domain, "neusnet.manifest.json"), domain);
+  const mirrored = await loadManifest(join(storageRoot, "mirror", domain, MANIFEST_FILENAME), domain);
   if (mirrored) return mirrored;
 
-  const own = await loadManifest(join(storageRoot, "neusnet.manifest.json"), domain);
+  const own = await loadManifest(join(storageRoot, MANIFEST_FILENAME), domain);
   return own?.domain === domain ? own : null;
 }
 

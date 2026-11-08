@@ -18,7 +18,7 @@ describe("neus verify: offline integrity check", () => {
   const MIKU_PUB = "8ef05a8faa2b74020bbe744a72c0d982733422491849272696d46def034941ad";
   const MIKU_DOMAIN = "miku.voc";
 
-  const KAITO_MANIFEST = join(KAITO_STORAGE, "mirror", MIKU_DOMAIN, "neusnet.manifest.json");
+  const KAITO_MANIFEST = join(KAITO_STORAGE, "mirror", MIKU_DOMAIN, "manifest.json");
 
   let mikuServer: any;
 
@@ -71,7 +71,7 @@ describe("neus verify: offline integrity check", () => {
       domain: MIKU_DOMAIN,
       key: MIKU_PRIV
     });
-    const mikuContext = await buildContext(join(MIKU_STORAGE, "neusnet.manifest.json"), MIKU_STORAGE);
+    const mikuContext = await buildContext(join(MIKU_STORAGE, "manifest.json"), MIKU_STORAGE);
     mikuServer = await startNode(0, mikuContext, MIKU_STORAGE);
 
     await mirrorAction(MIKU_DOMAIN, KAITO_STORAGE, { peer: `http://localhost:${mikuServer.port}`, key: MIKU_PUB });

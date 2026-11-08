@@ -47,7 +47,7 @@ describe("Unmirror Feature", () => {
     });
 
     // 2. Start Miku's node
-    const context = await buildContext(join(MIKU_STORAGE, "neusnet.manifest.json"), MIKU_STORAGE);
+    const context = await buildContext(join(MIKU_STORAGE, "manifest.json"), MIKU_STORAGE);
     mikuServer = await startNode(0, context, MIKU_STORAGE);
     const mikuPort = mikuServer.port;
 
@@ -58,7 +58,7 @@ describe("Unmirror Feature", () => {
     });
 
     // 4. Verify initial state (Mirrored)
-    const mirroredManifestPath = join(KAITO_STORAGE, "mirror", MIKU_DOMAIN, "neusnet.manifest.json");
+    const mirroredManifestPath = join(KAITO_STORAGE, "mirror", MIKU_DOMAIN, "manifest.json");
     const vfsPath = join(KAITO_STORAGE, "mirror", MIKU_DOMAIN, "virtual", "hello.txt");
     expect(existsSync(mirroredManifestPath)).toBe(true);
     expect(existsSync(vfsPath)).toBe(true);
@@ -78,7 +78,7 @@ describe("Unmirror Feature", () => {
     expect(updatedLedger.subscriptions[MIKU_DOMAIN]).toBeUndefined();
 
     // 7. Verify blobs remain in pool (for GC to handle)
-    const manifest = JSON.parse(await readFile(join(MIKU_STORAGE, "neusnet.manifest.json"), "utf-8"));
+    const manifest = JSON.parse(await readFile(join(MIKU_STORAGE, "manifest.json"), "utf-8"));
     const indexHash = manifest.content.buckets[0].index_hash.split(":")[1];
     const shard = indexHash.substring(0, 2);
     const blobPath = join(KAITO_STORAGE, "pool", "sha256", shard, indexHash.substring(2, 4), indexHash.substring(4, 6), indexHash);

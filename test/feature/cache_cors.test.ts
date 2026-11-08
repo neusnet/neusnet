@@ -26,7 +26,7 @@ describe("Cache headers and CORS on public protocol routes", () => {
     await writeFile(join(SOURCE, "hello.txt"), CONTENT);
     await publishAction(SOURCE, { bucket: "root", path: "/", storageRoot: STORAGE, domain: DOMAIN, key: PRIV });
 
-    const context = await buildContext(join(STORAGE, "neusnet.manifest.json"), STORAGE);
+    const context = await buildContext(join(STORAGE, "manifest.json"), STORAGE);
     server = await startNode(0, context, STORAGE);
     base = `http://localhost:${server.port}`;
   });

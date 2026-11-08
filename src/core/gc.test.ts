@@ -232,7 +232,7 @@ describe("Proactive GC Ledger Integration", () => {
     }, null, 2));
 
     // 2. Make manifest "stale" (newer than ledger)
-    const manifestPath = join(TEST_STORAGE_PROACTIVE, "neusnet.manifest.json");
+    const manifestPath = join(TEST_STORAGE_PROACTIVE, "manifest.json");
     writeFileSync(manifestPath, JSON.stringify({ version: "1.0", content: { buckets: [] } }));
 
     const gc = new GarbageCollector(TEST_STORAGE_PROACTIVE);

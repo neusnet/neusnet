@@ -39,7 +39,7 @@ describe("CLI Publish Action", () => {
     });
 
     // 3. Verify manifest existence
-    const manifestPath = join(TEST_STORAGE, "neusnet.manifest.json");
+    const manifestPath = join(TEST_STORAGE, "manifest.json");
     expect(existsSync(manifestPath)).toBe(true);
 
     // 4. Verify manifest content
@@ -93,7 +93,7 @@ describe("CLI Publish Action", () => {
     });
 
     // 3. Verify manifest
-    const manifestContent = JSON.parse(await readFile(join(TEST_STORAGE, "neusnet.manifest.json"), "utf-8"));
+    const manifestContent = JSON.parse(await readFile(join(TEST_STORAGE, "manifest.json"), "utf-8"));
     expect(manifestContent.content.buckets[0].path).toBe("app");
 
     // 4. Verify nested index
@@ -172,7 +172,7 @@ describe("CLI Publish Action", () => {
     });
 
     // 3. Verify both buckets exist in manifest
-    const manifestContent = JSON.parse(await readFile(join(TEST_STORAGE, "neusnet.manifest.json"), "utf-8"));
+    const manifestContent = JSON.parse(await readFile(join(TEST_STORAGE, "manifest.json"), "utf-8"));
     expect(manifestContent.content.buckets).toHaveLength(2);
     const bucketIds = manifestContent.content.buckets.map((b: any) => b.id);
     expect(bucketIds).toContain("b1");

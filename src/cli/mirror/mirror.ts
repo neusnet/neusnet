@@ -1,4 +1,5 @@
 import { join } from "path";
+import { MANIFEST_FILENAME } from "../../core/constants";
 import { parsePublicKeyHex, resolveDomainKey } from "../../core/keys";
 import { loadManifest } from "../../core/manifest";
 import { appendMetricsRow, startMemorySampler } from "../../core/metrics";
@@ -184,7 +185,7 @@ async function writeMetricsRow(
  * Throws on an older manifest unless allowed; no saved copy means a first sync.
  */
 async function checkRollback(manifest: Manifest, storageRoot: string, allowRollback?: boolean) {
-  const saved = await loadManifest(join(storageRoot, "mirror", manifest.domain, "neusnet.manifest.json"), manifest.domain);
+  const saved = await loadManifest(join(storageRoot, "mirror", manifest.domain, MANIFEST_FILENAME), manifest.domain);
   if (!saved) return;
 
   const incoming = Date.parse(manifest.content.metadata.updated);

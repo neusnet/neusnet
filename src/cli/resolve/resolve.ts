@@ -1,4 +1,5 @@
 import { join } from "path";
+import { MANIFEST_FILENAME } from "../../core/constants";
 import { loadManifest } from "../../core/manifest";
 import { parseProtocolUri, resolveProtocolPath } from "../../core/resolve";
 import { fail, success } from "../utils/style";
@@ -21,7 +22,7 @@ export async function resolveAction(
     console.log(`🔍 Resolving ${uri} ...`);
 
     // 2. Load Local Manifest
-    const manifestPath = join(options.storageRoot, "neusnet.manifest.json");
+    const manifestPath = join(options.storageRoot, MANIFEST_FILENAME);
     const manifest = await loadManifest(manifestPath, domain);
     if (!manifest) {
       fail(`Local manifest not found for domain ${domain} at ${manifestPath}`);

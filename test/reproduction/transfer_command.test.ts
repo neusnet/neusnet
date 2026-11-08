@@ -49,7 +49,7 @@ describe("CLI Transfer Action", () => {
     });
 
     // 3. Start Miku's node
-    const manifestPath = join(MIKU_STORAGE, "neusnet.manifest.json");
+    const manifestPath = join(MIKU_STORAGE, "manifest.json");
     const context = await buildContext(manifestPath, MIKU_STORAGE);
     mikuServer = await startNode(0, context, MIKU_STORAGE);
     const mikuPort = mikuServer.port;

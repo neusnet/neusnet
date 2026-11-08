@@ -32,11 +32,11 @@ describe("Manifest Relay: Miku -> Kaito -> Luka", () => {
       key: MIKU_PRIV
     });
 
-    const mikuContext = await buildContext(join(MIKU_STORAGE, "neusnet.manifest.json"), MIKU_STORAGE);
+    const mikuContext = await buildContext(join(MIKU_STORAGE, "manifest.json"), MIKU_STORAGE);
     mikuServer = await startNode(0, mikuContext, MIKU_STORAGE);
     await mirrorAction(MIKU_DOMAIN, KAITO_STORAGE, { peer: `http://localhost:${mikuServer.port}`, key: MIKU_PUB });
 
-    const kaitoContext = await buildContext(join(KAITO_STORAGE, "neusnet.manifest.json"), KAITO_STORAGE);
+    const kaitoContext = await buildContext(join(KAITO_STORAGE, "manifest.json"), KAITO_STORAGE);
     kaitoServer = await startNode(0, kaitoContext, KAITO_STORAGE);
   }
 
@@ -63,7 +63,7 @@ describe("Manifest Relay: Miku -> Kaito -> Luka", () => {
 
     await mirrorAction(MIKU_DOMAIN, LUKA_STORAGE, { peer: `http://localhost:${kaitoServer.port}`, key: MIKU_PUB });
 
-    const lukaManifest = JSON.parse(await readFile(join(LUKA_STORAGE, "mirror", MIKU_DOMAIN, "neusnet.manifest.json"), "utf-8"));
+    const lukaManifest = JSON.parse(await readFile(join(LUKA_STORAGE, "mirror", MIKU_DOMAIN, "manifest.json"), "utf-8"));
     expect(lukaManifest.domain).toBe(MIKU_DOMAIN);
 
     const virtual = join(LUKA_STORAGE, "mirror", MIKU_DOMAIN, "virtual");
@@ -107,7 +107,7 @@ describe("Manifest Relay: Miku -> Kaito -> Luka", () => {
     try {
       await writeFile(join(MIKU_SOURCE, "hello.txt"), "Hello from a local node");
       await publishAction(MIKU_SOURCE, { bucket: "root", path: "/", storageRoot: LUKA_STORAGE, domain, key: MIKU_PRIV });
-      const context = await buildContext(join(LUKA_STORAGE, "neusnet.manifest.json"), LUKA_STORAGE);
+      const context = await buildContext(join(LUKA_STORAGE, "manifest.json"), LUKA_STORAGE);
       localServer = await startNode(0, context, LUKA_STORAGE);
       await check(`http://localhost:${localServer.port}/.well-known/neusnet`);
     } finally {
@@ -137,13 +137,13 @@ describe("Manifest Relay: Miku -> Kaito -> Luka", () => {
     await serveLocal(undefined, async base => {
       const peer = base.replace("/.well-known/neusnet", "");
       await mirrorAction("localhost", KAITO_STORAGE, { peer, skipVerify: true });
-      expect(existsSync(join(KAITO_STORAGE, "mirror", "localhost", "neusnet.manifest.json"))).toBe(true);
+      expect(existsSync(join(KAITO_STORAGE, "mirror", "localhost", "manifest.json"))).toBe(true);
     });
   });
 
   it("should reject a relayed manifest that was tampered with", async () => {
     await setupRelay();
-    const relayedPath = join(KAITO_STORAGE, "mirror", MIKU_DOMAIN, "neusnet.manifest.json");
+    const relayedPath = join(KAITO_STORAGE, "mirror", MIKU_DOMAIN, "manifest.json");
     const relayed = JSON.parse(await readFile(relayedPath, "utf-8"));
     const title: string = relayed.content.metadata.title;
     relayed.content.metadata.title = (title[0] === "X" ? "Y" : "X") + title.slice(1);

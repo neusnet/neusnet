@@ -1,6 +1,7 @@
 import { existsSync } from "fs";
 import { mkdir } from "fs/promises";
 import { join } from "path";
+import { MANIFEST_FILENAME } from "../../core/constants";
 import { generateKeyPair } from "../../core/keys";
 import { canonicalStringify, createManifest } from "../../core/manifest";
 import { success } from "../utils/style";
@@ -16,7 +17,7 @@ export async function initAction(options: { domain: string; storageRoot: string 
   const domain = options.domain;
   const storageRoot = options.storageRoot;
   const keyPath = join(storageRoot, "identity.key");
-  const manifestPath = join(storageRoot, "neusnet.manifest.json");
+  const manifestPath = join(storageRoot, MANIFEST_FILENAME);
 
   // 1. Ensure storage directory exists
   if (!existsSync(storageRoot)) {

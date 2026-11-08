@@ -54,7 +54,7 @@ describe("Delta Sync: Partial Domain Mirroring", () => {
     });
 
     // 3. Start Miku's node
-    const context = await buildContext(join(MIKU_STORAGE, "neusnet.manifest.json"), MIKU_STORAGE);
+    const context = await buildContext(join(MIKU_STORAGE, "manifest.json"), MIKU_STORAGE);
     mikuServer = await startNode(0, context, MIKU_STORAGE);
     const mikuPort = mikuServer.port;
 
@@ -98,7 +98,7 @@ describe("Delta Sync: Partial Domain Mirroring", () => {
       key: MIKU_PRIV
     });
 
-    const context = await buildContext(join(MIKU_STORAGE, "neusnet.manifest.json"), MIKU_STORAGE);
+    const context = await buildContext(join(MIKU_STORAGE, "manifest.json"), MIKU_STORAGE);
     mikuServer = await startNode(0, context, MIKU_STORAGE);
 
     // Sync ONLY a/b/c

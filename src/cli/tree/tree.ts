@@ -1,4 +1,5 @@
 import { join } from "path";
+import { MANIFEST_FILENAME } from "../../core/constants";
 import { calculateFileHash } from "../../core/hash";
 import { loadManifest } from "../../core/manifest";
 import { parseProtocolUri } from "../../core/resolve";
@@ -15,7 +16,7 @@ export async function treeAction(uri: string, storageRoot: string) {
     const { domain, virtualPath } = parseProtocolUri(uri);
 
     // 1. Try local manifest first
-    let manifestPath = join(storageRoot, "neusnet.manifest.json");
+    let manifestPath = join(storageRoot, MANIFEST_FILENAME);
     let manifest = await loadManifest(manifestPath, domain);
 
     // Validate domain match for local manifest
@@ -25,7 +26,7 @@ export async function treeAction(uri: string, storageRoot: string) {
 
     if (!manifest) {
       // 2. Search in Mirrors
-      manifestPath = join(storageRoot, "mirror", domain, "neusnet.manifest.json");
+      manifestPath = join(storageRoot, "mirror", domain, MANIFEST_FILENAME);
       manifest = await loadManifest(manifestPath, domain);
     }
 

@@ -1,4 +1,5 @@
 import { join } from "path";
+import { MANIFEST_FILENAME } from "../../core/constants";
 import { getPublicKey } from "../../core/keys";
 import { fail } from "../utils/style";
 
@@ -9,7 +10,7 @@ import { fail } from "../utils/style";
  */
 export async function idAction(storageRoot: string) {
   const keyPath = join(storageRoot, "identity.key");
-  const manifestPath = join(storageRoot, "neusnet.manifest.json");
+  const manifestPath = join(storageRoot, MANIFEST_FILENAME);
 
   const keyFile = Bun.file(keyPath);
   if (!(await keyFile.exists())) {

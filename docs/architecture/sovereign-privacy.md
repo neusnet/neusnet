@@ -33,7 +33,7 @@ Instead of asking "Who are you?" (Identity), Neusnet asks "What can you unlock?"
 | **Privacy** | Middlemen see data | No one sees data |
 
 ## 4. Protocol Implementation
-The `neusnet.manifest.json` is updated to include an `encryption` metadata block within a bucket.
+The `manifest.json` is updated to include an `encryption` metadata block within a bucket.
 
 ```json
 {

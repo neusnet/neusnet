@@ -17,7 +17,7 @@ In Neusnet, trust is moved from the **Connection** (SSL) to the **Content** (Ed2
 - **Outcome**: A Neusnet node can verify data received via a LAN cable, a USB drive, or a localized mesh network with the same level of security as a global fiber connection.
 
 ### 2. Manifest Persistence
-Because the `neusnet.manifest.json` manifest is a standalone, signed file, it acts as a **Portable Root of Trust**.
+Because the manifest (`manifest.json`) is a standalone, signed file, it acts as a **Portable Root of Trust**.
 - Once a node has successfully fetched and cached a manifest, it knows the "State of the World" for that domain.
 - If the internet goes out, the node can still verify any blob it encounters as long as that blob matches a hash in its local manifest.
 

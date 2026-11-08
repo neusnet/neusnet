@@ -55,7 +55,7 @@ describe("Reserved Buckets", () => {
     });
 
     expect(result.hash).toBeDefined();
-    expect(existsSync(join(storageRoot, "neusnet.manifest.json"))).toBe(true);
+    expect(existsSync(join(storageRoot, "manifest.json"))).toBe(true);
   });
 
   test("should block publishing a single file to 'mirror' bucket", async () => {

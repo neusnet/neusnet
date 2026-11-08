@@ -56,7 +56,7 @@ docker exec luka.voc neus mirror miku.voc --peer miku:22123 --key $MIKU_KEY
 
 echo "2.2 Luka sabotages the mirrored manifest..."
 # Manually append garbage to the manifest to break the signature
-docker exec luka.voc sh -c "echo 'sabotage_attempt' >> /app/storage/mirror/miku.voc/neusnet.manifest.json"
+docker exec luka.voc sh -c "echo 'sabotage_attempt' >> /app/storage/mirror/miku.voc/manifest.json"
 
 echo "2.3 Rin tries to mirror Miku's data FROM Luka..."
 echo -e "${RED}EXPECTED ERROR BELOW:${NC}"

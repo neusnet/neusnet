@@ -23,7 +23,7 @@ describe("Node descriptor: blobs live where node.json says", () => {
   async function startMiku() {
     await writeFile(join(SOURCE, "hello.txt"), "Hello Luka!");
     await publishAction(SOURCE, { bucket: "root", path: "/", storageRoot: MIKU_STORAGE, domain: MIKU_DOMAIN, key: MIKU_PRIV });
-    const context = await buildContext(join(MIKU_STORAGE, "neusnet.manifest.json"), MIKU_STORAGE);
+    const context = await buildContext(join(MIKU_STORAGE, "manifest.json"), MIKU_STORAGE);
     server = await startNode(0, context, MIKU_STORAGE);
     return `http://localhost:${server.port}`;
   }
@@ -66,7 +66,7 @@ describe("Node descriptor: blobs live where node.json says", () => {
     expect(missing.status).toBe(404);
 
     await mirrorAction(MIKU_DOMAIN, KAITO_STORAGE, { peer: base, key: MIKU_PUB });
-    expect(existsSync(join(KAITO_STORAGE, "mirror", MIKU_DOMAIN, "neusnet.manifest.json"))).toBe(true);
+    expect(existsSync(join(KAITO_STORAGE, "mirror", MIKU_DOMAIN, "manifest.json"))).toBe(true);
   });
 
   it("refuses to start with an invalid NEUS_BLOBS_PATH", async () => {

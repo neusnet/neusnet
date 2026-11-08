@@ -59,7 +59,7 @@ describe("Mirror Memory Regression: Large Blob Sync", () => {
     });
 
     // 3. Start Miku's node
-    const context = await buildContext(join(MIKU_STORAGE, "neusnet.manifest.json"), MIKU_STORAGE);
+    const context = await buildContext(join(MIKU_STORAGE, "manifest.json"), MIKU_STORAGE);
     mikuServer = await startNode(MIKU_PORT, context, MIKU_STORAGE);
 
     // 4. Kaito mirrors Miku

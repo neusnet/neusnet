@@ -15,13 +15,13 @@ Neusnet uses a **Unified Pool** model. All binary blobs, whether published local
 │   └── sha256/                  # Deduplicated blobs (Origin + Mirrors)
 │       └── ab/cd/ef/...         # Sharded by hash
 │
-├── neusnet.manifest.json        # Your local manifest
+├── manifest.json                # Your local manifest
 ├── subscriptions.json           # THE LEDGER (Intent: What you follow)
 ├── virtual/                     # Your local virtual filesystem (State)
 │
 └── mirror/                      # MIRROR SEGMENTATION
     └── mirrored.example/        # Logical isolation for Guest Domains
-        ├── neusnet.manifest.json # Cached manifest (State)
+        ├── manifest.json         # Cached manifest (State)
         └── virtual/              # Guest virtual filesystem (State)
 ```
 
@@ -49,7 +49,7 @@ This is the **Derived State**. It represents the current projection of a manifes
 
 The `mirror` engine follows a strict protocol to ensure data integrity and host security.
 
-1. **Fetch & Verify**: The remote `neusnet.manifest.json` is fetched and its signature verified against the domain's Public Key (pinned or DNS-resolved).
+1. **Fetch & Verify**: The remote manifest is fetched and its signature verified against the domain's Public Key (pinned or DNS-resolved).
 2. **Deterministic Update**: The `subscriptions.json` ledger is updated with the new sync intent.
 3. **Recursive Crawl (Merkle-DAG)**: The engine crawls the sharded index nodes (`BucketIndex`).
    - If an index node (folder) is missing, it is downloaded.

@@ -11,7 +11,7 @@ import { yieldEvery } from "./utils/yield";
 
 const log = new Logger("mirror");
 
-import { BLOB_HASH_PLACEHOLDER, NODE_DESCRIPTOR_PATH, manifestRelayPath } from "./constants";
+import { BLOB_HASH_PLACEHOLDER, MANIFEST_FILENAME, NODE_DESCRIPTOR_PATH, manifestRelayPath } from "./constants";
 
 /**
  * Fetches and verifies a remote manifest.
@@ -82,7 +82,7 @@ export async function saveMirroredManifest(
   manifest: Manifest
 ): Promise<void> {
   const domainDir = join(storageRoot, "mirror", manifest.domain);
-  const path = join(domainDir, "neusnet.manifest.json");
+  const path = join(domainDir, MANIFEST_FILENAME);
 
   await mkdir(domainDir, { recursive: true });
   await Bun.write(path, JSON.stringify(manifest, null, 2));
@@ -107,7 +107,7 @@ export async function removeMirroredData(
   storageRoot: string
 ): Promise<void> {
   const domainDir = join(storageRoot, "mirror", domain);
-  const manifestPath = join(domainDir, "neusnet.manifest.json");
+  const manifestPath = join(domainDir, MANIFEST_FILENAME);
 
   // Proactive GC Seeding
   if (existsSync(manifestPath)) {
