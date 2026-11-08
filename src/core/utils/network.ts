@@ -7,7 +7,8 @@
 import type { BunFile } from "bun";
 import { join } from "path";
 import type { Manifest, RangeInfo, ServerContext } from "../../types";
-import { DEFAULT_MIME_TYPE, MANIFEST_FILENAME } from "../constants";
+// Blob templates look like "/neus/sha256/{hash}" (mounted by this node) or "https://cdn.example/b/{hash}" (hosted elsewhere)
+import { BLOB_HASH_PLACEHOLDER, DEFAULT_BLOBS_TEMPLATE, DEFAULT_MIME_TYPE, MANIFEST_FILENAME, SPEC_VERSION } from "../constants";
 import { getPoolPath } from "./sharding";
 
 /**
@@ -60,6 +61,60 @@ export async function respondWithManifest(
   if (!(await file.exists())) return null;
 
   return new Response(file, {
+    headers: { "Content-Type": "application/json" },
+    status: 200
+  });
+}
+
+/**
+ * Validates the blob location a node announces and mounts.
+ *
+ * @param raw The configured template (NEUS_BLOBS_PATH), or undefined for the default.
+ * @returns The template: `/path/{hash}` (mounted by the daemon) or an absolute http(s) URL template (announced only).
+ * @throws If the template has no single `{hash}`, or a path template doesn't end with it.
+ */
+export function parseBlobsTemplate(raw?: string): string {
+  const template = raw?.trim() || DEFAULT_BLOBS_TEMPLATE;
+  const invalid = (why: string) => new Error(`Invalid NEUS_BLOBS_PATH "${template}": ${why}`);
+
+  if (template.split(BLOB_HASH_PLACEHOLDER).length !== 2) throw invalid(`needs exactly one ${BLOB_HASH_PLACEHOLDER}`);
+  if (/^https?:\/\//.test(template)) return template;
+  if (!template.startsWith("/")) throw invalid("must start with / or be an http(s) URL");
+  if (!template.endsWith(BLOB_HASH_PLACEHOLDER)) throw invalid(`must end with ${BLOB_HASH_PLACEHOLDER}`);
+  return template;
+}
+
+/**
+ * The path prefix the daemon mounts blobs under, or null when the template
+ * points at another host (the operator serves the blobs there).
+ */
+export function blobMountPrefix(template: string): string | null {
+  return template.startsWith("/") ? template.slice(0, -BLOB_HASH_PLACEHOLDER.length) : null;
+}
+
+/**
+ * Serves the node descriptor: where this node's blobs are, and which domain it
+ * publishes. Unsigned on purpose: blobs verify by hash, manifests against DNS.
+ *
+ * @param storageRoot The root directory of the storage pool.
+ * @param context The server context.
+ */
+export async function respondWithNodeDescriptor(storageRoot: string, context: ServerContext): Promise<Response> {
+  const descriptor: Record<string, string> = { spec_version: SPEC_VERSION };
+
+  // Read from disk like the relay: a pure mirror has no own manifest and omits `domain`
+  const file = Bun.file(join(storageRoot, MANIFEST_FILENAME));
+  if (await file.exists()) {
+    try {
+      const manifest: Manifest = await file.json();
+      if (manifest.domain) descriptor.domain = manifest.domain;
+    } catch {
+      // unreadable own manifest: announce no domain
+    }
+  }
+  descriptor.blobs = context.blobsTemplate;
+
+  return new Response(JSON.stringify(descriptor), {
     headers: { "Content-Type": "application/json" },
     status: 200
   });

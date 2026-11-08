@@ -4,6 +4,7 @@ import * as dnsPromises from "dns/promises";
 import { generateKeyPair, signMessage } from "../../core/keys";
 import { canonicalStringify } from "../../core/manifest";
 import { calculateHash } from "../../core/hash";
+import { clearBlobTemplateCache } from "../../core/mirror";
 import { mkdir, rm } from "fs/promises";
 import { join } from "path";
 import { existsSync } from "fs";
@@ -17,6 +18,7 @@ describe("Transfer Action", () => {
   let loadIndexSpy: any;
   
   beforeEach(() => {
+    clearBlobTemplateCache();
     // Save process env
     originalEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = "test"; // Ensure it throws instead of exiting
@@ -170,7 +172,9 @@ describe("Transfer Action", () => {
 
     // 4. Mock the HTTP fetches for manifest and blobs
     fetchSpy.mockImplementation((async (url: string) => {
-      if (url.includes("manifest.json")) {
+      if (url.endsWith("node.json")) {
+        return new Response(JSON.stringify({ spec_version: "1.0", blobs: "/neus/sha256/{hash}" }), { status: 200 });
+      } else if (url.includes("manifest.json")) {
         return new Response(JSON.stringify(mockManifest), { status: 200 });
       } else if (url.includes(mockContentHash)) {
          // Dummy index blobs: `transferAction` caches indexes via `ensureRemoteBlob`,

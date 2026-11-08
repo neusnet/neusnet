@@ -286,7 +286,7 @@ For a detailed explanation of the rationale, including security, resiliency, and
 
 The manifest holds only bucket **pointers**. File listings live in content-addressed
 `BucketIndex` blobs in the pool, one per directory, reached from `index_hash` and fetched
-like any blob via `GET /neus/sha256/<hex>` (see [Binary Indices](../protocol/binary-indices.md)).
+like any blob, at the location the node announces in `node.json` (see [Data Transfer](#data-transfer) and [Binary Indices](../protocol/binary-indices.md)).
 
 ### Field Definitions
 
@@ -352,12 +352,33 @@ Verification logic is strictly cryptographic:
 
 ## Data Transfer
 
-### HTTP Range Requests
+### Blob Location (node descriptor)
 
-Files are served using standard HTTP with Range support:
+The protocol fixes no blob path: whoever controls an origin owns its paths (RFC 8820,
+BCP 190). Each node publishes a small unsigned descriptor at the one well-known name:
 
 ```http
-GET /neus/sha256/ab/cd/ef/abcdef123... HTTP/1.1
+GET /.well-known/neusnet/node.json HTTP/1.1
+
+{ "spec_version": "1.0", "domain": "example.com", "blobs": "/neus/sha256/{hash}" }
+```
+
+- `blobs` is required: a URI template (RFC 6570, one `{hash}`) that is either a path on
+  the node or an absolute `http(s)` URL (a CDN, object storage). Clients read it and never
+  assume a path; it resolves against the node's origin.
+- `domain` is a hint, present only when the node publishes its own manifest (a pure mirror
+  omits it). Manifests are verified against DNS, so it carries no trust.
+- No signature: blobs verify by hash, so the announced location needs no trust. Each node
+  announces its own, which is why a mirror can serve blobs from somewhere else than its origin.
+- The reference implementation announces `/neus/sha256/{hash}` unless `NEUS_BLOBS_PATH` says otherwise.
+- Clients cache the descriptor per origin for a few minutes and treat a missing or invalid one as a peer that cannot serve blobs.
+
+### HTTP Range Requests
+
+Blobs are served using standard HTTP with Range support (shown at the default location):
+
+```http
+GET /neus/sha256/abcdef123... HTTP/1.1
 Host: example.com
 Range: bytes=0-5242879
 

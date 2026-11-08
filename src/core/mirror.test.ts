@@ -4,11 +4,19 @@ import { mkdir, rm, writeFile } from "fs/promises";
 import { join } from "path";
 import { getPoolPath } from "./storage";
 import { calculateHash } from "./hash";
-import { downloadBlob, fetchAndVerifyManifest, saveMirroredManifest, removeMirroredData, resolvePathToHash, syncBucket } from "./mirror";
+import { blobUrl, clearBlobTemplateCache, downloadBlob, fetchAndVerifyManifest, saveMirroredManifest, removeMirroredData, resolvePathToHash, syncBucket } from "./mirror";
 import { generateKeyPair, signMessage } from "./keys";
 import { canonicalStringify } from "./manifest";
 import * as storage from "./storage";
-import { manifestRelayPath } from "./constants";
+import { NODE_DESCRIPTOR_PATH, manifestRelayPath } from "./constants";
+
+/** Mocks fetch for a peer whose node descriptor announces `blobs`; every other request goes to `handler`. */
+function mockFetch(handler: (url: any, options?: any) => any, blobs = "/neus/sha256/{hash}") {
+  return spyOn(globalThis, "fetch").mockImplementation((async (url: any, options?: any) =>
+    String(url).endsWith(NODE_DESCRIPTOR_PATH)
+      ? new Response(JSON.stringify({ spec_version: "1.0", blobs }))
+      : handler(url, options)) as any);
+}
 
 describe("Resilient Sync Engine (mirror.ts)", () => {
   const testDir = join(import.meta.dir, "../../test/mirror-temp");
@@ -18,6 +26,7 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
 
   beforeEach(async () => {
     await mkdir(testDir, { recursive: true });
+    clearBlobTemplateCache();
     if (fetchSpy) fetchSpy.mockRestore();
   });
 
@@ -30,7 +39,7 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
 
   test("Retry Loop: retries blob downloads on network failure", async () => {
      let attempts = 0;
-     fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (url: any) => {
+     fetchSpy = mockFetch((async (url: any) => {
        attempts++;
        if (attempts <= 2) {
            throw new TypeError("Network Error");
@@ -47,9 +56,56 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
      expect(content).toBe("Blob Content");
   });
 
+  test("Node descriptor: blobs are fetched where the peer announces, cached per origin", async () => {
+    const requested: string[] = [];
+    fetchSpy = mockFetch((url: any) => {
+      requested.push(String(url));
+      return new Response("Blob Content");
+    }, "/files/{hash}");
+
+    const first = calculateHash(new TextEncoder().encode("Blob Content"));
+    await downloadBlob(first, "http://test", testDir);
+    await downloadBlob(first, "http://test/", testDir);
+
+    expect(requested).toEqual([`http://test/files/${first}`, `http://test/files/${first}`]);
+    const descriptorFetches = fetchSpy.mock.calls.filter((c: any[]) => String(c[0]).endsWith(NODE_DESCRIPTOR_PATH));
+    expect(descriptorFetches.length).toBe(1);
+  });
+
+  test("Node descriptor: an absolute template points blobs at another host", async () => {
+    const requested: string[] = [];
+    fetchSpy = mockFetch((url: any) => {
+      requested.push(String(url));
+      return new Response("Blob Content");
+    }, "https://cdn.example/b/{hash}");
+
+    const hash = calculateHash(new TextEncoder().encode("Blob Content"));
+    await downloadBlob(hash, "http://test", testDir);
+    expect(requested).toEqual([`https://cdn.example/b/${hash}`]);
+  });
+
+  test("Node descriptor: required, and never cached when missing", async () => {
+    let descriptorCalls = 0;
+    fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async () => {
+      descriptorCalls++;
+      return new Response("Not found", { status: 404 });
+    }) as any);
+
+    const hash = calculateHash(new TextEncoder().encode("x"));
+    await expect(downloadBlob(hash, "http://test", testDir)).rejects.toThrow("Peer has no node descriptor");
+    await expect(downloadBlob(hash, "http://test", testDir)).rejects.toThrow("Peer has no node descriptor");
+    expect(descriptorCalls).toBe(2);
+  });
+
+  test("blobUrl: rejects a non-http blob location from an untrusted descriptor", () => {
+    expect(() => blobUrl("file:///etc/{hash}", "http://test", "abc")).toThrow("non-http");
+    expect(() => blobUrl("javascript:{hash}", "http://test", "abc")).toThrow("non-http");
+    expect(blobUrl("/neus/sha256/{hash}", "http://test", "abc")).toBe("http://test/neus/sha256/abc");
+  });
+
   test("Range Header Logic: resumes partial downloads", async () => {
     let attempts = 0;
-    fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (url: any, options: any) => {
+    fetchSpy = mockFetch((async (url: any, options: any) => {
       attempts++;
       expect(options?.headers?.Range).toBe("bytes=4-");
       return new Response("2Content", { status: 206 }); // 206 Partial Content
@@ -75,7 +131,7 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
 
   test("Integrity: rejects a blob whose content doesn't match its hash, without retrying", async () => {
     let attempts = 0;
-    fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async () => {
+    fetchSpy = mockFetch((async () => {
       attempts++;
       return new Response("Poisoned Content");
     }) as any);
@@ -89,7 +145,7 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
   });
 
   test("Interrupted download leaves nothing in the pool, then resumes and verifies", async () => {
-    fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async () => {
+    fetchSpy = mockFetch((async () => {
       // Body errors out after the first chunk, like a dropped connection
       let sent = false;
       const body = new ReadableStream({
@@ -110,7 +166,7 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
 
     // Next run picks up the tmp file and fetches only the rest
     fetchSpy.mockRestore();
-    fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (url: any, options: any) => {
+    fetchSpy = mockFetch((async (url: any, options: any) => {
       expect(options?.headers?.Range).toBe("bytes=4-");
       return new Response("2Content", { status: 206 });
     }) as any);
@@ -235,7 +291,7 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
      getPoolPathSpy = spyOn(storage, "getPoolPath"); // Keep it functional
      
      const downloads: string[] = [];
-     fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (url: string) => {
+     fetchSpy = mockFetch((async (url: string) => {
         // Mock a 200 OK serving the blob named in the URL
         downloads.push(url);
         return new Response(blobs.get(url.split("/").pop()!), { status: 200 });

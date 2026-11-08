@@ -1,5 +1,5 @@
-import { MANIFEST_PATH, MANIFEST_RELAY_PREFIX, MANIFEST_RELAY_SUFFIX } from "../core/constants";
-import { respondWithBlob, respondWithDomainManifest, respondWithManifest } from "../core/utils/network";
+import { MANIFEST_PATH, MANIFEST_RELAY_PREFIX, MANIFEST_RELAY_SUFFIX, NODE_DESCRIPTOR_PATH } from "../core/constants";
+import { blobMountPrefix, respondWithBlob, respondWithDomainManifest, respondWithManifest, respondWithNodeDescriptor } from "../core/utils/network";
 import type { ServerContext } from "../types";
 
 export async function handleProtocolRequest(
@@ -20,8 +20,14 @@ export async function handleProtocolRequest(
     return respondWithDomainManifest(storageRoot, domain);
   }
 
-  // 3. Endpoint: /neus/sha256/:hash
-  if (url.pathname.startsWith("/neus/sha256")) {
+  // 3. Endpoint: /.well-known/neusnet/node.json (announces where the blobs are)
+  if (url.pathname === NODE_DESCRIPTOR_PATH) {
+    return respondWithNodeDescriptor(storageRoot, context);
+  }
+
+  // 4. Endpoint: the announced blob path (default /neus/sha256/:hash); an off-host template mounts nothing
+  const blobPrefix = blobMountPrefix(context.blobsTemplate);
+  if (blobPrefix && url.pathname.startsWith(blobPrefix)) {
     return respondWithBlob(request, url, context, storageRoot);
   }
 

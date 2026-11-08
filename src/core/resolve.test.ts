@@ -384,6 +384,7 @@ describe("crawlMerkleDag", () => {
   test("does nothing when the pool shard is missing", async () => {
     const context: ServerContext = {
       domain: "test.local",
+      blobsTemplate: "/neus/sha256/{hash}",
       bucketCount: 0, totalSize: 0, fileCount: 0,
       subscriptions: null,
       manifests: new Map(), hashes: new Map(), paths: new Map(), directories: new Map()
@@ -409,6 +410,7 @@ describe("crawlMerkleDag", () => {
 
     const context: ServerContext = {
       domain: "test.local",
+      blobsTemplate: "/neus/sha256/{hash}",
       bucketCount: 0, totalSize: 0, fileCount: 0,
       subscriptions: null,
       manifests: new Map(), hashes: new Map(), paths: new Map(), directories: new Map()
@@ -444,6 +446,7 @@ describe("crawlMerkleDag", () => {
 
     const context: ServerContext = {
       domain: "test.local",
+      blobsTemplate: "/neus/sha256/{hash}",
       bucketCount: 0, totalSize: 0, fileCount: 0,
       subscriptions: null,
       manifests: new Map(), hashes: new Map(), paths: new Map(), directories: new Map()
@@ -470,6 +473,7 @@ describe("crawlMerkleDag", () => {
 
     const context: ServerContext = {
       domain: "test.local",
+      blobsTemplate: "/neus/sha256/{hash}",
       bucketCount: 0, totalSize: 0, fileCount: 0,
       subscriptions: null,
       manifests: new Map(), hashes: new Map(), paths: new Map(), directories: new Map()

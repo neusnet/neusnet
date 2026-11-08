@@ -36,6 +36,7 @@ The settings you will use:
 | `NEUS_STORAGE` | `~/neus` | every command |
 | `NEUS_PORT` | `22123` | `node` |
 | `NEUS_GATEWAY_PORT` | `23221` | `serve`, `dev`, `gateway` |
+| `NEUS_BLOBS_PATH` | `/neus/sha256/{hash}` | `node`, `serve`, `dev` (where the node serves blobs and announces them in `node.json`; a path ending in `{hash}`, or an `http(s)://` URL template for blobs hosted elsewhere) |
 | `NEUS_HOST` | `127.0.0.1` | `serve`, `dev`, `gateway`, `node` |
 | `NEUS_IGNORE` | none | `publish` (comma-separated names to skip) |
 

@@ -4,6 +4,7 @@ import { join } from "path";
 import { getMemoryLimit } from "../core/config";
 import { Logger } from "../core/logger";
 import { getPoolPath } from "../core/storage";
+import { parseBlobsTemplate } from "../core/utils/network";
 import { loadSubscriptions } from "../core/subscription";
 import type { Manifest, ServerContext, SystemError } from "../types";
 import { handleGatewayRequest } from "./gateway";
@@ -254,6 +255,7 @@ export async function buildContext(
 ): Promise<ServerContext> {
   const context: ServerContext = {
     domain: process.env.NEUS_DOMAIN || "unknown.local",
+    blobsTemplate: parseBlobsTemplate(process.env.NEUS_BLOBS_PATH),
     bucketCount: 0,
     totalSize: 0,
     fileCount: 0,

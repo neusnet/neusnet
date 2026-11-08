@@ -11,6 +11,11 @@ export const MANIFEST_RELAY_PREFIX = `${WELL_KNOWN_PREFIX}domains/`;
 export const MANIFEST_RELAY_SUFFIX = "/manifest.json";
 export const manifestRelayPath = (domain: string) =>
   `${MANIFEST_RELAY_PREFIX}${domain}${MANIFEST_RELAY_SUFFIX}`;
+// Each node announces where its blobs are; the spec fixes only this descriptor (BCP 190)
+export const NODE_DESCRIPTOR_PATH = `${WELL_KNOWN_PREFIX}node.json`;
+export const BLOB_HASH_PLACEHOLDER = "{hash}";
+// Reference implementation default, announced in node.json unless NEUS_BLOBS_PATH overrides it
+export const DEFAULT_BLOBS_TEMPLATE = `/neus/sha256/${BLOB_HASH_PLACEHOLDER}`;
 export const ORPHANS_FILENAME = "orphans.json";
 export const DEFAULT_MIME_TYPE = "application/octet-stream";
 export const SPEC_VERSION = "1.0";
