@@ -128,6 +128,55 @@ describe("Garbage Collector Integrity", () => {
     const ledgerContent = JSON.parse(await Bun.file(orphanLedger).text());
     expect(ledgerContent.complete_run).toBe(false);
   });
+
+  const writeRootManifest = (indexHash: string) =>
+    writeFileP(join(TEST_STORAGE, MANIFEST_FILENAME), JSON.stringify({
+      spec_version: "1.0",
+      domain: "test.neus",
+      signature: "mock",
+      content: {
+        metadata: { title: "test", timestamp: Date.now(), updated: new Date().toISOString() },
+        buckets: [{ id: "root", path: "/", index_hash: indexHash, total_size: 0, file_count: 1 }],
+        relays: []
+      }
+    }));
+
+  const fileEntry = (hash: string) => ({
+    name: "big.bin", type: "file" as const, hash, size: 1, count: 1, modified: new Date().toISOString()
+  });
+
+  test("Should not traverse file blobs as directory indexes", async () => {
+    // A file whose bytes happen to decode as an index pointing at a missing hash.
+    // Traversing it would flag the DAG incomplete; a leaf must only be checked for presence.
+    const looksLikeIndex = await commitBucketIndex(
+      { bucket_id: "x", path: "x", entries: [fileEntry("e".repeat(64))] },
+      TEST_STORAGE
+    );
+    const root = await commitBucketIndex(
+      { bucket_id: "root", path: "/", entries: [fileEntry(looksLikeIndex)] },
+      TEST_STORAGE
+    );
+    await writeRootManifest(root);
+
+    const gc = new GarbageCollector(TEST_STORAGE);
+    const tracked = await gc.collectLiveHashes();
+
+    expect(tracked).toBe(2); // root index + file blob, nothing beyond
+    expect(gc.isComplete).toBe(true);
+  });
+
+  test("Should flag the DAG incomplete when a file blob is missing", async () => {
+    const root = await commitBucketIndex(
+      { bucket_id: "root", path: "/", entries: [fileEntry("f".repeat(64))] },
+      TEST_STORAGE
+    );
+    await writeRootManifest(root);
+
+    const gc = new GarbageCollector(TEST_STORAGE);
+    await gc.collectLiveHashes();
+
+    expect(gc.isComplete).toBe(false);
+  });
 });
 
 // ---------------------------------------------------------------------------

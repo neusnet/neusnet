@@ -48,7 +48,7 @@ async function markHashesFromRoots(
         const cleanHash = sanitizeHash(hash);
         try {
           const index = await loadBucketIndex(cleanHash, storageRoot);
-          return { children: index.entries.map(e => e.hash) };
+          return { children: index.entries };
         } catch (err) {
           const path = getPoolPath(cleanHash, storageRoot);
           if (!existsSync(path)) return false;
@@ -61,12 +61,18 @@ async function markHashesFromRoots(
       if (res === false) {
         isComplete = false;
       } else if (typeof res === "object" && res.children) {
-        for (const childHash of res.children) {
-          const cleanChild = sanitizeHash(childHash);
-          if (!processed.has(cleanChild)) {
-            processed.add(cleanChild);
-            liveSet.add(cleanChild);
-            queue.push(childHash);
+        for (const child of res.children) {
+          const cleanChild = sanitizeHash(child.hash);
+          if (processed.has(cleanChild)) continue;
+          processed.add(cleanChild);
+          liveSet.add(cleanChild);
+
+          if (child.type === "directory") {
+            queue.push(child.hash);
+          } else if (!existsSync(getPoolPath(cleanChild, storageRoot))) {
+            // File blobs are leaves: never load them (loadBucketIndex reads the
+            // whole blob into memory), only check they are present.
+            isComplete = false;
           }
         }
       }
