@@ -13,6 +13,10 @@ NEUS_PORT=22123
 # or a public address so other nodes can mirror from you.
 # NEUS_HOST=127.0.0.1
 
+# Where this node serves blobs and announces them in node.json.
+# A path ending in {hash}, or an http(s):// URL template for blobs hosted elsewhere.
+# NEUS_BLOBS_PATH=/neus/sha256/{hash}
+
 # The root directory for Neusnet storage (pool and manifest)
 # NOTE: Avoid using hidden folders (e.g., ~/.neus) if you plan to use the
 # Virtual File System (VFS) with sandboxed apps like VLC or Chrome,
