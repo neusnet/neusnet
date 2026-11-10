@@ -8,6 +8,11 @@ NEUS_GATEWAY_PORT=23221
 # The port the protocol node (mirroring) will listen on
 NEUS_PORT=22123
 
+# The address the daemon and gateway bind to.
+# The default (127.0.0.1) is only reachable from this machine; use 0.0.0.0
+# or a public address so other nodes can mirror from you.
+# NEUS_HOST=127.0.0.1
+
 # The root directory for Neusnet storage (pool and manifest)
 # NOTE: Avoid using hidden folders (e.g., ~/.neus) if you plan to use the
 # Virtual File System (VFS) with sandboxed apps like VLC or Chrome,
