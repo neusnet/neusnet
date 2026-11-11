@@ -8,7 +8,7 @@ Somewhere along the way, that vision was lost.
 
 Today, sharing files with the world involves limited options:
 - **Subscription to cloud providers**: Monthly fees that scale with distribution volume.
-- **Dependency on platforms**: Sovereignty is surrendered to third parties with the power to delete content, ban accounts, or alter terms unilaterally.
+- **Dependency on platforms**: Control over publication is surrendered to third parties with the power to delete content, ban accounts, or alter terms unilaterally.
 - **Accept centralization** where a handful of companies control what billions of people can see and share
 
 **Neusnet exists to restore the original promise of the internet.**
@@ -30,14 +30,12 @@ Neusnet is a modern reimagining of the Usenet philosophy: content that flows bet
 ### In Practice
 
 - A domain owner manages a specific namespace (e.g., `example.com`).
-- A DNS record and a signed manifest file are published.
-- Suddenly, `neus://example.com/` becomes a browseable filesystem.
+- A DNS record holding the public key and a signed manifest file are published.
+- `neus://example.com/` becomes a browseable filesystem.
 - Institutions and partners subscribe to the published content.
 - Authorized servers become **Edge Mirrors**, providing public distribution.
 - Individual LAN nodes can mirror from these Edges for local speed and archiving, though they remain invisible to the global network.
 - Popular content becomes **faster and more resilient** through collaborative hosting.
-
-**No blockchain. No tokens. No corporate control. Just the web, working the way it should have from the beginning.**
 
 ### The Low Barrier to Entry
 
@@ -55,7 +53,7 @@ Unlike many decentralized protocols that require specialized software or dedicat
 - Hosting costs scale with popularity (success creates financial burden).
 - Platforms exercise control to demonetize, shadowban, or remove work.
 - Migration between services results in audience loss.
-- Content owners lack a sovereign distribution channel.
+- Content owners lack a channel for autonomous publication.
 
 ### For Content Consumers
 - Content disappears when servers go offline
@@ -69,17 +67,17 @@ Unlike many decentralized protocols that require specialized software or dedicat
 - Takedowns can erase history
 - Centralized platforms die (and take content with them)
 
-**Neusnet solves these problems by making distribution collaborative, not centralized.**
+Neusnet addresses these by making distribution collaborative, not centralized.
 
 ---
 
 ## Core Principles
 
 ### 1. **Identity Through DNS**
-A domain serves as a permanent identity. No anonymous hashes or complex wallet addresses are required. Resources are identified via `neus://domain.com`—human-readable, verifiable, and sovereign.
+A domain gives a publisher a verifiable identity via DNS: its `_neusnet.<domain>` TXT record holds the public key that verifies the content's signature. No anonymous hashes or complex wallet addresses are required. Resources are identified via `neus://domain.com`—human-readable and verifiable. A domain is not required to take part: a node without one still runs, publishes and gets mirrored, but its content is unverified.
 
 ### 2. **Ownership Through Cryptography**
-Every manifest is signed with a private key. Every client verifies the signature against the domain's DNS record. Impersonation and tampering are cryptographically prevented.
+Every manifest is signed with a private key. Clients check the signature against the key in the domain's DNS record, so tampering and impersonation are detected before content is accepted. Content from a node without a domain can't be verified against DNS; peers take it only by opting in, with `--skip-verify` or a key supplied out of band with `--key`.
 
 ### 3. **Distribution Through Cooperation**
 Distribution is cooperative and hierarchical. While anyone can mirror content to a local node for personal use, professional Edge servers (with public visibility) act as the backbone for global distribution. This ensures that while LAN nodes can "pull" from the grid, the network remains stable and discoverable via authorized "push" endpoints.
@@ -88,7 +86,7 @@ Distribution is cooperative and hierarchical. While anyone can mirror content to
 Participants determine the extent of mirroring and sharing. Hardware never hosts content without explicit individual consent, preventing accidental hosting and legal ambiguity.
 
 ### 5. **Resilience Through Decentralization**
-Origins can go offline. Mirrors keep content alive. The network routes around damage. Information wants to be accessible, not trapped.
+Origins can go offline. Mirrors keep content available for as long as at least one of them holds it.
 
 ---
 
@@ -104,7 +102,7 @@ This is open source infrastructure, not a product seeking Series A funding. Like
 Neusnet focuses on solving one specific problem: **sustainable, distributed content sharing**. While websites, web apps, and interactive services serve their designated purposes, Neusnet addresses challenges where standard HTTP is less efficient: **large files, archival content, and community distribution**.
 
 ### ❌ Not Anonymous
-IPFS provides anonymous but unaccountable hashes. Neusnet provides `neus://domain.com`—an accountable but autonomous identity. Domain owners remain reachable for legal or administrative notices, ensuring decentralization with accountability rather than anonymity with chaos.
+Verified content is signed by a key tied to a domain, so `neus://domain.com` names a publisher who is accountable for it. Domain owners remain reachable for legal or administrative notices. Only verified content carries a name; anonymity is not a goal.
 
 ---
 
@@ -114,16 +112,16 @@ IPFS provides anonymous but unaccountable hashes. Neusnet provides `neus://domai
 Universities publish datasets at `data.university.edu`. Other institutions mirror them. Researchers worldwide download from the nearest peer. Knowledge flows freely without cloud bills.
 
 ### 🎵 Independent Artists
-Musicians release albums at `artist.com/music/`. Fans subscribe and auto-mirror. The artist's home server barely sweats while serving thousands. No Spotify taking 70%. No platform deciding what's "advertiser-friendly."
+Musicians release albums at `artist.com/music/`. Fans subscribe and mirror. Every fan who mirrors takes load off the artist's home server. No platform deciding what's "advertiser-friendly."
 
 ### 📚 Digital Archives
-Community archives publish at `archive.org` (already possible!). Volunteers mirror collections they care about. Content survives even if Archive.org faces legal pressure or technical failure.
+Community archives publish at `archive.example`. Volunteers mirror collections they care about. Content stays available if the origin faces legal pressure or technical failure, for as long as volunteers keep their mirrors.
 
 ### 💾 Open Source Software
-Developers publish releases at `project.org/releases/`. Contributors mirror binaries. Downloads get faster as projects become popular. No GitHub bandwidth limits. No CDN costs.
+Developers publish releases at `project.org/releases/`. Contributors mirror binaries. As a project grows, downloads spread across more mirrors instead of piling onto the origin.
 
 ### 🗂️ Personal Publishing
-Independent creators (authors, photographers, researchers) publish directly via any owned domain. This removes dependency on algorithms or institutional paywalls. Content is governed by the domain's own rules and sovereign identity.
+Independent creators (authors, photographers, researchers) publish directly via any owned domain. This removes dependency on algorithms or institutional paywalls. The domain owner sets the rules, and readers can verify the content came from that domain.
 
 ---
 
@@ -131,7 +129,7 @@ Independent creators (authors, photographers, researchers) publish directly via 
 
 ### For Publishers:
 1. Install the Neusnet daemon
-2. Add a DNS TXT record: `_neusnet.yourdomain.com`
+2. For verified content, add a DNS TXT record at `_neusnet.yourdomain.com` holding the public key. Without it, content still publishes, unverified.
 3. Identify content in the local filesystem storage root (`~/neus/`).
 4. Execute `neus publish <folder>` to generate a signed Merkle-DAG manifest.
 5. Content is now discoverable via the federation.
@@ -146,7 +144,7 @@ Independent creators (authors, photographers, researchers) publish directly via 
 ### For Everyone:
 - Popular content gets faster (more mirrors)
 - Obscure content stays accessible (origin fallback)
-- The domain remains the primary identity.
+- Verified content stays tied to its domain, whichever mirror serves it.
 - The network grows organically
 
 ---
@@ -155,13 +153,11 @@ Independent creators (authors, photographers, researchers) publish directly via 
 
 Neusnet doesn't reinvent the wheel. It combines battle-tested technologies:
 
-- **DNS (RFC 1035, 1987)**—40 years of proven identity infrastructure
-- **HTTP/HTTPS (RFC 2616, 1999)**—Universal, cached, understood by every device
+- **DNS (RFC 1035, 1987)**—nearly 40 years of global naming infrastructure
+- **HTTP/1.1 (RFC 9110/9112)**—Universal, cacheable, understood by every device
 - **Ed25519 Signatures (2011)**—Fast, secure, standard cryptography
 - **Content-Addressable Storage**—Sharded, global deduplication at the edge
 - **Merkle Trees (1979)**—Efficient verification of large datasets
-
-**If these technologies can run the internet, they can run Neusnet.**
 
 ---
 
@@ -169,25 +165,23 @@ Neusnet doesn't reinvent the wheel. It combines battle-tested technologies:
 
 Several trends make this possible today that weren't feasible 10 years ago:
 
-### 1. **Home Internet Is Fast**
-Modern high-speed home connections (Fiber/5G) provide significant upload bandwidth, enabling any household to function as a high-fidelity CDN node.
+### 1. **Home Internet Is Faster**
+Fiber is bringing real upload bandwidth to homes, so a home machine can serve meaningful traffic. Asymmetric links and carrier-grade NAT still hold many households back (see item 6).
 
 ### 2. **Hardware Is Cheap**
-Raspberry Pi, old laptops, NAS devices—everyone has spare hardware that can run 24/7.
+Raspberry Pi, old laptops, NAS devices—many people have spare hardware that can run 24/7.
 
 ### 3. **Platform Fatigue Is Real**
-Twitter chaos. Reddit API lockdown. YouTube demonetization. People want alternatives.
+Policy changes, API lockdowns and demonetization keep pushing creators to look for alternatives.
 
-### 4. **Self-Hosting Culture Is Mainstream**
-The r/selfhosted community has 500,000+ members. People are already running servers at home.
+### 4. **Self-Hosting Culture Is Growing**
+Self-hosting communities are large and active. Many people already run servers at home.
 
-### 5. **Trust in Platforms Is Collapsing**
-Content disappears. Accounts get banned. Terms change. People want ownership.
+### 5. **Trust in Platforms Is Eroding**
+Content disappears. Accounts get banned. Terms change. People want control over what they publish.
 
 ### 6. **The Return of the End-to-End Internet**
-IPv6 is restoring the original "flat" architecture of the internet by eliminating the technical limitations of NAT. See the **[Future Outlook](./docs/future/ipv6-and-nat-death.md)** for how this enables every machine to become a first-class edge server.
-
-**The conditions are right. The technology is ready. Someone just needs to build it.**
+IPv6 removes the need for NAT, so home machines can again be reached directly and act as edge servers. Neusnet does no NAT traversal: on IPv4, a node needs a public address or a forwarded port to serve.
 
 ---
 
@@ -235,7 +229,7 @@ Neusnet is **open source** from day one. This isn't a startup pitch; it's a call
 - Permission from platforms
 - A "go-to-market strategy"
 
-**Neusnet relies on participants who view the internet as shared infrastructure rather than corporate property.**
+Neusnet relies on participants who view the internet as shared infrastructure rather than corporate property.
 
 ---
 
@@ -246,11 +240,9 @@ Imagine a web where:
 - Researchers share data without institutional budgets
 - Archives preserve culture collaboratively
 - Communities own their platforms
-- Success doesn't require money—just content people want
+- Popular content costs its publisher less to serve, not more
 
-**That's not utopian. It's just peer-to-peer distribution with good UX.**
-
-Neusnet doesn't require everyone to switch all at once. It works alongside the existing web. A domain can be both `https://` and `neus://` simultaneously. Adoption can be gradual. Value is immediate.
+Neusnet doesn't require everyone to switch all at once. It works alongside the existing web. A domain can be both `https://` and `neus://` simultaneously. Adoption can be gradual.
 
 ---
 
@@ -269,10 +261,6 @@ The goal is not to dismantle existing structures, but to restore the original in
 - **Repository:** [github.com/neusnet/neusnet](https://github.com/neusnet/neusnet)
 - **Contributing:** [CONTRIBUTING.md](./CONTRIBUTING.md)
 - **Specification:** [Technical Specification](./docs/architecture/technical-spec.md)
-
-**The future of the internet is defined not by platforms, but by independent participants.**
-
-**Standardization and resilient distribution are achieved through community collaboration.**
 
 **Neusnet: the preservation of knowledge is everyone's responsibility.**
 

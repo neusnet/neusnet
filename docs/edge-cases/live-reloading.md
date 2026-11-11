@@ -32,4 +32,4 @@ In a high-production environment, the daemon should implement **Lazy Reloading**
 ---
 
 ## Summary for Thesis Defense
-> "While live-reloading improves developer ergonomics, the protocol prioritizes **Cryptographic Authority**. A daemon must never serve metadata from an unsigned or tampered manifest. The decision to require a restart in v1.0-alpha is a safety guardrail, ensuring that only fully signed and finalized manifests are used to populate the server's authoritative lookup table."
+Live-reloading would help development, but a daemon must never serve metadata from an unsigned or tampered manifest. Requiring a restart in v1.0-alpha keeps the lookup table populated only from fully signed manifests.

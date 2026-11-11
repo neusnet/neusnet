@@ -30,16 +30,16 @@
 Neusnet is a domain-anchored, Content-Addressable Storage (CAS) distribution protocol, directly inspired by the `alt.binaries` evolution of Usenet. It is designed to:
 
 1. **Leverage existing infrastructure** - Built on DNS, HTTP/HTTPS, and standard cryptography.
-2. **Maintain human-readable identity** - Domain names as the root of trust (Sovereign Identity).
+2. **Maintain human-readable identity** - Domain names as the root of trust (verifiable identity via DNS).
 3. **Stateless Federation** - A hub-and-spoke network where public Edge Servers mirror each other.
 4. **Ensure data integrity** - Content addressing with cryptographic verification (Merkle-DAG).
-5. **Privacy by Default** - Content is blobs of digital dust until unlocked by a key-holder.
+5. **Private Buckets (planned)** - Encrypted buckets stay unreadable to mirrors until unlocked by a key-holder.
 
 ### Core Innovations
 
-- **DNS-Anchored Identity**: Uses existing DNS `TXT` records for sovereign public key verification.
+- **DNS-Anchored Identity**: Uses existing DNS `TXT` records for public key verification.
 - **Content-Addressable Storage (CAS)**: Deduplicated storage using SHA-256 sharding.
-- **Federated Edge-to-Edge**: High-availability mirroring between public servers instead of brittle P2P tunnels.
+- **Federated Edge-to-Edge**: Mirroring between public servers over plain HTTP, instead of peer-to-peer tunnels.
 - **HTTP-as-Carrier**: Uses standard, stateless HTTP GET requests over Port `22123` for all transport.
 
 ---
@@ -77,6 +77,8 @@ Neusnet is a domain-anchored, Content-Addressable Storage (CAS) distribution pro
 1. **The Admin (Publisher)**: Publishing is a local-first administrative operation. Admins move files to an Edge Server via secure channels (SSH/SCP) and run `neus publish` to generate the Merkle-DAG and sign the manifest.
 2. **The Edge Server (Node)**: Publicly accessible machines (VPS/Dedicated) that expose port `22123`. They serve JSON manifests and binary blobs via stateless HTTP. Servers mirror other domains by validating DNS keys.
 3. **The Client (Subscriber)**: NAT-bound end-users who pull data only. They use `neus pull neus://domain/bucket` to resolve the DAG and download blobs via outbound HTTP requests. No port-forwarding required.
+
+Neusnet does no NAT traversal (no STUN/TURN). A node that serves must be reachable on its port: over IPv6, on a public IPv4 address, or through a forwarded port. Pulling needs only outbound HTTP.
 
 ### Storage Model (CAS)
 
@@ -690,7 +692,7 @@ Server operators can configure:
 **New Features:**
 - **Subscriber CLI (v1.5)**: Advanced resume, multi-bucket follow, and virtual symlink FS.
 - **Edge Dashboard**: Web UI to monitor mirror health, bandwidth, and federated domains.
-- **Sovereign Privacy**: Transparent AES-256-GCM encryption for "Private Buckets."
+- **Private Buckets**: Transparent AES-256-GCM encryption for private buckets.
 - **Mirror Discovery Heuristics**: Clients automatically find the "nearest" mirror using latency checks.
 
 **Technical Additions:**
@@ -699,7 +701,7 @@ Server operators can configure:
 
 **Success Criteria:**
 - Clients can discover and pull from multiple mirrored Edge Servers.
-- Private content remains encrypted (digital dust) on mirroring servers.
+- Private content remains encrypted on mirroring servers.
 - Admin can manage multiple federated domains via a single dashboard.
 
 ### Phase 3: Polish & Scale (Q4 2026)
@@ -859,7 +861,7 @@ How to handle illegal content on the network?
 **Future considerations:**
 - Blocklists (optional, user-controlled)
 - Relay operators can refuse to announce certain domains
-- But: No central censorship (DNS is permissionless)
+- But: no central blocklist. Takedowns still happen at the registrar, the registry or an individual mirror.
 
 ### 4. Cross-Domain Discovery
 
@@ -1030,7 +1032,6 @@ neusnet/
 
 - Relay announce/query correctness
 - mDNS discovery on LAN
-- NAT traversal (Phase 2+)
 - Bandwidth throttling
 - Concurrent downloads
 
@@ -1065,7 +1066,7 @@ neusnet/
 **Benefits:**
 - No hosting costs
 - Content preserved by fans
-- Censorship resistant
+- Survives takedown at the origin while readers keep mirrors
 
 ### Scenario 2: University Research
 

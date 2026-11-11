@@ -1,7 +1,9 @@
-# Neusnet Encryption Protocol: Cryptographic Autonomy
+# Neusnet Encryption Protocol
+
+> **Status:** Not built. Nothing in `src/` implements encryption yet; this is the planned design.
 
 ## 1. Overview
-Neusnet shifts security from **Policy-based** (Server-side authentication) to **Capability-based** (Sovereign encryption). In this model, data is protected by mathematics rather than gatekeepers. This ensures that even in a Federated Federation, private data remains private to everyone except the key-holder.
+Neusnet shifts security from **Policy-based** (server-side authentication) to **Capability-based** (client-side encryption). Data is protected by encryption rather than by access checks on a server, so private data stays private to everyone except the key-holder, even across the federation.
 
 ## 2. The Private Bucket Model
 The protocol allows specific buckets to be flagged for encryption. When a bucket is encrypted, its contents (files and metadata) are transformed into ciphertext *before* being published to the mesh.
@@ -32,8 +34,8 @@ As defined in Protocol Session 9, encrypted buckets include a specific `encrypti
 ## 3. Blind Mirroring (The Federation)
 The federation operates on a **Zero-Knowledge** principle, often referred to as "Blind Mirroring":
 - **Edge Servers**: Download, store, and serve ciphertext blobs.
-- **Liability Shield**: Because they host encrypted data, Edge Server operators have no knowledge of (and thus no editorial responsibility for) the contents.
-- **Zero-Trust**: The data is secure even if an Edge Server is malicious or compromised, as they do not possess the decryption keys.
+- **Operator Blindness**: Edge Server operators host ciphertext they cannot read. Whether that limits their legal responsibility depends on the jurisdiction; the protocol makes no such promise.
+- **Compromised Mirrors**: A malicious or compromised Edge Server holds only ciphertext and no keys. It can keep that ciphertext indefinitely, so a future break of the cipher or a leaked key still exposes it (Harvest Now, Decrypt Later).
 
 ## 4. On-the-Fly Decryption (The Client)
 Decryption happens exclusively at the edge—within the user's local Neusnet CLI or Subscriber Daemon.
@@ -44,4 +46,4 @@ Decryption happens exclusively at the edge—within the user's local Neusnet CLI
 ## 5. Security Properties
 - **End-to-End Privacy**: Data remains ciphertext throughout its entire residence and transit across the federation.
 - **No Central Auth**: Access is decentralized; anyone with the key can unlock the data, regardless of their identity or location.
-- **Digital Dust Failure**: If the original owner loses the decryption key, the data is rendered permanent "digital dust"—mathematically impossible to recover, which is a feature of sovereign privacy.
+- **Lost Key, Lost Data**: If the owner loses the passphrase, the data cannot be recovered. There is no reset.

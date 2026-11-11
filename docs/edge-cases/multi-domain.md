@@ -25,4 +25,4 @@ In the future, a "Relay" or "Mega-Node" might want to host multiple manifests.
 ## 3. Protocol Philosophy: Decentralization vs. Centralization
 Allowing multi-domain hosting on a single node makes the protocol more efficient, but it also creates "Central Points of Failure."
 - If the node hosting 100 domains goes down, all 100 domains disappear from the network.
-- **The Neusnet Answer**: While multi-hosting can be supported via the `Host` header, the CLI defaults to the "One Node, One Domain" model to encourage a truly distributed architecture where every site is its own independent sovereign entity.
+- **Design Choice**: While multi-hosting can be supported via the `Host` header, the CLI defaults to the "One Node, One Domain" model to keep the network distributed, with each site independent of the others.

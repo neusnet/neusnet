@@ -3,16 +3,16 @@
 ## Introduction
 In the Content-Addressable Storage (CAS) model employed by Neusnet, physical data persistence is decoupled from logical directory structures. As content is unpublished or mirrored domains are removed, the physical storage pool may contain "orphaned" blobs—shards that are no longer referenced by any active manifest. The Garbage Collector (GC) is the subsystem responsible for identifying and reclaiming this space.
 
-## Design Philosophy: User Sovereignty
-The Neusnet GC follows the principle of **User Sovereignty**. Unlike traditional systems where deletion is automated and instantaneous, Neusnet ensures that the node operator retains absolute control over their local disk. Deletion by a remote publisher only triggers an "Unpublishing" state; physical removal from the local pool requires an explicit, conscious action by the node operator.
+## Design Philosophy: Operator Control
+The Neusnet GC leaves the node operator in control of their local disk. Unlike systems where deletion is automated and instantaneous, deletion by a remote publisher only triggers an "Unpublishing" state; physical removal from the local pool requires an explicit action by the node operator (`neus gc --prune`).
 
 ## Technical Mechanism: Mark-and-Sweep
 The Garbage Collector utilizes a standard Mark-and-Sweep algorithm to ensure protocol integrity.
 
-### 🔍 Understanding the Ledger: "Protocol Ghosts"
+### 🔍 Understanding the Ledger: Stale Directory Indices
 Users may find small JSON blobs in their `orphans.json` (e.g., `{"bucket_id":"documents", ...}`).
 
-In an immutable Merkle-DAG, these are **Stale Structural Nodes**. Whenever you update a bucket, the old Directory Index hash becomes unreferenced even if the actual files remain. These "Protocol Ghosts" are perfectly safe to prune; they are simply the immutable footprints of previous bucket states.
+In an immutable Merkle-DAG, these are **Stale Structural Nodes**. Whenever you update a bucket, the old Directory Index hash becomes unreferenced even if the actual files remain. They are safe to prune; they are the indices of previous bucket states.
 
 ### 🛡️ Safety Enforcement: State Parity Sensing
 GC will **abort** if it cannot verify the complete Merkle-DAG for a domain.
@@ -31,7 +31,7 @@ The system performs a deep crawl of the sharded physical storage pool (`pool/sha
 - **Unreferenced (Orphan)**: The file is flagged for reclamation.
 
 ## Operational Modes: Ledger-Centric Workflow
-To ensure high performance across massive storage pools (multi-petabyte scale), the GC utilizes a **Ledger-Centric** model. This decouples discovery from execution.
+To keep large storage pools manageable, the GC utilizes a **Ledger-Centric** model. This decouples discovery from execution.
 
 | Mode | Destruction | Performance | Description |
 | :--- | :--- | :--- | :--- |
@@ -49,7 +49,7 @@ To maintain high responsiveness without requiring frequent full-pool crawls, Neu
 Running `neus gc --trust` will then perform an **Instant Reconciliation** based purely on these candidates and existing orphans, skipping the Merkle-DAG discovery phase entirely.
 
 ### 🛡️ Safety Enforcement: State Parity Sensing
-The GC is protected by two layers of safety to prevent "The Destructive Reaper" effect:
+The GC has two safety layers to avoid deleting live data:
 
 1.  **Merkle Blind Spot Protection**: The system will **abort** the Audit phase if it cannot verify a complete Merkle-DAG (e.g., missing Directory Indices). This prevents deleting valid files during an incomplete sync.
 2.  **Timestamp Validation (TOCTOU Protection)**: Before performing a **Dry Run** or **Prune**, the system verifies that no manifests have been updated since the ledger was generated. If a manifest is newer than the ledger, the GC aborts to prevent the deletion of "Resurrected" hashes.

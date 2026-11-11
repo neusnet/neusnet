@@ -1,3 +1,5 @@
+> **Status:** Not built. Nothing in `src/` implements encryption or the visibility modes below yet; this is the planned design.
+
 In traditional web architectures, private data is protected by **Authentication** (Gatekeeping). In Neusnet's federated architecture, the shift is toward **Native Encryption** (Capability).
 
 ## 1. The Problem with Traditional Authentication
@@ -6,9 +8,9 @@ Standard authentication (Username/Password) requires a **Central Authority** to:
 2. Validate credentials on every request.
 3. Act as a "Gatekeeper" that can be subpoenaed, hacked, or shut down.
 
-In a Federated Edge-to-Edge network, there is no "Central Authority." If Edge Server A mirrors data for Edge Server B, Server A would need Server B's user database to verify passwords—creating a massive privacy leak.
+In a Federated Edge-to-Edge network, there is no "Central Authority." If Edge Server A mirrors data for Edge Server B, Server A would need Server B's user database to verify passwords, which would expose that database to every mirror.
 
-## 2. The Neusnet Solution: Blind Mirroring
+## 2. Blind Mirroring
 Instead of asking "Who are you?" (Identity), Neusnet asks "What can you unlock?" (Capability).
 
 ### The "Blind Carrier" Workflow
@@ -17,7 +19,7 @@ Instead of asking "Who are you?" (Identity), Neusnet asks "What can you unlock?"
 
 2. **Zero-Knowledge Hosting (The Edge Servers):**
    Mirroring servers download and host the encrypted blobs. Because the data is ciphertext, the edge servers have **Zero Knowledge** of the content.
-   - **Benefit**: This provides a "Liability Shield" for operators and ensures total privacy even if a node is compromised.
+   - **Benefit**: Operators can't read what they host, and a compromised node leaks only ciphertext. Ciphertext kept today may still be broken later (Harvest Now, Decrypt Later; see [data permanence](../ux/data-permanence.md)).
 
 3. **On-the-Fly Decryption (The Client):**
    Only the end-user (Client) possesses the decryption key. The local Neusnet CLI/Daemon decrypts the data in-memory only.
@@ -29,8 +31,8 @@ Instead of asking "Who are you?" (Identity), Neusnet asks "What can you unlock?"
 | **Trust Model** | Trust the Server | Trust the Math |
 | **Storage** | Cleartext on Server | Ciphertext on Mesh |
 | **Gatekeeper** | Central Admin | The Key-holder |
-| **Failure Mode**| Data Leak if Hacked | "Digital Dust" if Key Lost |
-| **Privacy** | Middlemen see data | No one sees data |
+| **Failure Mode**| Data Leak if Hacked | Data Unrecoverable if Key Lost |
+| **Privacy** | Middlemen see data | Only key-holders see data |
 
 ## 4. Protocol Implementation
 The `manifest.json` is updated to include an `encryption` metadata block within a bucket.
