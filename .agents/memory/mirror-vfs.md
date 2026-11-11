@@ -32,6 +32,8 @@ Back to the [index](MEMORY.md).
 ~/neus/virtual/mirror/<domain>/<bucket>/<file> -> ../../../pool/sha256/ab/cd/ef...
 ~/neus/mirror/<domain>/virtual/       # per-mirror virtual view
 ```
+A partial mirror (`mirror --at`) mounts its `target_path` directly: a directory target mounts that subtree (`resolvePathToHash`); a **file** target links just that blob at the target path (`linkBlob`) — a file has no index to load. `resolvePathToHash`/`resolvePathToEntry` only let the last path component be a file (middle components must be directories, else throw / null), since the next step would load it as an index. GC's `markHashesFromRoots` runs 16 index loads at a time and the folder TAR download in the gateway streams one file at a time with backpressure, both to bound memory.
+
 Symlinks are **relative** into the pool (matches the relative-path invariant). Subscriptions tracked in `~/neus/SUBSCRIPTIONS` (`src/core/subscription.ts`).
 
 Blob storage details in [[cas-storage]]; roots in [[ports-paths]].

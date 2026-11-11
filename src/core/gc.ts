@@ -31,7 +31,8 @@ async function markHashesFromRoots(
 ): Promise<boolean> {
   const queue: string[] = [...new Set(rootHashes)];
   let isComplete = true;
-  const CONCURRENCY = 64;
+  // Each batch holds this many decoded indexes at once; disk I/O gains little past this.
+  const CONCURRENCY = 16;
   const processed = new Set<string>();
 
   // Pre-seed liveSet and processed with roots
@@ -130,7 +131,8 @@ export async function collectOrphanCandidates(
         isLastBranch: isLast,
         onProgress
       });
-      candidates.push(...children);
+      // No spread: a huge subtree would exceed the engine's argument limit.
+      for (const child of children) candidates.push(child);
     } else {
       if (onProgress) {
         onProgress({ type: "file", name: entry.name, status: "removed", indent: baseIndent + nextInternalIndent, isLast });
@@ -221,9 +223,11 @@ export class GarbageCollector {
 
     if (!data.candidates) data.candidates = [];
 
+    const known = new Set<string>(data.candidates.map((c: OrphanCandidate) => c.hash));
     for (const cand of candidates) {
       // Avoid duplicates
-      if (!data.candidates.some((c: OrphanCandidate) => c.hash === cand.hash)) {
+      if (!known.has(cand.hash)) {
+        known.add(cand.hash);
         data.candidates.push(cand);
       }
     }

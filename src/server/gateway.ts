@@ -136,28 +136,36 @@ async function handleFolderDownload(
 
   const folderName = canonicalPath.split("/").pop()! || "root";
 
-  const stream = new ReadableStream({
-    async start(controller) {
-      const { generateTarHeader, generateTarPadding, generateTarFooter } = await import("../core/utils/tar");
+  const { generateTarHeader, generateTarPadding, generateTarFooter } = await import("../core/utils/tar");
 
-      for (const item of files) {
-        const poolPath = getPoolPath(item.meta.hash.replace("sha256:", ""), storageRoot);
-        const fileData = await Bun.file(poolPath).arrayBuffer();
-        const size = fileData.byteLength;
+  // One file at a time, streamed from disk: a folder is never held in memory.
+  async function* tarChunks() {
+    for (const item of files) {
+      const file = Bun.file(getPoolPath(item.meta.hash.replace("sha256:", ""), storageRoot));
+      const size = file.size;
 
-        // Remove the root path from the virtual path to get the content path.
-        const relativePath = canonicalPath.split("/").slice(1).join("/");
-        const contentPath = item.virtualPath.split(relativePath).splice(1).join("/");
-        const cleanContentPath = contentPath.replace(/^\//, "");
+      // Remove the root path from the virtual path to get the content path.
+      const relativePath = canonicalPath.split("/").slice(1).join("/");
+      const contentPath = item.virtualPath.split(relativePath).splice(1).join("/");
+      const cleanContentPath = contentPath.replace(/^\//, "");
 
-        const header = generateTarHeader(cleanContentPath, size);
-        controller.enqueue(header);
-        controller.enqueue(new Uint8Array(fileData));
-        controller.enqueue(generateTarPadding(size));
-      }
+      yield generateTarHeader(cleanContentPath, size);
+      for await (const chunk of file.stream()) yield chunk;
+      yield generateTarPadding(size);
+    }
+    yield generateTarFooter();
+  }
 
-      controller.enqueue(generateTarFooter());
-      controller.close();
+  // pull() only runs when the client has drained the queue, so a slow client holds back the disk reads.
+  const chunks = tarChunks();
+  const stream = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const { value, done } = await chunks.next();
+      if (done) controller.close();
+      else controller.enqueue(value);
+    },
+    async cancel() {
+      await chunks.return(undefined);
     }
   });
 

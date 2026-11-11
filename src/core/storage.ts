@@ -22,6 +22,9 @@ import { yieldEverySize } from './utils/yield';
 
 export { getPoolPath } from './utils/sharding';
 
+/** Largest blob `loadBucketIndex` will read: far above any real directory index, far below a media file. */
+export const MAX_INDEX_BYTES = 64 * 1024 * 1024;
+
 /**
  * High-level utility to load a BucketIndex from the shard pool.
  * Standardizes the pattern of reading and JSON-parsing protocol indices.
@@ -36,6 +39,11 @@ export async function loadBucketIndex(hash: string, storageRoot: string): Promis
 
   if (!(await file.exists())) {
     throw new Error(`Protocol Violation: Missing manifest shard ${hash}`);
+  }
+
+  // The whole blob is read into memory below: refuse what is clearly a file, not an index.
+  if (file.size > MAX_INDEX_BYTES) {
+    throw new Error(`Protocol Violation: ${hash} is ${file.size} bytes, too large for a directory index`);
   }
 
   // Binary indexes

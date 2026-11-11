@@ -4,7 +4,7 @@ import { mkdir, rm, writeFile } from "fs/promises";
 import { join } from "path";
 import { getPoolPath } from "./storage";
 import { calculateHash } from "./hash";
-import { blobUrl, clearBlobTemplateCache, downloadBlob, fetchAndVerifyManifest, saveMirroredManifest, removeMirroredData, resolvePathToHash, syncBucket } from "./mirror";
+import { blobUrl, clearBlobTemplateCache, downloadBlob, fetchAndVerifyManifest, saveMirroredManifest, removeMirroredData, resolvePathToEntry, resolvePathToHash, syncBucket } from "./mirror";
 import { generateKeyPair, signMessage } from "./keys";
 import { canonicalStringify } from "./manifest";
 import * as storage from "./storage";
@@ -323,5 +323,27 @@ describe("Resilient Sync Engine (mirror.ts)", () => {
      const bucketDesc = { id: "default", path: "", index_hash: rootHash, participation: "public" };
       const stats = await syncBucket("test.com", bucketDesc as any, ["http://test"], testDir);
      expect(stats.total).toBe(2); // One folder, one file
+  });
+
+  test("path resolution never descends into a file as if it were a directory", async () => {
+    // A file blob whose bytes are a valid index: loading it as one would succeed, so only the type check stops it
+    const inner = await storage.commitBucketIndex(
+      { bucket_id: "x", path: "x", entries: [] },
+      testDir
+    );
+    const root = await storage.commitBucketIndex(
+      { bucket_id: "root", path: "/", entries: [{ name: "big.bin", type: "file", hash: inner, size: 1, count: 1, modified: "2026-03-14T00:00:00Z" }] },
+      testDir
+    );
+    loadIndexSpy = spyOn(storage, "loadBucketIndex");
+
+    expect(await resolvePathToEntry(root, "big.bin/x", testDir)).toBeNull();
+    await expect(resolvePathToHash(root, "big.bin/x", "", testDir)).rejects.toThrow("is a file, not a directory");
+    // Only the root index was loaded, never the file blob
+    expect(loadIndexSpy).toHaveBeenCalledTimes(2);
+
+    // A file may still end the path
+    expect((await resolvePathToEntry(root, "big.bin", testDir))?.type).toBe("file");
+    expect(await resolvePathToHash(root, "big.bin", "", testDir)).toBe(inner);
   });
 });
