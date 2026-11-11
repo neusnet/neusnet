@@ -66,7 +66,7 @@ export async function unpublishPath(
         baseIndent: indent,
         onProgress
       });
-      candidates.push(...children);
+      for (const child of children) candidates.push(child);
     } else {
       onProgress?.({ type: entry.type, name: entry.name, status: "removed", indent, isLast: true });
       candidates.push({ hash: entry.hash, name: childPath, size: entry.size });

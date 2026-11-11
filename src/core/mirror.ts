@@ -157,7 +157,8 @@ export async function resolvePathToHash(
   const parts = targetPath.split('/').filter(p => p !== '');
   let currentHash = rootHash;
 
-  for (const part of parts) {
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i]!;
     const cleanHash = currentHash.replace("sha256:", "");
     const poolPath = getPoolPath(cleanHash, storageRoot);
 
@@ -172,6 +173,11 @@ export async function resolvePathToHash(
 
     if (!entry) {
       throw new Error(`Protocol Violation: Path component '${part}' not found in index ${currentHash}`);
+    }
+
+    // Only the last component may be a file; the next loop would read it as an index.
+    if (i < parts.length - 1 && entry.type !== "directory") {
+      throw new Error(`Protocol Violation: Path component '${part}' is a file, not a directory`);
     }
 
     currentHash = entry.hash;
@@ -199,11 +205,13 @@ export async function resolvePathToEntry(
   let currentHash = rootHash;
   let lastEntry: DirectoryEntry | null = null;
 
-  for (const part of parts) {
+  for (let i = 0; i < parts.length; i++) {
     const index = await loadBucketIndex(currentHash, storageRoot);
-    const entry = index.entries.find(e => e.name === part);
+    const entry = index.entries.find(e => e.name === parts[i]);
 
     if (!entry) return null;
+    // A file can only end the path; loading it as an index reads the whole blob.
+    if (i < parts.length - 1 && entry.type !== "directory") return null;
 
     lastEntry = entry;
     currentHash = entry.hash;

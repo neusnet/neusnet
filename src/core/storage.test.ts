@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdir, readFile, rm, writeFile } from "fs/promises";
+import { mkdir, readFile, rm, truncate, writeFile } from "fs/promises";
 import { join } from "path";
-import { getPoolPath, storeContent } from "./storage";
+import { MAX_INDEX_BYTES, getPoolPath, loadBucketIndex, storeContent } from "./storage";
 
 describe("Storage System", () => {
   const tempRoot = join(import.meta.dir, "../../test/storage");
@@ -52,5 +52,16 @@ describe("Storage System", () => {
 
     // Verify the Sharding pattern (ab/cd/ef)
     expect(poolPath).toBe(join("/var/neus", "pool", "sha256", "ab", "cd", "ef", hash));
+  });
+
+  test("loadBucketIndex refuses a blob too large to be an index without reading it", async () => {
+    const hash = "ab".repeat(32);
+    const poolPath = getPoolPath(hash, tempRoot);
+    await mkdir(join(poolPath, ".."), { recursive: true });
+    // Sparse: reading it whole would allocate MAX_INDEX_BYTES + 1
+    await writeFile(poolPath, "");
+    await truncate(poolPath, MAX_INDEX_BYTES + 1);
+
+    await expect(loadBucketIndex(hash, tempRoot)).rejects.toThrow("too large for a directory index");
   });
 });

@@ -67,8 +67,19 @@ export async function buildVfsBridge(
     if (targetPath) {
       bucketDir = join(bucketDir, targetPath);
       // Resolve hash for this subpath to enable direct mounting.
-      const { resolvePathToHash } = await import("./mirror");
+      const { resolvePathToEntry, resolvePathToHash } = await import("./mirror");
       try {
+        // A file target has no index to mount (loading it as one reads the whole blob): link just that blob.
+        const target = await resolvePathToEntry(bucket.index_hash, targetPath, storageRoot);
+        if (target?.type === "file") {
+          const blobPath = getPoolPath(sanitizeHash(target.hash), storageRoot);
+          if (existsSync(blobPath)) {
+            await linkBlob(blobPath, bucketDir);
+          } else {
+            log.warn(`⚠️  Missing blob in pool: ${sanitizeHash(target.hash).substring(0, 8)} for ${targetPath}`);
+          }
+          continue;
+        }
         mountHash = await resolvePathToHash(bucket.index_hash, targetPath, "", storageRoot);
       } catch (e) {
         log.warn(`⚠️ Could not resolve VFS mount hash for ${targetPath}. Falling back to root.`);
@@ -150,29 +161,36 @@ async function buildVfsNode(
           continue;
         }
 
-        await mkdir(dirname(entryPath), { recursive: true });
-
-        if (process.platform === "win32") {
-          const { win32 } = await import("path");
-          const targetPath = win32.resolve(blobPath);
-          const finalEntryPath = win32.resolve(entryPath);
-          const { link, symlink: winSymlink } = await import("fs/promises");
-          try {
-            await link(targetPath, finalEntryPath);
-          } catch (err: unknown) {
-            try {
-              await winSymlink(targetPath, finalEntryPath, "file");
-            } catch (symErr: unknown) { }
-          }
-        } else {
-          const { symlink: nixSymlink, unlink } = await import("fs/promises");
-          if (existsSync(entryPath)) {
-            await unlink(entryPath).catch(() => { });
-          }
-          const relPath = relative(dirname(entryPath), blobPath);
-          await nixSymlink(relPath, entryPath);
-        }
+        await linkBlob(blobPath, entryPath);
       }
     }
+  }
+}
+
+/**
+ * Links one pool blob at `entryPath` (relative symlink; hard link or symlink on Windows).
+ */
+async function linkBlob(blobPath: string, entryPath: string) {
+  await mkdir(dirname(entryPath), { recursive: true });
+
+  if (process.platform === "win32") {
+    const { win32 } = await import("path");
+    const targetPath = win32.resolve(blobPath);
+    const finalEntryPath = win32.resolve(entryPath);
+    const { link, symlink: winSymlink } = await import("fs/promises");
+    try {
+      await link(targetPath, finalEntryPath);
+    } catch (err: unknown) {
+      try {
+        await winSymlink(targetPath, finalEntryPath, "file");
+      } catch (symErr: unknown) { }
+    }
+  } else {
+    const { symlink: nixSymlink, unlink } = await import("fs/promises");
+    if (existsSync(entryPath)) {
+      await unlink(entryPath).catch(() => { });
+    }
+    const relPath = relative(dirname(entryPath), blobPath);
+    await nixSymlink(relPath, entryPath);
   }
 }

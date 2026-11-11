@@ -62,4 +62,21 @@ describe("Gateway Folder Download", () => {
         expect(totalBytes).toBeGreaterThan(1024);
     }
   });
+
+  it("streams every file's bytes intact into the TAR, in order", async () => {
+    // 700 bytes: spans a block boundary, so padding is exercised too
+    const big = "x".repeat(700);
+    await writeFile(join(SOURCE, "folder", "big.txt"), big);
+    await publishAction(SOURCE, { bucket: "root", path: "/", storageRoot: STORAGE, domain: DOMAIN, key: PRIV });
+
+    const context = await buildContext(join(STORAGE, "manifest.json"), STORAGE);
+    const response = await handleGatewayRequest(new Request(`http://localhost/neus/folder/?download=1`), context, STORAGE);
+    const tar = new Uint8Array(await response!.arrayBuffer());
+    const text = new TextDecoder().decode(tar);
+
+    // header + 512 (11 bytes padded) + header + 1024 (700 bytes padded) + footer
+    expect(tar.length).toBe(512 + 512 + 512 + 1024 + 1024);
+    expect(text).toContain("Hello world");
+    expect(text).toContain(big);
+  });
 });
