@@ -1,4 +1,6 @@
-# Data Sovereignty: The Orphan Problem & Audit Philosophy
+# The Orphan Problem & Audit
+
+> **Status:** Partly built. `neus gc` keeps the orphan ledger and audits or prunes (`--prune`); see [garbage collector](../architecture/garbage-collector.md). Not built: Preserve, Trace and the `neus orphans` command.
 
 In a traditional web model (like HTTP/FTP), when a publisher deletes a file, it vanishes from the network. The user has no say in the matter.
 
@@ -30,7 +32,7 @@ The ledger records the "Trace" of the data:
 
 ## 3. The User's Three Rights (The Audit)
 
-Once a file is identified as an orphan, the user has the sovereign right to choose its fate through an **Audit Tool**:
+Once a file is identified as an orphan, the user chooses its fate through an **Audit Tool**:
 
 ### I. Reclaim (Delete)
 The user chooses to free up disk space. The client deletes the physical file from the `pool` and removes the entry from the ledger.
@@ -70,9 +72,9 @@ Because Neusnet uses **Content Addressing**, the same file (e.g., a common libra
 
 ---
 
-## 5. Conclusion: Jurisdiction vs. Sovereignty
+## 6. Conclusion: Publisher vs. Operator
 
 - **Publisher Jurisdiction**: The publisher has the right to decide what is "Official" on their domain by updating their manifest.
-- **User Sovereignty**: The user has the right to decide what stays on their hardware.
+- **Operator Control**: The user decides what stays on their hardware.
 
-**The Orphan Ledger is the bridge that respects both.**
+The Orphan Ledger respects both.

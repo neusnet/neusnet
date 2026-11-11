@@ -7,10 +7,10 @@ The modern web (HTTP/SSL/DNS) is fragile because it is **location-addressed**.
 
 ---
 
-## The Neusnet Solution: content-Centric Trust
+## Content-Centric Trust
 Neusnet survives global outages by decoupling **Integrity** from **Transport**.
 
-### 1. Cryptographic Sovereignty
+### 1. Trust in Content, Not Connection
 In Neusnet, trust is moved from the **Connection** (SSL) to the **Content** (Ed25519).
 - **The Web**: Trust is based on a certificate signed by a third-party authority.
 - **Neusnet**: Trust is established when the received bits match the hash in the manifest, and the manifest is verified against the author's public identity.
@@ -21,7 +21,7 @@ Because the manifest (`manifest.json`) is a standalone, signed file, it acts as 
 - Once a node has successfully fetched and cached a manifest, it knows the "State of the World" for that domain.
 - If the internet goes out, the node can still verify any blob it encounters as long as that blob matches a hash in its local manifest.
 
-### 3. Local Discovery (mDNS)
+### 3. Local Discovery (mDNS, not built)
 When the "Wide Area Network" (Internet) is down, Neusnet switches to the "Local Area Network" (LAN).
 - **mDNS/Bonjour**: Nodes broadcast their presence: *"I am mirroring example.net on this LAN IP."*
 - **Peer-to-Peer Sync**: Other local nodes can fetch updates and blobs at 1Gbps+ speeds without a single byte crossing the ISP's border.
@@ -34,12 +34,12 @@ When the "Wide Area Network" (Internet) is down, Neusnet switches to the "Local 
 A research team in Antarctica has a high-latency, expensive satellite link.
 1. One "Leader" node syncs the latest datasets once a day.
 2. 50 other researchers mirror from the "Leader" over the local Wi-Fi.
-3. **Bandwidth saved**: 98%. **Reliability**: Total.
+3. **Bandwidth saved**: roughly 98% of the satellite link.
 
 ### Scenario B: The National Firewall / Outage
 In a localized internet shutdown:
 1. Users who already have the `neusnet.json` manifest can continue to share and verify files amongst themselves.
-2. The protocol "heals" the missing connection by turning every local node into a mini-origin server.
+2. Every local node that holds the content can serve it to the others.
 
 ### Scenario C: The Offline Intranet
 A corporate or military intranet can run Neusnet without **any** connection to the global DNS or CA infrastructure.

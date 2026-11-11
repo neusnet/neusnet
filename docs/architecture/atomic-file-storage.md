@@ -46,34 +46,32 @@ While this model is robust, it creates specific behaviors during frequent update
 
 ## 4. The Middle Ground: Client-Side Orchestration
 
-One of the most powerful justifications for atomic storage is that "Chunking" can always be added as a layer **on top** of Neusnet without complicating the core protocol.
+One argument for atomic storage is that "Chunking" can always be added as a layer **on top** of Neusnet without complicating the core protocol.
 
 ### The "Unix Philosophy" of Data
-If Neusnet handles the Distribution and Federation of atomic blobs perfectly, it doesn't need to understand the internal structure of those blobs. By pushing the "chunking" logic to the client-side or a separate utility, the core protocol remains clean, fast, and remarkably stable. A user could split a 10GB database into 100MB atomic blobs themselves before pushing to Neusnet. Neusnet sees 100 stable, independent blobs; it doesn't need to know they are related.
+Neusnet distributes whole blobs and doesn't need to understand their internal structure. Pushing the "chunking" logic to the client or a separate utility keeps the core protocol simple. A user could split a 10GB database into 100MB atomic blobs themselves before pushing to Neusnet. Neusnet sees 100 stable, independent blobs; it doesn't need to know they are related.
 
-### Why this is an Architectural "Win":
+### What This Buys:
 - **Protocol Agnosticism**: Neusnet becomes a "dumb pipe" for smart data. Whether it's a 10MB image or a 100MB chunk of a massive SQL dump, the daemon treats them with the same priority and validation logic.
 - **Encryption at the Edge**: If the user chunks the file locally before publishing, they can also encrypt those chunks locally. Neusnet mirrors the encrypted blobs (**"Blind Mirroring"**), and the federation remains zero-knowledge.
-- **Parallelism for Free**: If a client splits a 1GB file into 10 chunks, it can push those 10 chunks to 10 different Neusnet nodes simultaneously. The protocol doesn't need a "multi-part upload" feature because every chunk is just a standard, independent blob.
+- **Parallelism**: If a client splits a 1GB file into 10 chunks, it can push those 10 chunks to 10 different Neusnet nodes simultaneously. The protocol doesn't need a "multi-part upload" feature because every chunk is just a standard, independent blob.
 
 ---
 
-## 4. Performance Benchmarks: Sequential vs. Sharded I/O
+## 5. Expected I/O Behaviour: Sequential vs. Sharded
 
-To reach "Elite" performance, Neusnet optimizes for the underlying physical characteristics of modern SSD/NVMe hardware. By avoiding block-level sharding at the protocol layer, we achieve near-line-speed retrieval.
+Storing whole blobs suits how SSD/NVMe hardware and the kernel page cache work: a file is read sequentially, with no blocks to stitch together. None of this has been benchmarked.
 
 ### Comparative Retrieval Analysis
-*Estimated performance on standard SATA-SSD hardware (540MB/s theoretical peak).*
 
 | Feature | **Neusnet (Atomic/Sequential)** | **IPFS/BitTorrent (Sharded/Random)** |
 | :--- | :--- | :--- |
 | **I/O Pattern** | **Sequential Read** | Random Seek / Stitching |
-| **I/O Operations** | 1 syscall per file | Hundreds of syscalls per large file |
-| **Effective Speed** | **480 - 520 MB/s** | 60 - 120 MB/s |
-| **CPU Overhead** | Negligible (Kernel Cache) | High (Block Verification/Stitching) |
-| **Video Seeking** | Instant (Native Range Support) | Variable (Shard Fetch Latency) |
+| **I/O Operations** | One file per blob | Many blocks per large file |
+| **CPU Overhead** | Low (Kernel Cache) | Per-block verification and stitching |
+| **Video Seeking** | Native Range Requests | Variable (Shard Fetch Latency) |
 
-**The "Atomic Win"**: In an archival scenario where retrieval speed is as critical as storage efficiency, Neusnet’s decision to store whole blobs allows the OS kernel to fully leverage its look-ahead cache and sequential optimization, resulting in up to **5x faster content delivery** compared to sharded peer-to-peer networks.
+In an archival scenario, storing whole blobs lets the OS kernel use its read-ahead cache and sequential I/O. How much faster that is than sharded peer-to-peer networks has not been measured.
 
 ---
 

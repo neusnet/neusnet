@@ -25,7 +25,7 @@ If a collection of files is logically a "single unit" that users almost always d
 ## Recommended Thresholds (v1.0)
 To guide publishers toward efficient behavior, Neusnet implements warning thresholds at the creation layer:
 - **`WARN_FILES_PER_BUCKET` (5,000)**: Nudges the user to split logical groups.
-- **`WARN_TOTAL_FILES` (20,000)**: Warns against creating "Monster Manifests" that could crash mobile or low-power clients.
+- **`WARN_TOTAL_FILES` (20,000)**: Warns against oversized manifests that could crash mobile or low-power clients.
 
 ## Thesis Defense Argument: "Data vs. Metadata"
-> "Neusnet prioritizes the health of the metadata layer. By discouraging the listing of ephemeral or high-entropy small files, the global manifest remains a lightweight index rather than a heavy database. Users distributing complex directory structures are encouraged to treat them as logical blobs (archives), preserving protocol performance for curated, sovereign content distribution."
+Neusnet keeps the metadata layer light. Discouraging the listing of ephemeral or high-entropy small files keeps the manifest a small index rather than a database. Publishers with complex directory structures are encouraged to ship them as archives.

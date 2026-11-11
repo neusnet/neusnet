@@ -41,4 +41,4 @@ Neusnet implements a tiered system of validation thresholds—referred to as "Gu
 While individual buckets are checked, the manifest-level checks ensure publishers cannot "game" the system. A publisher might have 20 buckets with 4,000 files each (all within bucket limits), but the `WARN_TOTAL_FILES` check will correctly flag the resulting 80,000-file manifest as a performance risk.
 
 ## Summary for Thesis Defense
-> "Guardrails in Neusnet are not arbitrary constraints; they are architectural nudges. They enforce the 'Encapsulation Principle'—the idea that high-entropy or massive file sets should be archived rather than individually indexed. This preserves the manifest as a lightweight, agile index, ensuring the protocol remains viable on decentralized, consumer-grade hardware."
+Apart from the hard manifest size limit, the guardrails are warnings: they nudge publishers to archive large or high-entropy file sets rather than index them file by file. That keeps the manifest small enough for consumer hardware.

@@ -46,7 +46,7 @@ If a user marks a domain as "High Importance," the client can perform a proactiv
 3. This transforms Neusnet from a simple mirror into a local version-control archive.
 
 ### C. The "Merge" Question
-Because Neusnet is a **Sovereign Distribution** protocol (one authoritative signer), there is no "merging" of binary data in the Git sense. The publisher's version is the "Truth."
+Because Neusnet is a **single-signer** distribution protocol, there is no "merging" of binary data in the Git sense. The publisher's version is the "Truth."
 - If a user has manually modified a file in their `virtual/` folder, the next VFS sync will safely "overwrite" the symlink to point to the official publisher's version again.
 - Their local manual changes are **not lost** (if they saved them as new files), but they are decoupled from the official path.
 
@@ -61,4 +61,4 @@ While protocols like `rsync` use binary diffing to save bandwidth, Neusnet prior
 ---
 
 ## Summary for Users
-> "An update in Neusnet is an **Atomic Swap**. You always see the latest version at the official path, but the old version is never 'deleted' without your consent—it is simply moved to your local audit ledger where you can choose to keep it forever or reclaim the space."
+An update replaces the file at its official path in one step. The old version's blob stays in your pool until you reclaim the space with `neus gc --prune`.

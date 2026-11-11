@@ -21,7 +21,7 @@ To achieve "Infinite Scalability," Neusnet transitioned to a **Binary Merkle-DAG
 ### Structural Transformation
 Each directory is no longer a text list in a manifest, but its own **content-addressed binary blob** (Shard) in the pool.
 
-- **Root Manifest**: Contains only the signed "Identity Beacon" and pointers (hashes) to the top-level Buckets.
+- **Root Manifest**: Contains only the signed identity fields and pointers (hashes) to the top-level Buckets.
 - **Bucket/Directory Index**: A binary FlatBuffer containing files and **hashes of child directories**.
 
 ### Bottom-Up Integrity

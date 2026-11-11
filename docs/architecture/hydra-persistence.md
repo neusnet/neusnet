@@ -1,53 +1,51 @@
-# Hydra Persistence: The Architecture of Indestructible Knowledge
+# Persistence Through Mirroring
 
-## 1. The Alexandria Principle
-Neusnet is designed based on the **"Alexandria Principle"**: That information of historical or scientific value must not be dependent on a single point of failure. While the World Wide Web treats URLs as semi-permanent shortcuts to a server, Neusnet treats Domains as **Authoritative Signed Beacons** for content that exists independently in a Content-Addressable Federated Federation.
+> **Status:** Partly built. A node serves the domains it mirrors, and `neus mirror --peer` fetches through it while the origin is offline (`test/feature/manifest_relay.test.ts`). Not built: looking up a dead domain's last known hash across the federation (§ 3) and adopting another site's hashes into your own manifest (§ 4).
 
----
-
-## 2. Viral Propagation as a Defense Mechanism
-In a centralized network, "Viral" means popularity. In Neusnet, "Viral" means **Redundancy & Survival**.
-
-When a piece of critical data is published:
-1. **The Origin**: Sets a cryptographic anchor (Manifest Signature).
-2. **The Mirror**: Replicates the data based on its own utility or ideological alignment.
-3. **The Survival**: If the Origin is compromised, censored, or faces infrastructure collapse, the data remains discoverable via the **Content Hash**.
-
-### The "Hydra" Effect
-If you "cut off" the original domain path, the content survives through every other domain that has mirrored and signed that hash. This makes the protocol effectively resistant to **Link Rot** and **Corporate Erasure**.
+## 1. No Single Point of Failure
+Information of historical or scientific value should not depend on a single server. The web treats a URL as a pointer to one server; Neusnet treats a domain as the signer of a manifest, and the content it names lives as content-addressed blobs on every node that mirrors it.
 
 ---
 
-## 3. Healing the "Million Dollar Mistake": The End of Link Rot
-The "Million Dollar Mistake" of the early web was building links based on **Location** (e.g., `server.com/file.pdf`) rather than **Content**. When the server dies, the information dies with it.
+## 2. Mirroring as Redundancy
+When a piece of data is published:
+1. **The Origin**: Signs the manifest.
+2. **The Mirror**: Replicates the data it chooses to carry.
+3. **Survival**: If the origin goes offline, is censored or loses its infrastructure, the data stays reachable by its **content hash** on any mirror that holds it.
 
-Neusnet heals this through **Strategic Redundant Mapping**:
-- **Discovery (The Beacon)**: DNS provides a human-readable entry point.
-- **Verification (The Hash)**: SHA-256 provides a location-independent permanent ID.
-
-When an "Everlasting Link" is followed:
-1. If the Domain is alive, the client finds the content's current hash.
-2. If the Domain is dead (**Link Rot**), the client searches the **Federated Federation** and its own Local Pool for the last known hash associated with that path.
-
-**In Neusnet, a broken domain is not a 404; it is a search query for the Federation.**
+### Surviving the Origin
+If the original domain goes away, the content survives on every node that mirrored it. This protects it against **link rot** and against takedown at the origin, for as long as at least one mirror keeps it.
 
 ---
 
-## 3. Scientific & Historical Integrity
-The use of **SHA-256 Content Addressing** ensures that "Truth" is immutable.
-- A scientific dataset cannot be "stealth-updated" without changing its hash.
-- An historical document cannot be "edited" retrospectively without breaking the signature of the beacon.
+## 3. Addressing by Content, Not Location
+The early web built links on **location** (e.g., `server.com/file.pdf`) rather than **content**. When the server goes away, the link breaks.
 
-Neusnet empowers the **Independent Curator**. A university, a library, or a private archive can "Adopt" a collection from another site by simply adding those hashes to their own signed manifest.
+Neusnet separates the two:
+- **Discovery**: DNS provides a human-readable entry point.
+- **Verification**: SHA-256 provides a location-independent ID.
+
+When a link is followed:
+1. If the domain is alive, the client finds the content's current hash.
+2. If the domain is dead, the client could look up the last known hash for that path in the federation and in its own local pool (not built).
 
 ---
 
-## 4. The Moral "Swap"
-The loss of "Absolute Deletion Control" is accepted in exchange for "Absolute Preservation Capability."
+## 4. Scientific & Historical Integrity
+SHA-256 content addressing makes published content tamper-evident:
+- A dataset cannot be silently updated without changing its hash.
+- A document cannot be edited after the fact without invalidating the manifest signature.
 
-By acknowledging the **Hydra Architecture**, Neusnet creators accept that their data is a gift to the network. Once a hash is signed and mirrored, it becomes a permanent part of the human record, held by the sovereign storage of the Edge Servers and curators who care to keep it alive.
+A university, a library or a private archive could adopt a collection from another site by adding those hashes to its own signed manifest (not built).
+
+---
+
+## 5. The Trade-off
+Publishers give up the ability to delete content once it is mirrored, in exchange for content that can outlive its origin.
+
+Once a hash is signed and mirrored, it stays available for as long as some Edge Server or curator keeps it. Publish accordingly (see [data permanence](../ux/data-permanence.md)).
 
 ---
 
 ## Summary for Contributors
-When building features like Federated Mirroring and manifest diffing, **Ease of Adoption** must always be prioritized. The protocol should make it effortless for one Edge Server to "Vouch for" and "Mirror" another domain's content, creating a web of trust that ensures knowledge survives even the death of its original host.
+When building features like mirroring and manifest diffing, prioritize **ease of adoption**: it should be simple for one Edge Server to mirror another domain's content, so that content can outlive its original host.

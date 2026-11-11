@@ -42,4 +42,4 @@ Even with sharding, Neusnet enforces **Stability Thresholds** to ensure a "Good 
    - *Reason*: Ensures the total "Metadata Footprint" remains professional and manageable for mirroring peers.
 
 ## Thesis Summary
-> "Recursive Manifest Sharding transforms the Neusnet metadata layer into a Merkle Tree. By treating folder indices as content-addressed blobs, Neusnet achieves O(1) discovery speed and O(log N) resolution complexity, preserving the 'Sovereign Node' performance on consumer-grade hardware."
+Recursive manifest sharding turns the metadata layer into a Merkle tree. Because folder indices are content-addressed blobs, discovery needs only the small root manifest, and resolving a path fetches one index per directory level. That keeps nodes on consumer hardware responsive.

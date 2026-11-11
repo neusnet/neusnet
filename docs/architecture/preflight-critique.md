@@ -39,7 +39,7 @@ This document outlines the professional "Pre-flight Critique" of Neusnet v1.0-al
 
 ### Mitigation
 - **CLI Education**: The `publish` command must include an explicit disclosure: *"⚠️ Mirrored content cannot be forcibly deleted from the federation. Proceed?"*
-- **Sovereign Deletion**: Emphasize the "Orphan Audit" feature, where Edge Server operators are empowered to clean their own disks.
+- **Operator Cleanup**: Emphasize the "Orphan Audit" feature, where Edge Server operators clean their own disks.
 
 ---
 

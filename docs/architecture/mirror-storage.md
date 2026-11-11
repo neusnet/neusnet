@@ -88,7 +88,7 @@ While the pool is shared, the **Mirror Segment** provides a clear audit trail. A
 
 When a domain is removed, its blobs remain in the pool until a `neus gc` run. This allows for:
 - **Safety**: No accidentally breaking Domain B by deleting Domain A.
-- **Sovereignty**: Users can choose to "Adopt" an orphan file even after the source domain is gone.
+- **Operator Control**: Users can choose to "Adopt" an orphan file even after the source domain is gone (not built yet).
 
 ---
 
