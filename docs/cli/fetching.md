@@ -11,12 +11,17 @@ Use `mirror` to carry a domain (and serve it to others). Use `transfer` to grab 
 
 ## `mirror`
 ```bash
-neus mirror rockberpro                              # from the domain itself
-neus mirror rockberpro -p 10.0.0.5 -p 10.0.0.6      # from these peers, in order
+neus mirror rockberpro                              # from the domain itself, over TLS
+neus mirror rockberpro -p neus://node1.example.org -p neus://node2.example.org   # from these peers, in order
 neus mirror rockberpro --at pictures/AI             # only that subtree
 ```
-- Without `-p`, the domain's own host is used.
-- A peer can be the origin or anyone who mirrors the domain. A peer without a port gets `22123`.
+- Without `-p`, the domain's own host is used, over TLS (`neus://rockberpro` is `https://rockberpro`).
+- A peer can be the origin or anyone who mirrors the domain. Write it as:
+  - `neus://<domain|ip>[:port]`: a Neusnet node over TLS (`https`), no fallback. A host only, no path.
+  - `http://` or `https://` URL: used as given.
+  - a bare `host[:port]`: plain `http`, on port `22123` when none is given.
+- Plain `http` to anything but localhost prints a warning: it is readable on the network. Blobs
+  are still hash-checked and manifests signature-checked, but nothing is private.
 - Each peer is tried in order for the manifest. A peer that is down for blobs is skipped for the
   rest of the run.
 - The signature is checked against the key in the domain's DNS. `--key <hex>` supplies the key
@@ -28,9 +33,9 @@ neus mirror rockberpro --at pictures/AI             # only that subtree
 ## `transfer`
 ```bash
 neus transfer neus://rockberpro/pictures/cat.jpg -o ./downloads
-neus transfer neus://rockberpro/pictures -p 10.0.0.5 -o ./downloads
+neus transfer neus://rockberpro/pictures -p neus://node1.example.org -o ./downloads
 ```
-`-p` here is one peer. `-o` defaults to `./`. The same `--key` and `--skip-verify` apply.
+`-p` here is one peer, written as above, and defaults to the domain itself over TLS. `-o` defaults to `./`. The same `--key` and `--skip-verify` apply.
 
 ## `verify`
 ```bash

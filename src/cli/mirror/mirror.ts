@@ -6,6 +6,7 @@ import { appendMetricsRow, startMemorySampler } from "../../core/metrics";
 import { fetchAndVerifyManifest, saveMirroredManifest, syncBucket } from "../../core/mirror";
 import { updateSubscription } from "../../core/subscription";
 import { normalizePath, stripBucketPrefix } from "../../core/utils/paths";
+import { isPlaintextRemote, resolvePeerOrigin } from "../../core/utils/peer";
 import { ParticipationMode, type Manifest } from "../../types";
 import { renderProgressBar } from "../utils/cli";
 import { vfsAction } from "../vfs/vfs";
@@ -23,9 +24,12 @@ export async function mirrorAction(
   const recordMetrics = (status: "ok" | "fail") =>
     writeMetricsRow(sampler, { domain, status, blobs: totalSynced, bytes: totalBytes });
 
-  // 1. Resolve Remote Addresses (Default to domain if no peer specified), tried in order
+  // 1. Resolve Remote Addresses (Default to the domain itself, over TLS, if no peer specified), tried in order
   const peers = [options.peer ?? []].flat();
-  const remoteUrls = (peers.length > 0 ? peers : [domain]).map(toPeerUrl);
+  const remoteUrls = (peers.length > 0 ? peers : [`neus://${domain}`]).map(resolvePeerOrigin);
+  for (const url of remoteUrls) {
+    if (isPlaintextRemote(url)) warn(`Peer ${url} is plain http: everything sent to and from it is readable on the network. Use neus://<host> for TLS.`);
+  }
 
   console.log(`📡 Mirroring domain: ${domain} via ${remoteUrls.join(", ")}...`);
 
@@ -200,11 +204,6 @@ async function checkRollback(manifest: Manifest, storageRoot: string, allowRollb
   } else if (incoming === local) {
     success(`Manifest for ${manifest.domain} already up to date`);
   }
-}
-
-function toPeerUrl(peer: string): string {
-  if (peer.startsWith("http")) return peer;
-  return peer.includes(":") ? `http://${peer}` : `http://${peer}:22123`;
 }
 
 /**

@@ -7,6 +7,7 @@ paths:
   - "src/server/protocol.ts"
   - "src/core/utils/network.ts"
   - "src/cli/transfer/**"
+  - "src/core/utils/peer.ts"
 ---
 
 # Wire Protocol
@@ -23,6 +24,8 @@ Every well-known URL sits under the one name `/.well-known/neusnet/` (`WELL_KNOW
 - **`GET /.well-known/neusnet/node.json`** → the node descriptor (`respondWithNodeDescriptor`): `{spec_version, domain?, blobs}`. Unsigned on purpose (blobs verify by hash, manifests against DNS). `blobs` is a URI template with one `{hash}`: a `/path/{hash}` or an absolute `http(s)` URL; `domain` only when the node has its own manifest. Why it exists: BCP 190 (RFC 8820) — a spec must not fix paths on someone else's origin, so the blob path is the node's choice. Set by `NEUS_BLOBS_PATH` (default `DEFAULT_BLOBS_TEMPLATE`), validated by `parseBlobsTemplate` when the context is built (invalid → the daemon refuses to start) and kept on `ServerContext.blobsTemplate`.
   - Client (`resolveBlobTemplate` / `blobUrl`, `src/core/mirror.ts`): `downloadBlob` fetches the descriptor from the peer's **origin** and expands the template. **Required, no fallback to a default path**: missing or invalid → "Peer has no node descriptor", which `PeerList` treats as a dead peer. Cached per origin for 5 min; failures are not cached (`clearBlobTemplateCache` for tests). The announced URL is untrusted input: only `http(s)` is accepted. A peer can send blobs through another host (hash-verified, so no trust needed), but it can also make the client issue GETs to hosts of its choosing.
 - **Blobs, at the announced location (default `GET /neus/sha256/:hash`)** → a raw blob from the pool (`respondWithBlob`, `src/core/utils/network.ts`), mounted at the template's prefix (`blobMountPrefix`); an off-host template mounts nothing. **Supports HTTP Range requests** (partial/resumable transfer) with boundary checks. Served from the sharded pool — see [[cas-storage]].
+
+**Peer addressing** (`resolvePeerOrigin`, `src/core/utils/peer.ts`; `mirror` and `transfer` share it): `neus://<domain|ip>[:port]` → `https://…`, **no http fallback** (a public node is reached over TLS, normally behind a reverse proxy on 443); a path, query or credentials in it are rejected (it names a server, not content). `http(s)://` is used as given; a bare `host[:port]` stays plain http on 22123. No `--peer` means `neus://<domain>`. `isPlaintextRemote` flags `http://` to a non-loopback host, and both commands warn. The scheme is only a hint: what proves a node speaks Neusnet is its `node.json` / manifest relay answering. Not built: an origin hint in DNS, a plaintext opt-in setting.
 
 Anything else returns `null` (the daemon answers 404).
 
