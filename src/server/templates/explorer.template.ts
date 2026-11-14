@@ -11,7 +11,7 @@ export function renderExplorer(
 
   const breadcrumb = (() => {
     const pathParts = decodedPath.split("/").filter(Boolean);
-    let bc = `<a href="/" class="bc-link">Dashboard</a>`; // Points back to root UI
+    let bc = `<a href="/dashboard/" class="bc-link">Dashboard</a>`; // Points back to the dashboard UI
     let current = "/neus"; // The Neusnet gateway base
 
     // Add "Neusnet Gateway" as the first step after Dashboard

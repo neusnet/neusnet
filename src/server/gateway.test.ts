@@ -67,17 +67,31 @@ afterEach(async () => {
 
 describe("handleGatewayRequest", () => {
 
-  // 1. Root → Dashboard
+  // 1. /dashboard/ → Dashboard (the root is left to whatever else serves the domain)
 
-  test("returns the dashboard HTML for GET /", async () => {
+  test("returns the dashboard HTML for GET /dashboard/", async () => {
     const ctx = makeContext();
-    const res = await handleGatewayRequest(req("http://localhost/"), ctx, testDir);
+    const res = await handleGatewayRequest(req("http://localhost/dashboard/"), ctx, testDir);
 
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     expect(res!.headers.get("Content-Type")).toContain("text/html");
     const body = await res!.text();
     expect(body).toContain("<!DOCTYPE html>");
+  });
+
+  test("redirects /dashboard to /dashboard/", async () => {
+    const ctx = makeContext();
+    const res = await handleGatewayRequest(req("http://localhost/dashboard"), ctx, testDir);
+
+    expect(res!.status).toBe(301);
+    expect(res!.headers.get("Location")).toBe("http://localhost/dashboard/");
+  });
+
+  test("does not serve the root path", async () => {
+    const ctx = makeContext();
+    const res = await handleGatewayRequest(req("http://localhost/"), ctx, testDir);
+    expect(res).toBeNull();
   });
 
   // 2. Non-gateway paths → null (pass-through)

@@ -9,7 +9,7 @@ import { renderError } from "./templates/error.template";
 import { renderExplorer } from "./templates/explorer.template";
 
 /**
- * Renders the node dashboard for the root path.
+ * Renders the node dashboard at /dashboard/.
  */
 function handleDashboard(context: ServerContext): Response {
   const html = renderDashboard(context);
@@ -238,8 +238,9 @@ export async function handleGatewayRequest(
 ): Promise<Response | null> {
   const url = new URL(request.url);
 
-  // 1. Dashboard
-  if (url.pathname === "/") return handleDashboard(context);
+  // 1. Dashboard — never "/", so the domain root stays free for another server
+  if (url.pathname === "/dashboard") return Response.redirect(url.href + "/", 301);
+  if (url.pathname === "/dashboard/") return handleDashboard(context);
 
   // 2. /neus/ namespace only
   if (!url.pathname.startsWith("/neus/")) return null;
