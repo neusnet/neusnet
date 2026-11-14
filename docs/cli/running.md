@@ -14,10 +14,10 @@ All four refuse to start without a config file (`neus.conf` at the project, in `
 `/etc/neus/`), and say so. `neus init` does not write one: copy `neus.conf.example`.
 
 ## Behind a reverse proxy
-A node that others mirror from should sit behind a reverse proxy: it terminates TLS, exposes only
-443 and lets the domain host other things. Ports `22123` and `23221` are the protocol defaults
-the proxy fronts, so close them on the firewall and keep both processes on `127.0.0.1` (the
-default). Pulling content, or running on a private network, needs no proxy.
+A node that others mirror from on the public internet must sit behind a TLS reverse proxy: it
+terminates TLS, exposes only 443 and lets the domain host other things. Ports `22123` and `23221`
+are the protocol defaults the proxy fronts, so close them on the firewall and keep both processes
+on `127.0.0.1` (the default). Pulling content, or running on a private network, needs no proxy.
 
 The proxy splits traffic by path:
 
