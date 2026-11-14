@@ -32,7 +32,7 @@ describe("Server Error Templates", () => {
 
     test("contains a link back to the dashboard", () => {
       const html = render404("/x", "node.test");
-      expect(html).toContain('href="/"');
+      expect(html).toContain('href="/dashboard/"');
     });
 
     test("contains the error status badge", () => {
@@ -93,7 +93,7 @@ describe("Server Error Templates", () => {
 
     test("contains a return-to-dashboard link", () => {
       const html = renderError("Title", "Msg");
-      expect(html).toContain('href="/"');
+      expect(html).toContain('href="/dashboard/"');
     });
   });
 });

@@ -84,6 +84,7 @@ export async function startGateway(
   if (!context) {
     context = await buildContext(join(storageRoot, MANIFEST_FILENAME), storageRoot);
     log.info(`🌐 Neusnet Gateway: Web Interface active [Port ${port}]`);
+    log.info(`📊 Dashboard: /dashboard/`);
     log.info(`💎 Explorer namespace: /neus/`);
   }
 

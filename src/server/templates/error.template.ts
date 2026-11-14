@@ -36,7 +36,7 @@ export function renderError(
 
         <p>This usually happens when the storage pool is manually modified or when a manifest becomes stale.</p>
 
-        <a href="/" class="btn">Return to Dashboard</a>
+        <a href="/dashboard/" class="btn">Return to Dashboard</a>
 
         ${renderFooter(`Node ID: ${esc(domain)} &bull; Neusnet v1.0-Alpha`, true)}
     </div>

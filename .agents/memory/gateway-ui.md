@@ -14,6 +14,9 @@ Back to the [index](MEMORY.md).
 The gateway (port 23221, `src/server/gateway.ts`) renders HTML from plain template literals in
 `src/server/templates/`. No framework, no auto-escaping.
 
+- Routes: dashboard at `/dashboard/` (`/dashboard` redirects), explorer at `/neus/`. The gateway
+  never serves `/`, so the domain root stays free for another server (a home page) in front of it.
+  Templates link with absolute paths, so a proxy must forward these prefixes unstripped.
 - **Escape every interpolated value** with `Bun.escapeHTML` — paths, names, hashes, domains,
   error messages. File and folder names under `/mirror/<domain>/` come from other peers'
   manifests, so an unescaped name is stored XSS in the viewer's gateway origin. See [[mirror-vfs]].
