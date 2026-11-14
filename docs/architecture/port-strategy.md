@@ -46,11 +46,16 @@ By segregating protocol traffic to a specific port, administrators can implement
 
 ## 4. The "Headless Node" Requirement
 
-A primary goal of Neusnet is to run **headless**, with no other server in front of it.
+A primary goal of Neusnet is to run **headless**: running a node, publishing and pulling content
+need no other server. A node on a private network (a NAS, a Raspberry Pi, a LAN) serves its peers
+directly on `22123`, from one self-contained binary.
 
-If Neusnet were designed to exist only as an API path on Port 80 (e.g., `example.com/api/neusnet`), it would create a **Platform Dependency**:
-- The user would be *forced* to install and configure a heavyweight web server (Nginx, Apache, Caddy) just to participate in the mesh.
-- A dedicated port allows the Neusnet binary to be **self-contained**. It can run on a minimal storage appliance, a Raspberry Pi, or a NAS without any external dependencies.
+A dedicated port keeps it that way on a machine that already runs a web server: Neusnet never has
+to share, or be mounted under, another server's port.
+
+Serving on the public internet is the exception. Peers reach a public node over TLS only
+(`neus://<domain>` is `https`, with no plaintext fallback), and Neusnet does not terminate TLS
+itself, so a public node **requires a TLS reverse proxy** in front of it. See § 6.
 
 ---
 
@@ -80,8 +85,8 @@ closed on the firewall.
   in explicit `http://` peers on private networks.
 - Path-based routing at the proxy takes the place of the port-based filtering in § 3. `netstat`
   still shows the daemon, on loopback.
-- § 4 still holds: the proxy is something an operator adds for TLS and for sharing the domain, not
-  something the node needs. Pulling content and private networks need none.
+- The proxy is required for public serving only (§ 4). Running a node, publishing, pulling content
+  and private networks need none.
 
 See [Running a node](../cli/running.md#behind-a-reverse-proxy) for the Caddy example.
 
