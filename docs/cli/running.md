@@ -97,5 +97,6 @@ one if it crashes. `--single-process` runs both in one process, which uses less 
 for small machines.
 
 ## Binding
-Both listen on `127.0.0.1` unless `-H, --host` (or `NEUS_HOST`) says otherwise. Other nodes can't
-reach a node bound to localhost.
+Both listen on `127.0.0.1` unless `-H, --host` (or `NEUS_HOST`) says otherwise. That is what you
+want behind a [reverse proxy](#behind-a-reverse-proxy). Without one, other nodes can't reach a node
+bound to localhost, so a node you serve directly has to bind a reachable address.

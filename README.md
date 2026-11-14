@@ -215,8 +215,9 @@ keep private.
 ## FAQ
 
 **Do I need to port-forward?**
-Not to pull content: that is outbound HTTP. Only a node that others mirror from needs an open port,
-and it must bind to a reachable address (`-H` / `NEUS_HOST`; the default is `127.0.0.1`).
+Not to pull content: that is outbound HTTP. A node that others mirror from should sit behind a
+reverse proxy: open `443` to the proxy and leave the node (`22123`) and gateway (`23221`) on
+`127.0.0.1`, closed to the internet. See [Behind a reverse proxy](docs/cli/running.md#behind-a-reverse-proxy).
 
 **How is this different from Syncthing?**
 Syncthing syncs private devices. Neusnet distributes public content to any number of subscribers.

@@ -68,6 +68,25 @@ The industry standard for specialized services using HTTP/REST transports is to 
 
 ---
 
-## 6. Conclusion: Implementation First
+## 6. In Production: Loopback Behind a Proxy
+
+The port is the protocol's identity on a *local* machine: a fixed default that no other tool
+claims. A public host does not need to be reached on it. TLS ends at a reverse proxy on `443`,
+which routes the protocol paths (`/.well-known/neusnet/*` and the blob path) to the node on
+`127.0.0.1:22123`, and everything else to the gateway on `127.0.0.1:23221`. Both ports stay
+closed on the firewall.
+
+- Peers address the node as `neus://<domain>` (`https`, port 443). The port number only appears
+  in explicit `http://` peers on private networks.
+- Path-based routing at the proxy takes the place of the port-based filtering in § 3. `netstat`
+  still shows the daemon, on loopback.
+- § 4 still holds: the proxy is something an operator adds for TLS and for sharing the domain, not
+  something the node needs. Pulling content and private networks need none.
+
+See [Running a node](../cli/running.md#behind-a-reverse-proxy) for the Caddy example.
+
+---
+
+## 7. Conclusion: Implementation First
 
 `22123` is the hardcoded default for Edge Servers, and this document records why. Formal IANA registration will be sought once the protocol specification reaches version 1.0.
