@@ -13,6 +13,72 @@ web explorer and HTTP API.
 All four refuse to start without a config file (`neus.conf` at the project, in `~/.neus/`, or in
 `/etc/neus/`), and say so. `neus init` does not write one: copy `neus.conf.example`.
 
+## Behind a reverse proxy
+A node that others mirror from should sit behind a reverse proxy: it terminates TLS, exposes only
+443 and lets the domain host other things. Ports `22123` and `23221` are the protocol defaults
+the proxy fronts, so close them on the firewall and keep both processes on `127.0.0.1` (the
+default). Pulling content, or running on a private network, needs no proxy.
+
+The proxy splits traffic by path:
+
+| Path | Goes to |
+|---|---|
+| `/.well-known/neusnet/*` (manifests, `node.json`) | the node, `22123` |
+| the blob path, `/neus/sha256/*` by default | the node, `22123` |
+| everything else (`/dashboard/`, `/neus/`) | the gateway, `23221` |
+
+The blob rule must match `NEUS_BLOBS_PATH`: if you change the path, change the rule. Peers then
+mirror with `--peer https://example.com`, because they read `node.json` from that origin. Write
+the full `https://` URL: a bare host (`example.com`), or `transfer` without `--peer`, means
+`http://example.com:22123` and fails once that port is closed.
+
+In Docker, published ports bypass `ufw`. On a VPS publish them on loopback
+(`"127.0.0.1:22123:22123"`, `"127.0.0.1:23221:23221"`) so only the proxy is reachable.
+
+Caddy (also at the repo root as `Caddyfile.example`):
+
+```caddy
+example.com {
+    encode zstd gzip
+
+    handle /.well-known/neusnet/* {
+        reverse_proxy 127.0.0.1:22123
+    }
+    handle /neus/sha256/* {
+        reverse_proxy 127.0.0.1:22123
+    }
+    handle {
+        reverse_proxy 127.0.0.1:23221
+    }
+}
+```
+
+The gateway never serves `/`, so another server can own the domain root. Send only its two
+prefixes to the gateway, without stripping them (the pages link with absolute paths):
+
+```caddy
+example.com {
+    encode zstd gzip
+
+    handle /.well-known/neusnet/* {
+        reverse_proxy 127.0.0.1:22123
+    }
+    handle /neus/sha256/* {
+        reverse_proxy 127.0.0.1:22123
+    }
+    handle /dashboard* {
+        reverse_proxy 127.0.0.1:23221
+    }
+    handle /neus/* {
+        reverse_proxy 127.0.0.1:23221
+    }
+    handle {
+        root * /srv/home
+        file_server
+    }
+}
+```
+
 ## The `-p` trap
 `-p` is not the same everywhere:
 
