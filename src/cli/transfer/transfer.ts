@@ -5,6 +5,7 @@ import { parsePublicKeyHex, resolveDomainKey } from "../../core/keys";
 import { parseProtocolUri } from "../../core/resolve";
 import { getPoolPath } from "../../core/storage";
 import { normalizePath } from "../../core/utils/paths";
+import { isPlaintextRemote, resolvePeerOrigin } from "../../core/utils/peer";
 import { downloadBlob, fetchAndVerifyManifest } from "../../core/mirror";
 import { copyFileWithProgress } from "../../core/utils/files";
 import { sanitizeHash } from "../../core/hash";
@@ -30,9 +31,8 @@ export async function transferAction(
   } = {}
 ) {
   const { domain, virtualPath } = parseProtocolUri(uri);
-  const protocolPort = 22123;
   const baseDestination = options.output || "./";
-  const targetHost = options.peer || domain;
+  const targetHost = options.peer || `neus://${domain}`;
   const sessionStartTime = Date.now();
 
   console.log(`📡 Transferring ${uri} -> ${baseDestination} ...`);
@@ -60,20 +60,14 @@ export async function transferAction(
   }
 
   // 2. Fetch & Verify Remote Manifest
-  let baseUrl = targetHost;
-  if (!baseUrl.includes("://")) {
-    baseUrl = `http://${baseUrl}`;
-  }
-
-  // If the host doesn't already have a port, append the default protocol port
-  const urlObj = new URL(baseUrl);
-  if (!urlObj.port && !targetHost.includes(":")) {
-    urlObj.port = protocolPort.toString();
+  const peerOrigin = resolvePeerOrigin(targetHost);
+  if (isPlaintextRemote(peerOrigin)) {
+    warn(`Peer ${peerOrigin} is plain http: everything sent to and from it is readable on the network. Use neus://<host> for TLS.`);
   }
 
   let manifest: Manifest;
   try {
-    manifest = await fetchAndVerifyManifest(domain, urlObj.origin, publicKey, { skipVerify: options.skipVerify });
+    manifest = await fetchAndVerifyManifest(domain, peerOrigin, publicKey, { skipVerify: options.skipVerify });
   } catch (err) {
     fail(`Manifest rejected: ${(err as Error).message}`);
     if (process.env.NODE_ENV === 'test') throw err;
@@ -94,7 +88,7 @@ export async function transferAction(
     const localPoolPath = getPoolPath(hash, storageRoot);
     
     if (!existsSync(localPoolPath)) {
-      await downloadBlob(hash, urlObj.href, storageRoot, {
+      await downloadBlob(hash, peerOrigin, storageRoot, {
         onProgress: (p) => renderProgressBar({ ...p, hash }, sessionStartTime, sessionBytesDone)
       });
     }

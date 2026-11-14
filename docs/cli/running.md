@@ -28,9 +28,9 @@ The proxy splits traffic by path:
 | everything else (`/dashboard/`, `/neus/`) | the gateway, `23221` |
 
 The blob rule must match `NEUS_BLOBS_PATH`: if you change the path, change the rule. Peers then
-mirror with `--peer https://example.com`, because they read `node.json` from that origin. Write
-the full `https://` URL: a bare host (`example.com`), or `transfer` without `--peer`, means
-`http://example.com:22123` and fails once that port is closed.
+mirror with `--peer neus://example.com` (TLS, no fallback), because they read `node.json` from
+that origin; without `--peer` the domain itself is used the same way. A bare host
+(`example.com`) means plain `http://example.com:22123` and fails once that port is closed.
 
 In Docker, published ports bypass `ufw`. On a VPS publish them on loopback
 (`"127.0.0.1:22123:22123"`, `"127.0.0.1:23221:23221"`) so only the proxy is reachable.

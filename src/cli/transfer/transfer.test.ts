@@ -57,11 +57,11 @@ describe("Transfer Action", () => {
 
     expect(errorCaught).toBe(true);
     expect(resolveTxtSpy).toHaveBeenCalledWith("_neusnet.example.com");
-    // It should construct the fetch URL properly based on the resolved domain (example.com -> http://example.com:22123)
-    // Actually, transfer uses targetHost = peer || domain, so it fetches http://example.com:22123/neusnet.manifest.json
+    // With no peer, transfer goes to the domain itself over TLS (neus://example.com -> https://example.com)
     expect(fetchSpy).toHaveBeenCalled();
-    const fetchCall = fetchSpy.mock.calls[0][0];
-    expect(fetchCall).toContain("example.com:22123");
+    const fetchCall = String(fetchSpy.mock.calls[0][0]);
+    expect(fetchCall.startsWith("https://example.com/")).toBe(true);
+    expect(fetchCall).not.toContain(":22123");
   });
 
   test("fails if DNS TXT record does not exist", async () => {

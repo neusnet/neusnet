@@ -204,7 +204,7 @@ program
   .argument("<uri>", "The neus:// URI of the resource to transfer")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
   .option("-o, --output <path>", "Output path", "./")
-  .option("-p, --peer <host>", "Directly connect to this peer (e.g. 127.0.0.1)")
+  .option("-p, --peer <host>", "Directly connect to this peer: neus://host (TLS) or http(s)://host:port (default: neus://<domain>)")
   .option("-k, --key <key>", "The remote public key (bypasses DNS)")
   .option("--skip-verify", "Skip manifest signature verification (DANGEROUS: for local testing only)")
   .action(async (uri, options) => {
@@ -255,7 +255,7 @@ program
   .description("Mirror a remote Neusnet domain to the local pool and VFS")
   .argument("<domain>", "The domain to mirror")
   .option("-s, --storage <path>", "Storage root directory", process.env.NEUS_STORAGE || "~/neus")
-  .option("-p, --peer <host>", "Peer to fetch from, e.g. localhost:22123 (repeatable, tried in order)", collect, [])
+  .option("-p, --peer <host>", "Peer to fetch from: neus://host (TLS) or http(s)://host:port (repeatable, tried in order; default: neus://<domain>)", collect, [])
   .option("-k, --key <key>", "The remote public key hex (bypasses DNS)")
   .option("-a, --at <path>", "Sync only this specific virtual path (e.g. docs/images)")
   .option("--skip-verify", "Bypass cryptographic signature verification (dangerous!)")
