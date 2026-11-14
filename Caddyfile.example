@@ -1,0 +1,36 @@
+# Caddy in front of a Neusnet node (see docs/cli/running.md, "Behind a reverse proxy").
+# Replace example.com with your domain. Caddy fetches the TLS certificate itself.
+# Keep the node (22123) and the gateway (23221) on 127.0.0.1 and closed on the firewall.
+
+example.com {
+    encode zstd gzip
+
+    # Protocol: manifests and the node descriptor -> node
+    handle /.well-known/neusnet/* {
+        reverse_proxy 127.0.0.1:22123
+    }
+
+    # Blobs -> node. Must match NEUS_BLOBS_PATH (default /neus/sha256/{hash}).
+    handle /neus/sha256/* {
+        reverse_proxy 127.0.0.1:22123
+    }
+
+    # Everything else (/dashboard/, /neus/) -> gateway
+    handle {
+        reverse_proxy 127.0.0.1:23221
+    }
+}
+
+# Home page on the same domain: the gateway never serves "/", so give it only its two prefixes
+# (do not strip them: the pages link with absolute paths) and replace the last handle above:
+#
+#     handle /dashboard* {
+#         reverse_proxy 127.0.0.1:23221
+#     }
+#     handle /neus/* {
+#         reverse_proxy 127.0.0.1:23221
+#     }
+#     handle {
+#         root * /srv/home
+#         file_server
+#     }
