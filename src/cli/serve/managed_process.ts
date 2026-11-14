@@ -23,7 +23,11 @@ export class ManagedProcess {
   }
 
   start() {
-    const proc = spawn("bun", this.args, {
+    // Re-exec the current executable: `bun` from source, the `neus` binary itself when
+    // compiled (its entry lives in the virtual /$bunfs fs, so it can't be passed to bun).
+    const isCompiled = import.meta.path.startsWith("/$bunfs");
+    const argv = isCompiled ? this.args : [process.argv[1]!, ...this.args];
+    const proc = spawn(process.execPath, argv, {
       // 0: stdin, 1: stdout, 2: stderr, 3: ipc
       stdio: ["inherit", "inherit", "inherit", "ipc"]
     });

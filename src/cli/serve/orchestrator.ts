@@ -10,10 +10,9 @@ export function orchestrateServe(options: {
   host: string;
   port: string;
 }) {
-  const nodeArgs = [process.argv[1], "node", "--storage", options.storage, "--host", options.host] as string[];
+  const nodeArgs = ["node", "--storage", options.storage, "--host", options.host] as string[];
 
   const gatewayArgs = [
-    process.argv[1],
     "gateway",
     "--port",
     options.port,
