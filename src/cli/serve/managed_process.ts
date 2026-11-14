@@ -23,7 +23,7 @@ export class ManagedProcess {
   }
 
   start() {
-    const proc = spawn("bun", this.args, {
+    const proc = spawn(process.execPath, this.args, {
       // 0: stdin, 1: stdout, 2: stderr, 3: ipc
       stdio: ["inherit", "inherit", "inherit", "ipc"]
     });

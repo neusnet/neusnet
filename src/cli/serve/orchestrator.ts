@@ -10,10 +10,16 @@ export function orchestrateServe(options: {
   host: string;
   port: string;
 }) {
-  const nodeArgs = [process.argv[1], "node", "--storage", options.storage, "--host", options.host] as string[];
+  // Children re-exec the current executable (`process.execPath`): `bun` from source, the `neus`
+  // binary itself when compiled. Its entry lives in the virtual /$bunfs fs, so it can't be
+  // passed as a script path to bun.
+  const isCompiled = import.meta.path.startsWith("/$bunfs");
+  const entry = isCompiled ? [] : [process.argv[1]!];
+
+  const nodeArgs = [...entry, "node", "--storage", options.storage, "--host", options.host] as string[];
 
   const gatewayArgs = [
-    process.argv[1],
+    ...entry,
     "gateway",
     "--port",
     options.port,

@@ -208,8 +208,12 @@ export async function ingestObjectWorker(
   const { onProgress, indent = "" } = options;
 
   return new Promise((resolve, reject) => {
-    // Construct the worker URL (Bun supports importing .ts files directly as workers)
-    const workerUrl = new URL("./workers/ingest.worker.ts", import.meta.url);
+    // Bun supports importing .ts files directly as workers. In a compiled binary this module is
+    // bundled into the entry, and the worker (an extra entrypoint) is embedded relative to src/.
+    const isCompiled = import.meta.path.startsWith("/$bunfs");
+    const workerUrl = isCompiled
+      ? new URL("./core/workers/ingest.worker.js", import.meta.url)
+      : new URL("./workers/ingest.worker.ts", import.meta.url);
     const worker = new Worker(workerUrl);
 
     worker.onmessage = (event: MessageEvent) => {

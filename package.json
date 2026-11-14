@@ -12,7 +12,8 @@
     "test": "bun test",
     "check": "bunx tsc --noEmit --downlevelIteration",
     "build": "bun build ./src/index.ts --target=bun --outdir ./dist",
-    "compile": "bun build ./src/cli/index.ts --compile --minify --sourcemap --target=bun-linux-x64 --outfile dist/neus",
+    "compile:linux": "bun build ./src/cli/index.ts ./src/core/workers/ingest.worker.ts --compile --minify --target=bun-linux-x64 --outfile dist/neus",
+    "compile:windows": "bun build ./src/cli/index.ts ./src/core/workers/ingest.worker.ts --compile --minify --target=bun-windows-x64 --outfile dist/neus.exe",
     "gen:proto": "flatc --ts -o src/core/flatbuffers/ src/core/flatbuffers/schema/idx.fbs"
   },
   "devDependencies": {
