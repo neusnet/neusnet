@@ -38,7 +38,7 @@ function verifyConfig() {
 program
   .name("neus")
   .description("Neusnet CLI")
-  .version("0.0.1-alpha")
+  .version("v0.1.0")
   .addHelpText('before', getLogo());
 
 program
