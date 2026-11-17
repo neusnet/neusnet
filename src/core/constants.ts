@@ -2,6 +2,11 @@
  * Core protocol constants
  */
 
+import { version } from "../../package.json";
+
+// Implementation release (package.json), not the protocol version: bump it there and tag vX.Y.Z
+export const NEUS_VERSION = version;
+
 // Every well-known URL of the protocol lives under this one name (RFC 8615)
 export const WELL_KNOWN_PREFIX = "/.well-known/neusnet/";
 export const MANIFEST_FILENAME = "manifest.json";

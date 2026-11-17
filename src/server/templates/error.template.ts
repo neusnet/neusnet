@@ -1,3 +1,4 @@
+import { NEUS_VERSION } from "../../core/constants";
 import { getStyles } from "./css/styles.css";
 import { renderFooter } from "./parts/footer";
 
@@ -38,7 +39,7 @@ export function renderError(
 
         <a href="/dashboard/" class="btn">Return to Dashboard</a>
 
-        ${renderFooter(`Node ID: ${esc(domain)} &bull; Neusnet v1.0-Alpha`, true)}
+        ${renderFooter(`Node ID: ${esc(domain)} &bull; Neusnet v${NEUS_VERSION}`, true)}
     </div>
 </body>
 </html>
