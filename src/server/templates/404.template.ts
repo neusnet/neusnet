@@ -1,3 +1,4 @@
+import { NEUS_VERSION } from "../../core/constants";
 import { getStyles } from "./css/styles.css";
 
 export function render404(path: string, domain: string): string {
@@ -26,7 +27,7 @@ export function render404(path: string, domain: string): string {
             <a href="/dashboard/" class="btn">Back to Dashboard</a>
         </div>
         <footer>
-            <span class="footer-info">${Bun.escapeHTML(domain)} &bull; Neusnet v1.0-Alpha</span> &bull;
+            <span class="footer-info">${Bun.escapeHTML(domain)} &bull; Neusnet v${NEUS_VERSION}</span> &bull;
             <span class="miku-quote">"The world is hers, but she can share it with you."</span>
         </footer>
     </div>

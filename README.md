@@ -32,7 +32,7 @@ No blockchain, no tokens. Why it exists and where it is going: [MANIFESTO.md](./
 
 ## Status
 
-**Alpha (1.0.0-alpha).** The protocol and the CLI can change.
+**Alpha.** The protocol and the CLI can change.
 
 **Working**
 

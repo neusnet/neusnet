@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { Command } from "commander";
 import { expandTilde, isConfigAvailable, loadProjectEnv } from "../core/config";
+import { NEUS_VERSION } from "../core/constants";
 
 import logoBody from "./assets/banner.txt";
 import { brand, fail } from "./utils/style";
@@ -38,7 +39,7 @@ function verifyConfig() {
 program
   .name("neus")
   .description("Neusnet CLI")
-  .version("v0.1.0")
+  .version(`v${NEUS_VERSION}`)
   .addHelpText('before', getLogo());
 
 program

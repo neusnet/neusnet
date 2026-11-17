@@ -1,3 +1,4 @@
+import { NEUS_VERSION } from "../../core/constants";
 import { formatBytes } from "../../core/utils/format";
 import type { ServerContext } from "../../types";
 import { getStyles } from "./css/styles.css";
@@ -28,7 +29,7 @@ export function renderDashboard(context: ServerContext): string {
             <h1>Neusnet</h1>
             <div style="margin-bottom: 32px;">
                 <span class="miku-quote" style="margin-top: 0;">"The world is hers, but she can share it with you."</span>
-                <span style="opacity: 0.6; font-size: 0.85rem; display: block; margin-top: 20px;">Protocol Node v1.0-Alpha</span>
+                <span style="opacity: 0.6; font-size: 0.85rem; display: block; margin-top: 20px;">Protocol Node v${NEUS_VERSION}</span>
             </div>
 
             <div class="stats-grid">
